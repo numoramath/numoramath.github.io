@@ -95,6 +95,7 @@
     { k:'numoraNavHighlight', cat:'appearance', type:'select', label:'8. Active sidebar item style', opts:[['fill','Filled pill'],['border','Left accent border']] },
     { k:'numoraCompactModals', cat:'appearance', type:'check', label:'9. Compact dialog spacing', def:'false' },
     { k:'numoraBackdropDim', cat:'appearance', type:'select', label:'10. Modal backdrop darkness', opts:[['medium','Medium'],['light','Light'],['dark','Dark']] },
+    { k:'numoraSeasonalTheme', cat:'appearance', type:'select', label:'Seasonal theme & effects', opts:[['auto','Auto (Current season)'],['winter','Winter (Snowflakes)'],['spring','Spring (Blossoms)'],['summer','Summer (Sunshine)'],['fall','Fall (Autumn leaves)'],['off','Off']] },
     // Practice (12)
     { k:'numoraAutoClearWrong', cat:'practice', type:'check', label:'11. Auto-clear input on wrong answer', def:'false' },
     { k:'numoraShowQCounter', cat:'practice', type:'check', label:'12. Show question counter (e.g. 3 of 10)', def:'true' },
@@ -180,6 +181,7 @@
     document.body.dataset.reduceMotion = localStorage.getItem('numoraReduceMotion') === 'true' ? 'true' : 'false';
     document.body.dataset.highContrast = localStorage.getItem('numoraHighContrast') === 'true' ? 'true' : 'false';
     applySettingVars();
+    window.applySeasonalTheme?.();
   }
 
   function resetAllSettingsToDefault() {

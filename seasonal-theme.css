@@ -1,0 +1,73 @@
+.numora-season-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 900;
+}
+
+.numora-season-particle {
+  position: absolute;
+  top: -36px;
+  left: var(--x, 50%);
+  font-size: var(--size, 16px);
+  opacity: var(--alpha, 0.72);
+  user-select: none;
+  will-change: transform, opacity;
+  animation: numora-season-fall var(--dur, 10s) linear var(--delay, 0s) infinite;
+}
+
+@keyframes numora-season-fall {
+  0% {
+    transform: translate3d(0, -10px, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(var(--drift, 24px), 52vh, 0) rotate(160deg);
+  }
+  100% {
+    transform: translate3d(calc(var(--drift, 24px) * -0.6), 108vh, 0) rotate(320deg);
+  }
+}
+
+/* Subtle seasonal background & accent harmony (when user hasn't picked a custom bgTint) */
+body[data-season="winter"]:not([data-theme="dark"])[data-bg-tint="default"] {
+  background: linear-gradient(180deg, #eef6ff 0%, #f6f9ff 100%);
+}
+body[data-season="winter"][data-theme="dark"] .numora-season-particle {
+  text-shadow: 0 0 8px rgba(186, 230, 253, 0.55);
+}
+
+body[data-season="spring"]:not([data-theme="dark"])[data-bg-tint="default"] {
+  background: linear-gradient(180deg, #fdf2f8 0%, #f5fbf8 100%);
+}
+
+body[data-season="summer"]:not([data-theme="dark"])[data-bg-tint="default"] {
+  background: linear-gradient(180deg, #fffbeb 0%, #f0f9ff 100%);
+}
+
+body[data-season="fall"]:not([data-theme="dark"])[data-bg-tint="default"] {
+  background: linear-gradient(180deg, #fff7ed 0%, #fefce8 100%);
+}
+
+.numora-season-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  font: 600 12px 'DM Sans', sans-serif;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--ink);
+}
+
+body[data-reduce-motion="true"] .numora-season-layer,
+body[data-season="off"] .numora-season-layer {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .numora-season-layer {
+    display: none;
+  }
+}
