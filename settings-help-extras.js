@@ -62,6 +62,24 @@
     b.focusRing = localStorage.getItem('numoraFocusRing') === 'true' ? 'true' : 'false';
     b.monoMode = localStorage.getItem('numoraMonoMode') === 'true' ? 'true' : 'false';
     b.hideQuotes = localStorage.getItem('numoraShowQuotes') === 'false' ? 'true' : 'false';
+    b.topbarBlur = localStorage.getItem('numoraTopbarBlur') === 'false' ? 'false' : 'true';
+    b.showTopAvatar = localStorage.getItem('numoraShowTopAvatar') === 'false' ? 'false' : 'true';
+    b.showProfileGrade = localStorage.getItem('numoraShowProfileGrade') === 'false' ? 'false' : 'true';
+    b.navHighlight = localStorage.getItem('numoraNavHighlight') || 'fill';
+    b.compactModals = localStorage.getItem('numoraCompactModals') === 'true' ? 'true' : 'false';
+    b.backdropDim = localStorage.getItem('numoraBackdropDim') || 'medium';
+    b.showQCounter = localStorage.getItem('numoraShowQCounter') === 'false' ? 'false' : 'true';
+    b.showLessonBar = localStorage.getItem('numoraShowLessonBar') === 'false' ? 'false' : 'true';
+    b.showTryAnother = localStorage.getItem('numoraShowTryAnother') === 'false' ? 'false' : 'true';
+    b.showCombo = localStorage.getItem('numoraShowCombo') === 'false' ? 'false' : 'true';
+    b.showSymBar = localStorage.getItem('numoraShowSymBar') === 'false' ? 'false' : 'true';
+    b.solidCards = localStorage.getItem('numoraSolidCards') === 'true' ? 'true' : 'false';
+    b.hideHeadingEmoji = localStorage.getItem('numoraHideHeadingEmoji') === 'true' ? 'true' : 'false';
+    b.keyHints = localStorage.getItem('numoraKeyHints') === 'false' ? 'false' : 'true';
+    b.streakAlerts = localStorage.getItem('numoraStreakAlerts') === 'false' ? 'false' : 'true';
+    b.dailyReminder = localStorage.getItem('numoraDailyReminder') === 'false' ? 'false' : 'true';
+    b.showJoinDate = localStorage.getItem('numoraShowJoinDate') === 'false' ? 'false' : 'true';
+    b.showRecentXp = localStorage.getItem('numoraShowRecentXp') === 'false' ? 'false' : 'true';
   }
   applySettingVars();
 
@@ -133,6 +151,7 @@
   ];
   const allSettingKeys = [...new Set([...coreSettingKeys, ...extra50Schema.map(i => i.k)])];
   const allowedSettingSet = new Set(allSettingKeys);
+  window.numoraAllSettingKeys = allSettingKeys;
 
   function encodeSettingsCode() {
     const payload = {};
@@ -573,6 +592,7 @@
         const utter = new SpeechSynthesisUtterance(isEs() ? 'Hola, esta es una prueba de lectura de Numora.' : 'Hello! This is a Numora voice speed test.');
         utter.lang = isEs() ? 'es-ES' : 'en-US';
         utter.rate = Number(localStorage.getItem('numoraSpeechRate') || 1);
+        utter.pitch = Number(localStorage.getItem('numoraVoicePitch') || 1);
         window.speechSynthesis.speak(utter);
       } else {
         window.showToast?.(isEs() ? 'Tu navegador no soporta voz.' : 'Speech synthesis is not supported in this browser.');
@@ -612,14 +632,20 @@
     }
 
     if (target.closest('[data-test-chime]')) {
+      if (localStorage.getItem('numoraMasterMute') === 'true') {
+        window.showToast?.(isEs() ? 'El sonido está silenciado.' : 'Sound is muted in Settings.');
+        return;
+      }
       try {
+        const pitch = localStorage.getItem('numoraChimePitch') || 'medium';
+        const [f1, f2] = pitch === 'low' ? [440, 554.37] : pitch === 'high' ? [783.99, 1046.5] : [587.33, 880];
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
         const ctx = new AudioCtx();
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
         osc.type = 'sine';
-        osc.frequency.setValueAtTime(587.33, ctx.currentTime);
-        osc.frequency.setValueAtTime(880, ctx.currentTime + 0.09);
+        osc.frequency.setValueAtTime(f1, ctx.currentTime);
+        osc.frequency.setValueAtTime(f2, ctx.currentTime + 0.09);
         gain.gain.setValueAtTime(0.08, ctx.currentTime);
         gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.28);
         osc.connect(gain);
@@ -660,6 +686,12 @@
       const val = target instanceof HTMLInputElement && target.type === 'checkbox' ? String(target.checked) : target.value;
       localStorage.setItem(key, val);
       applySettingVars();
+      if (key === 'numoraShowHintCount') window.refreshVisibleHintButton?.();
+      if (key === 'numoraWeekendMult') window.syncProfile?.();
+      if (key === 'numoraGreetingStyle' && (document.querySelector('#page-title')?.textContent === 'Today' || document.querySelector('#page-title')?.textContent === 'My learning')) {
+        window.homeView?.();
+      }
+      window.dispatchEvent(new CustomEvent('numora:setting-changed', { detail: { key, val } }));
       window.saveCurrentAccountProgress?.();
       refreshSettingsCodeDisplay();
       window.showToast?.('Setting saved.');
@@ -738,4 +770,43 @@
       section.classList.toggle('hidden', Boolean(q) && !section.textContent.toLowerCase().includes(q));
     });
   });
+  document.addEventListener('click', event => {
+    const target = event.target instanceof Element ? event.target : null;
+    if (!target) return;
+    if (localStorage.getItem('numoraConfirmLeaveLesson') === 'true') {
+      const leaveNav = target.closest('.sidebar .nav-item[data-view], [data-home-nav], .brand');
+      if (leaveNav && document.querySelector('#app-content .practice-shell') && !document.querySelector('#app-content .lesson-finish-card')) {
+        if (!window.confirm(isEs() ? '¿Salir de esta lección activa?' : 'Leave this active lesson?')) {
+          event.preventDefault();
+          event.stopImmediatePropagation();
+          return;
+        }
+      }
+    }
+    if (localStorage.getItem('numoraConfirmClear') !== 'false') {
+      const clearBtn = target.closest('[data-queue-clear],[data-clear-queue],[data-scratchpad-action="clear"]');
+      if (clearBtn && !window.confirm(isEs() ? '¿Seguro que quieres borrar?' : 'Are you sure you want to clear this?')) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        return;
+      }
+    }
+    if (localStorage.getItem('numoraClickSound') === 'true' && localStorage.getItem('numoraMasterMute') !== 'true' && target.closest('button')) {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.value = 920;
+        gain.gain.setValueAtTime(0.025, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.025);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.03);
+        osc.onended = () => ctx.close();
+      } catch {}
+    }
+  }, true);
 })();

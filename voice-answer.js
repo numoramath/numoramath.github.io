@@ -79,7 +79,12 @@
       input.value = normalizeTranscript(transcript);
       input.dispatchEvent(new Event('input', {bubbles:true}));
       input.focus();
-      window.showToast?.(isSpanish() ? 'Respuesta escuchada. Revísala y comprueba.' : 'Answer captured. Review it, then check it.');
+      if (localStorage.getItem('numoraVoiceAutoSubmit') === 'true') {
+        window.showToast?.(isSpanish() ? 'Comprobando respuesta…' : 'Checking spoken answer…');
+        content.querySelector('.practice-shell .check-btn')?.click();
+      } else {
+        window.showToast?.(isSpanish() ? 'Respuesta escuchada. Revísala y comprueba.' : 'Answer captured. Review it, then check it.');
+      }
     };
     recognition.onerror = errorEvent => {
       const message = errorEvent.error === 'not-allowed' ? (isSpanish() ? 'Permite el micrófono para usar la voz.' : 'Allow microphone access to use voice input.') : (isSpanish() ? 'No se pudo escuchar. Inténtalo otra vez.' : 'Could not hear that. Try again.');

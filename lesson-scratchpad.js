@@ -14,9 +14,19 @@
   let drawing = false;
   let lastPoint = null;
   let lastOpener = null;
-  let penColor = '#26324a';
+  let penColor = localStorage.getItem('numoraPenColor') || '#26324a';
   let erasing = false;
   let undoStack = [];
+
+  function syncPenDefaults() {
+    penColor = localStorage.getItem('numoraPenColor') || '#26324a';
+    const penSize = Math.max(1, Number(localStorage.getItem('numoraPenSize') || 3));
+    ctx.strokeStyle = penColor;
+    ctx.lineWidth = penSize;
+    backdrop.querySelectorAll('[data-scratchpad-color]').forEach(btn => {
+      btn.setAttribute('aria-pressed', String(!erasing && btn.dataset.scratchpadColor === penColor));
+    });
+  }
 
   function setCanvasSize(preserveDrawing = false) {
     const ratio = Math.max(1, window.devicePixelRatio || 1);
@@ -35,7 +45,7 @@
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
     ctx.strokeStyle = penColor;
-    ctx.lineWidth = 3;
+    ctx.lineWidth = Math.max(1, Number(localStorage.getItem('numoraPenSize') || 3));
     ctx.globalCompositeOperation = erasing ? 'destination-out' : 'source-over';
     if (snapshot) ctx.drawImage(snapshot, 0, 0, snapshot.width, snapshot.height, 0, 0, width, height);
     undoStack = [];
@@ -69,6 +79,7 @@
 
   function openScratchpad(opener) {
     lastOpener = opener;
+    syncPenDefaults();
     backdrop.hidden = false;
     requestAnimationFrame(() => {
       fitCanvas();
@@ -120,12 +131,18 @@
       return;
     }
     const identity = `${shell.querySelector('.practice-meta b')?.textContent || ''}|${shell.querySelector('.skill-tag')?.textContent || ''}`;
+    addButton(shell);
     if (identity !== lessonIdentity) {
       lessonIdentity = identity;
       closeScratchpad();
       resetCanvas();
+      if (localStorage.getItem('numoraAutoScratchpad') === 'true') {
+        setTimeout(() => {
+          const btn = shell.querySelector('.scratchpad-launch');
+          if (btn?.isConnected) openScratchpad(btn);
+        }, 50);
+      }
     }
-    addButton(shell);
   }
 
   content.addEventListener('click', event => {
