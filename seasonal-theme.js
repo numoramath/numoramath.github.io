@@ -120,7 +120,7 @@
   }
 
   function openSeasonMenu(wrap, badge) {
-    if (wrap.querySelector('.numora-season-menu')) {
+    if (document.querySelector('.numora-season-menu')) {
       closeSeasonMenu();
       return;
     }
@@ -140,7 +140,10 @@
     menu.className = 'numora-season-menu';
     menu.setAttribute('role', 'menu');
     menu.innerHTML = items.map(([val, label]) => `<button type="button" role="menuitem" class="${pref === val ? 'active' : ''}" data-pick-season="${val}"><span>${label}</span>${pref === val ? '<span>✓</span>' : ''}</button>`).join('');
-    wrap.appendChild(menu);
+    document.body.appendChild(menu);
+    const rect = badge.getBoundingClientRect();
+    menu.style.top = `${Math.min(window.innerHeight - 240, rect.bottom + 8)}px`;
+    menu.style.left = `${Math.max(12, Math.min(window.innerWidth - 216, rect.left))}px`;
     badge.setAttribute('aria-expanded', 'true');
   }
 
@@ -168,7 +171,7 @@
       window.showToast?.(isEs ? `Temporada: ${label}` : `Season set to ${label}.`);
       return;
     }
-    if (!target.closest('.numora-season-wrap')) closeSeasonMenu();
+    if (!target.closest('.numora-season-wrap') && !target.closest('.numora-season-menu')) closeSeasonMenu();
   });
 
   document.addEventListener('keydown', event => {
