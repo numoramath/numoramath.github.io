@@ -126,6 +126,9 @@ body[data-toast-position="top-center"] .toast{bottom:auto;top:22px;right:auto;le
 body[data-toast-position="top-center"] .toast.show{transform:translate(-50%,0)}
 body[data-show-messages-bell="false"] .messages-btn{display:none}
 body[data-show-external-games="false"] .sidebar-games-label,body[data-show-external-games="false"] .sidebar-shortcuts a[href*="mathplayground"],body[data-show-external-games="false"] .sidebar-shortcuts a[href*="coolmathgames"],body[data-show-external-games="false"] .sidebar-shortcuts a[href*="topmarks"]{display:none}
+.treasure-box-panel{text-align:center;max-width:460px}
+.treasure-chest-icon{font-size:60px;line-height:1.1;margin-bottom:8px;animation:finish-pop .7s cubic-bezier(.2,1.8,.4,1) both}
+.treasure-code-form{display:grid;gap:10px;margin-top:16px}
 .settings-code-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .setting-code-input{flex:1 1 200px;min-height:38px;padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:var(--paper);color:var(--ink);font:600 12px monospace}
 .lesson-finish-card{position:relative;overflow:hidden}

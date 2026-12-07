@@ -394,6 +394,13 @@
         <button type="button" class="primary-btn" data-apply-settings-code>${es ? 'Aplicar código' : 'Apply code'}</button>
       </div>
       <hr style="border:0;border-top:1px solid var(--line);margin:16px 0">
+      <strong>${es ? '🎁 Código secreto del Tesoro (completar grado)' : '🎁 Grade Treasure Secret Code'}</strong>
+      <p>${es ? 'Cuando termines 6 lecciones en un grado, guarda tu código secreto en el Cofre del Tesoro y escríbelo aquí para completar todo el grado.' : 'Finish 6 lessons in a grade to unlock a Treasure Box, save a secret code, and enter it here to finish that whole grade!'}</p>
+      <div class="settings-code-row">
+        <input type="text" id="settings-treasure-code" class="setting-code-input" placeholder="${es ? 'Escribe tu código secreto del tesoro' : 'Enter your treasure secret code'}" aria-label="Grade treasure secret code">
+        <button type="button" class="primary-btn" data-redeem-treasure-code>${es ? 'Completar grado' : 'Finish whole grade'}</button>
+      </div>
+      <hr style="border:0;border-top:1px solid var(--line);margin:16px 0">
       <strong>${es ? 'Restaurar o restablecer' : 'Restore & default settings'}</strong>
       <p>${es ? 'Importa un respaldo JSON o cambia todos los ajustes a los valores predeterminados.' : 'Import a JSON backup file or change all settings back to the app defaults without losing progress.'}</p>
       <div class="settings-tool-buttons">
@@ -580,6 +587,19 @@
         window.showToast?.(isEs() ? 'Ajustes aplicados desde el código.' : 'Settings applied from code!');
       } else {
         window.showToast?.(isEs() ? 'Código de ajustes no válido.' : 'Invalid settings code. Make sure it starts with NUMORA-.');
+      }
+      return;
+    }
+
+    if (target.closest('[data-redeem-treasure-code]')) {
+      const input = document.querySelector('#settings-treasure-code');
+      const result = window.redeemNumoraTreasureCode?.(input?.value);
+      if (result) {
+        if (input) input.value = '';
+        if (document.querySelector('.skill-library-grid')) window.skillsView?.();
+        window.showToast?.(isEs() ? `🏆 ¡Grado ${result.grade} completado (${result.total} lecciones)!` : `🏆 Whole grade completed! All ${result.total} lessons in ${result.grade} finished!`);
+      } else {
+        window.showToast?.(isEs() ? 'Código secreto no encontrado. Termina 6 lecciones en un grado primero.' : 'Secret code not found. Finish 6 lessons in a grade to unlock your Treasure Box!');
       }
       return;
     }
