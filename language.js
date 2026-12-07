@@ -352,7 +352,7 @@
   const translatePage = () => {
     const selected=language();
     const prevLang=document.documentElement.lang||'en';
-    if(selected==='en'&&prevLang!=='en'){location.reload();return;}
+    if(selected==='en'&&prevLang!=='en'){if(document.querySelector('#utility-modal:not(.hidden) .settings-panel'))window.name='numoraReopenSettings';location.reload();return;}
     document.documentElement.lang=selected;
     document.documentElement.dir=selected==='ar'?'rtl':'ltr';
     translateNode(document.body);

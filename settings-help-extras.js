@@ -204,6 +204,7 @@
     const field = document.querySelector('#settings-share-code');
     if (field) field.value = encodeSettingsCode();
   }
+  window.refreshSettingsCodeDisplay = refreshSettingsCodeDisplay;
 
   function applyAllVisualSettings() {
     window.applyTheme?.(localStorage.getItem('numoraTheme') === 'dark' ? 'dark' : 'light');
@@ -855,4 +856,8 @@
       } catch {}
     }
   }, true);
+  if (window.name === 'numoraReopenSettings') {
+    window.name = '';
+    setTimeout(() => window.openUtilityPanel?.('settings'), 120);
+  }
 })();
