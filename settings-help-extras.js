@@ -80,6 +80,20 @@
     b.dailyReminder = localStorage.getItem('numoraDailyReminder') === 'false' ? 'false' : 'true';
     b.showJoinDate = localStorage.getItem('numoraShowJoinDate') === 'false' ? 'false' : 'true';
     b.showRecentXp = localStorage.getItem('numoraShowRecentXp') === 'false' ? 'false' : 'true';
+    b.sidebarPosition = localStorage.getItem('numoraSidebarPosition') || 'left';
+    b.headingScale = localStorage.getItem('numoraHeadingScale') || 'normal';
+    b.buttonShape = localStorage.getItem('numoraButtonShape') || 'rounded';
+    b.cardDensity = localStorage.getItem('numoraCardDensity') || 'normal';
+    b.hoverLift = localStorage.getItem('numoraHoverLift') === 'false' ? 'false' : 'true';
+    b.smoothScroll = localStorage.getItem('numoraSmoothScroll') === 'false' ? 'false' : 'true';
+    b.pulseStreak = localStorage.getItem('numoraPulseStreak') === 'false' ? 'false' : 'true';
+    b.showScratchpadBtn = localStorage.getItem('numoraShowScratchpadBtn') === 'false' ? 'false' : 'true';
+    b.showToolsPanel = localStorage.getItem('numoraShowToolsPanel') === 'false' ? 'false' : 'true';
+    b.showExampleVideo = localStorage.getItem('numoraShowExampleVideo') === 'false' ? 'false' : 'true';
+    b.showLessonNotes = localStorage.getItem('numoraShowLessonNotes') === 'false' ? 'false' : 'true';
+    b.toastPosition = localStorage.getItem('numoraToastPosition') || 'bottom-right';
+    b.showMessagesBell = localStorage.getItem('numoraShowMessagesBell') === 'false' ? 'false' : 'true';
+    b.showExternalGames = localStorage.getItem('numoraShowExternalGames') === 'false' ? 'false' : 'true';
   }
   applySettingVars();
 
@@ -139,7 +153,28 @@
     { k:'numoraShowJoinDate', cat:'data', type:'check', label:'46. Show account join date on Home', def:'true' },
     { k:'numoraShowRecentXp', cat:'data', type:'check', label:'47. Show recent XP feed on Home', def:'true' },
     { k:'numoraAutoSaveNotes', cat:'data', type:'check', label:'48. Auto-save lesson notes while typing', def:'true' },
-    { k:'numoraConfirmClear', cat:'data', type:'check', label:'49. Confirm before clearing queue or notes', def:'true' }
+    { k:'numoraConfirmClear', cat:'data', type:'check', label:'49. Confirm before clearing queue or notes', def:'true' },
+    // Typography & Layout (4)
+    { k:'numoraSidebarPosition', cat:'typography', type:'select', label:'51. Sidebar position', opts:[['left','Left'],['right','Right']] },
+    { k:'numoraHeadingScale', cat:'typography', type:'select', label:'52. Heading size', opts:[['normal','Normal'],['large','Large'],['compact','Compact']] },
+    { k:'numoraButtonShape', cat:'typography', type:'select', label:'53. Button corner style', opts:[['rounded','Rounded'],['pill','Pill'],['square','Square']] },
+    { k:'numoraCardDensity', cat:'typography', type:'select', label:'54. Card padding density', opts:[['normal','Normal'],['cozy','Cozy'],['compact','Compact']] },
+    // Animations & FX (4)
+    { k:'numoraSeasonIntensity', cat:'effects', type:'select', label:'55. Seasonal effect intensity', opts:[['normal','Normal (24)'],['gentle','Gentle (10)'],['festive','Festive (40)']] },
+    { k:'numoraHoverLift', cat:'effects', type:'check', label:'56. Card hover lift effect', def:'true' },
+    { k:'numoraSmoothScroll', cat:'effects', type:'check', label:'57. Smooth page scrolling', def:'true' },
+    { k:'numoraPulseStreak', cat:'effects', type:'check', label:'58. Highlight streak pill', def:'true' },
+    // Scratchpad & Tools (4)
+    { k:'numoraShowScratchpadBtn', cat:'tools', type:'check', label:'59. Show "Open scratchpad" button in lessons', def:'true' },
+    { k:'numoraShowToolsPanel', cat:'tools', type:'check', label:'60. Show inline Tools scratchpad card in lessons', def:'true' },
+    { k:'numoraShowExampleVideo', cat:'tools', type:'check', label:'61. Show "Example lesson" card in lessons', def:'true' },
+    { k:'numoraShowLessonNotes', cat:'tools', type:'check', label:'62. Show "Notes for this lesson" box in lessons', def:'true' },
+    // Notifications (2)
+    { k:'numoraToastPosition', cat:'notifications', type:'select', label:'63. Toast popup position', opts:[['bottom-right','Bottom right'],['bottom-center','Bottom center'],['top-center','Top center']] },
+    { k:'numoraShowMessagesBell', cat:'notifications', type:'check', label:'64. Show Numora messages button in topbar', def:'true' },
+    // Privacy & Shortcuts (2)
+    { k:'numoraShowExternalGames', cat:'privacy', type:'check', label:'65. Show external Math Games links in sidebar', def:'true' },
+    { k:'numoraEnterToSubmit', cat:'privacy', type:'check', label:'66. Press Enter to check answer', def:'true' }
   ];
 
   const coreSettingKeys = [
@@ -245,10 +280,15 @@
     const searchHtml = `<div class="settings-cat-tabs" role="group" aria-label="${es ? 'Categorías de ajustes' : 'Settings categories'}">
       <button type="button" class="secondary-btn active" data-settings-cat="all">${es ? 'Todo' : 'All'}</button>
       <button type="button" class="secondary-btn" data-settings-cat="appearance">${es ? 'Apariencia' : 'Appearance'}</button>
+      <button type="button" class="secondary-btn" data-settings-cat="typography">${es ? 'Diseño y texto' : 'Typography & Layout'}</button>
+      <button type="button" class="secondary-btn" data-settings-cat="effects">${es ? 'Animaciones y FX' : 'Animations & FX'}</button>
       <button type="button" class="secondary-btn" data-settings-cat="practice">${es ? 'Práctica' : 'Practice'}</button>
+      <button type="button" class="secondary-btn" data-settings-cat="tools">${es ? 'Borrador y herramientas' : 'Scratchpad & Tools'}</button>
       <button type="button" class="secondary-btn" data-settings-cat="audio">${es ? 'Voz y sonido' : 'Audio & Voice'}</button>
       <button type="button" class="secondary-btn" data-settings-cat="accessibility">${es ? 'Accesibilidad' : 'Accessibility'}</button>
       <button type="button" class="secondary-btn" data-settings-cat="goals">${es ? 'Metas y avisos' : 'Goals & Alerts'}</button>
+      <button type="button" class="secondary-btn" data-settings-cat="notifications">${es ? 'Notificaciones' : 'Notifications'}</button>
+      <button type="button" class="secondary-btn" data-settings-cat="privacy">${es ? 'Privacidad y atajos' : 'Privacy & Shortcuts'}</button>
       <button type="button" class="secondary-btn" data-settings-cat="data">${es ? 'Datos y perfil' : 'Data & Profile'}</button>
     </div>
     <div class="settings-search-wrap">
@@ -365,8 +405,10 @@
     </div>`;
 
     const catMap = {
-      appearance: 'Appearance', practice: 'Practice', audio: 'Audio & Voice',
-      accessibility: 'Accessibility', goals: 'Goals & Alerts', data: 'Data & Profile'
+      appearance: 'Appearance', typography: 'Typography & Layout', effects: 'Animations & FX',
+      practice: 'Practice', tools: 'Scratchpad & Tools', audio: 'Audio & Voice',
+      accessibility: 'Accessibility', goals: 'Goals & Alerts', notifications: 'Notifications',
+      privacy: 'Privacy & Shortcuts', data: 'Data & Profile'
     };
     const extra50Html = Object.entries(catMap).map(([catId, catTitle]) => {
       const rows = extra50Schema.filter(item => item.cat === catId).map(item => {
@@ -490,6 +532,8 @@
       document.querySelectorAll('.settings-panel .answer-setting').forEach(sec => {
         sec.classList.toggle('hidden', cat !== 'all' && sec.dataset.settingCat !== cat);
       });
+      const firstVisible = document.querySelector('.settings-panel .answer-setting:not(.hidden)');
+      firstVisible?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       return;
     }
 

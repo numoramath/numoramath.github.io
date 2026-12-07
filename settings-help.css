@@ -105,6 +105,27 @@ body[data-streak-alerts="false"] .streak-pill{opacity:.65}
 body[data-daily-reminder="false"] .home-footer-card{display:none}
 body[data-show-join-date="false"] .hero-row .eyebrow{display:none}
 body[data-show-recent-xp="false"] .activity-card{display:none}
+body[data-sidebar-position="right"] .app-shell{flex-direction:row-reverse}
+body[data-heading-scale="large"] .hero-row h1,body[data-heading-scale="large"] .question-card h1{font-size:clamp(28px,4vw,40px)}
+body[data-heading-scale="compact"] .hero-row h1,body[data-heading-scale="compact"] .question-card h1{font-size:clamp(20px,2.5vw,26px)}
+body[data-button-shape="pill"] .primary-btn,body[data-button-shape="pill"] .secondary-btn,body[data-button-shape="pill"] .nav-item{border-radius:999px}
+body[data-button-shape="square"] .primary-btn,body[data-button-shape="square"] .secondary-btn,body[data-button-shape="square"] .nav-item{border-radius:5px}
+body[data-card-density="cozy"] .card,body[data-card-density="cozy"] .skill-card{padding:26px}
+body[data-card-density="compact"] .card,body[data-card-density="compact"] .skill-card{padding:14px}
+body[data-hover-lift="true"] .card:hover,body[data-hover-lift="true"] .skill-card:hover{transform:translateY(-2px);transition:transform .18s ease,box-shadow .18s ease}
+body[data-hover-lift="false"] .card:hover,body[data-hover-lift="false"] .skill-card:hover{transform:none}
+body[data-smooth-scroll="true"],body[data-smooth-scroll="true"] .utility-panel{scroll-behavior:smooth}
+body[data-pulse-streak="true"] .streak-pill{box-shadow:0 0 0 2px rgba(245,158,11,.22)}
+body[data-show-scratchpad-btn="false"] .scratchpad-launch{display:none}
+body[data-show-tools-panel="false"] .tools-panel{display:none}
+body[data-show-example-video="false"] .lesson-video{display:none}
+body[data-show-lesson-notes="false"] .lesson-notes{display:none}
+body[data-toast-position="bottom-center"] .toast{right:auto;left:50%;transform:translate(-50%,100px)}
+body[data-toast-position="bottom-center"] .toast.show{transform:translate(-50%,0)}
+body[data-toast-position="top-center"] .toast{bottom:auto;top:22px;right:auto;left:50%;transform:translate(-50%,-100px)}
+body[data-toast-position="top-center"] .toast.show{transform:translate(-50%,0)}
+body[data-show-messages-bell="false"] .messages-btn{display:none}
+body[data-show-external-games="false"] .sidebar-games-label,body[data-show-external-games="false"] .sidebar-shortcuts a[href*="mathplayground"],body[data-show-external-games="false"] .sidebar-shortcuts a[href*="coolmathgames"],body[data-show-external-games="false"] .sidebar-shortcuts a[href*="topmarks"]{display:none}
 .settings-code-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .setting-code-input{flex:1 1 200px;min-height:38px;padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:var(--paper);color:var(--ink);font:600 12px monospace}
 .lesson-finish-card{position:relative;overflow:hidden}

@@ -63,9 +63,11 @@
       layer.setAttribute('aria-hidden', 'true');
       document.body.appendChild(layer);
     }
-    if (layer.dataset.season === season && layer.childElementCount > 0) return;
+    const intensity = localStorage.getItem('numoraSeasonIntensity') || 'normal';
+    if (layer.dataset.season === season && layer.dataset.intensity === intensity && layer.childElementCount > 0) return;
     layer.dataset.season = season;
-    const count = 24;
+    layer.dataset.intensity = intensity;
+    const count = intensity === 'gentle' ? 10 : intensity === 'festive' ? 40 : 24;
     let html = '';
     for (let i = 0; i < count; i++) {
       const char = cfg.particles[i % cfg.particles.length];
@@ -125,7 +127,7 @@
   }
 
   window.addEventListener('numora:setting-changed', event => {
-    if (event?.detail?.key === 'numoraSeasonalTheme' || event?.detail?.key === 'numoraAccentColor') {
+    if (event?.detail?.key === 'numoraSeasonalTheme' || event?.detail?.key === 'numoraSeasonIntensity' || event?.detail?.key === 'numoraAccentColor') {
       applySeasonalTheme();
     }
   });
