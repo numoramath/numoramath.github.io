@@ -133,8 +133,22 @@
 
     const redeemed = readJsonObj(BONUS_REDEEMED_KEY);
     if (redeemed[upper]) {
+      if (upper === 'XP10000' || upper === 'MEGA10K') return { type: 'already', code: upper };
       const total = window.finishWholeGradeInNumora?.(activeGrade) || 0;
       return { type: 'grade', grade: activeGrade, total };
+    }
+
+    if (upper === 'XP10000' || upper === 'MEGA10K') {
+      redeemed[upper] = true;
+      writeJsonObj(BONUS_REDEEMED_KEY, redeemed);
+      const nextXp = Number(localStorage.getItem('numoraXP') || 0) + 10000;
+      localStorage.setItem('numoraXP', String(nextXp));
+      const nextLife = Number(localStorage.getItem('numoraLifetimeXP') || 0) + 10000;
+      localStorage.setItem('numoraLifetimeXP', String(nextLife));
+      window.launchNumoraConfetti?.();
+      window.saveCurrentAccountProgress?.();
+      window.syncProfile?.();
+      return { type: 'xp10k', amount: 10000 };
     }
 
     if (upper === 'TREASURE500' || upper === 'BOOSTXP') {

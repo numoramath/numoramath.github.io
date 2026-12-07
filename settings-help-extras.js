@@ -616,6 +616,10 @@
         if (document.querySelector('.skill-library-grid')) window.skillsView?.();
         if (result.type === 'grade') {
           window.showToast?.(isEs() ? `🏆 ¡Grado ${result.grade} completado (${result.total} lecciones)!` : `🏆 Whole grade completed! All ${result.total} lessons in ${result.grade} finished!`);
+        } else if (result.type === 'xp10k') {
+          window.showToast?.(isEs() ? `✨ ¡+${result.amount.toLocaleString()} XP añadidos!` : `✨ +${result.amount.toLocaleString()} bonus XP added!`);
+        } else if (result.type === 'already') {
+          window.showToast?.(isEs() ? `El código ${result.code} ya fue canjeado.` : `Secret code ${result.code} was already redeemed.`);
         } else if (result.type === 'xp') {
           window.showToast?.(isEs() ? `✨ ¡+${result.amount} XP y grado ${result.grade} completado!` : `✨ +${result.amount} XP & all ${result.total} lessons in ${result.grade} finished!`);
         } else if (result.type === 'hints') {
@@ -866,6 +870,10 @@
         if (document.querySelector('.skill-library-grid')) window.skillsView?.();
         if (result.type === 'grade') {
           window.showToast?.(isEs() ? `🏆 ¡Grado ${result.grade} completado (${result.total} lecciones)!` : `🏆 Whole grade completed! All ${result.total} lessons in ${result.grade} finished!`);
+        } else if (result.type === 'xp10k') {
+          window.showToast?.(isEs() ? `✨ ¡+${result.amount.toLocaleString()} XP añadidos!` : `✨ +${result.amount.toLocaleString()} bonus XP added!`);
+        } else if (result.type === 'already') {
+          window.showToast?.(isEs() ? `El código ${result.code} ya fue canjeado.` : `Secret code ${result.code} was already redeemed.`);
         } else if (result.type === 'xp') {
           window.showToast?.(isEs() ? `✨ ¡+${result.amount} XP y grado ${result.grade} completado!` : `✨ +${result.amount} XP & all ${result.total} lessons in ${result.grade} finished!`);
         } else if (result.type === 'hints') {
