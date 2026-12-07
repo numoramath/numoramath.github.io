@@ -110,6 +110,16 @@
     { k:'numoraCompactModals', cat:'appearance', type:'check', label:'9. Compact dialog spacing', def:'false' },
     { k:'numoraBackdropDim', cat:'appearance', type:'select', label:'10. Modal backdrop darkness', opts:[['medium','Medium'],['light','Light'],['dark','Dark']] },
     { k:'numoraSeasonalTheme', cat:'appearance', type:'select', label:'Seasonal theme & effects', opts:[['auto','Auto (Current season)'],['winter','Winter (Snowflakes)'],['spring','Spring (Blossoms)'],['summer','Summer (Sunshine)'],['fall','Fall (Autumn leaves)'],['off','Off']] },
+    { k:'numoraThemePreset', cat:'appearance', type:'select', label:'Theme preset studio', opts:[['default','Classic Numora'],['ocean-breeze','Ocean Breeze'],['sunset-glow','Sunset Glow'],['forest-mint','Forest Mint'],['candy-pop','Candy Pop'],['lavender-dream','Lavender Dream'],['paper-sepia','Warm Paper'],['midnight-neon','Midnight Neon'],['retro-arcade','Retro Arcade'],['galaxy-space','Galaxy Space']] },
+    { k:'numoraCardGlass', cat:'appearance', type:'check', label:'Frosted glass cards', def:'false' },
+    { k:'numoraGradientButtons', cat:'appearance', type:'check', label:'Gradient primary buttons', def:'false' },
+    { k:'numoraSidebarStyle', cat:'appearance', type:'select', label:'Sidebar surface style', opts:[['default','Default'],['tinted','Accent tinted'],['dark-rail','Dark rail'],['glass','Frosted glass']] },
+    { k:'numoraTopbarStyle', cat:'appearance', type:'select', label:'Topbar style', opts:[['default','Default'],['accent','Accent border'],['gradient','Soft gradient'],['minimal','Minimal']] },
+    { k:'numoraProgressBarStyle', cat:'appearance', type:'select', label:'Progress bar style', opts:[['solid','Solid'],['striped','Diagonal stripes'],['rainbow','Rainbow'],['glow','Neon glow']] },
+    { k:'numoraLessonCardFrame', cat:'appearance', type:'select', label:'Lesson question card frame', opts:[['clean','Clean'],['accent-top','Accent top bar'],['glow-border','Glow border'],['notebook','Ruled notebook']] },
+    { k:'numoraBadgeGlow', cat:'appearance', type:'check', label:'Glowing streak & badge pills', def:'false' },
+    { k:'numoraFontTheme', cat:'appearance', type:'select', label:'App font theme', opts:[['dm-sans','DM Sans (Default)'],['space','Space Grotesk'],['rounded','Rounded'],['serif','Classic Serif'],['mono','Monospace']] },
+    { k:'numoraAmbientOrbs', cat:'appearance', type:'check', label:'Floating ambient color orbs', def:'false' },
     // Practice (12)
     { k:'numoraAutoClearWrong', cat:'practice', type:'check', label:'11. Auto-clear input on wrong answer', def:'false' },
     { k:'numoraShowQCounter', cat:'practice', type:'check', label:'12. Show question counter (e.g. 3 of 10)', def:'true' },
@@ -218,7 +228,9 @@
     document.body.dataset.highContrast = localStorage.getItem('numoraHighContrast') === 'true' ? 'true' : 'false';
     applySettingVars();
     window.applySeasonalTheme?.();
+    window.applyNumoraThemeStudio?.();
   }
+  window.numoraApplyAllVisualSettings = applyAllVisualSettings;
 
   function resetAllSettingsToDefault() {
     allSettingKeys.forEach(k => localStorage.removeItem(k));
