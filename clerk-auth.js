@@ -71,8 +71,53 @@
     if (typeof syncProfile === 'function') syncProfile();
   }
 
+  let clerkSyncTimer = 0;
+
+  function progressScore(progress) {
+    if (!progress || typeof progress !== 'object') return -1;
+    const keys = Object.keys(progress).length;
+    if (!keys) return 0;
+    const lifetime = Number(progress.numoraLifetimeXP || progress.numoraXP || 0);
+    const completedCount = Number(progress.numoraCompleted || 0);
+    return lifetime + completedCount * 10 + keys;
+  }
+
+  function compactProgressForClerk(progress) {
+    if (!progress || typeof progress !== 'object') return {};
+    const out = {};
+    for (const [k, v] of Object.entries(progress)) {
+      if (typeof v === 'string' && v.length <= 1200) out[k] = v;
+    }
+    const json = JSON.stringify(out);
+    if (json.length <= 6500) return out;
+    const priority = [
+      'numoraGrade', 'numoraFreshStart', 'numoraCompleted', 'numoraStreak',
+      'numoraAccuracyAttempts', 'numoraAccuracyCorrect', 'numoraTodayDate',
+      'numoraTodayCompleted', 'numoraMonthKey', 'numoraMonthCompleted',
+      'numoraXP', 'numoraLifetimeXP', 'numoraBadgeProgress', 'numoraSavedSkills',
+      'numoraTheme', 'numoraLanguage', 'numoraDailyGoal', 'numoraWeeklyGoal',
+      'numoraSeasonalTheme', 'numoraAccentColor'
+    ];
+    const trimmed = {};
+    priority.forEach(k => { if (typeof progress[k] === 'string') trimmed[k] = progress[k]; });
+    return trimmed;
+  }
+
+  window.numoraSyncClerkProgress = function (progress) {
+    if (!clerk?.user || isGuestSession()) return;
+    clearTimeout(clerkSyncTimer);
+    clerkSyncTimer = setTimeout(() => {
+      try {
+        const packed = compactProgressForClerk(progress);
+        const currentMeta = clerk.user.unsafeMetadata && typeof clerk.user.unsafeMetadata === 'object' ? clerk.user.unsafeMetadata : {};
+        clerk.user.update({ unsafeMetadata: { ...currentMeta, numoraProgress: packed } }).catch(() => {});
+      } catch {}
+    }, 1200);
+  };
+
   function applyClerkUser(user, explicitAuthAction = false) {
     if (!user) {
+      if (typeof saveCurrentAccountProgress === 'function') saveCurrentAccountProgress();
       appliedClerkUserId = null;
       clearCurrentSession();
       if (!isGuestSession()) showAuth('signIn', true);
@@ -102,12 +147,20 @@
       || user.username || email.split('@')[0] || 'Learner';
     appliedClerkUserId = user.id || email;
     const existing = findNumoraAccount(email);
+    const cloudProgress = user.unsafeMetadata?.numoraProgress && typeof user.unsafeMetadata.numoraProgress === 'object'
+      ? user.unsafeMetadata.numoraProgress
+      : null;
     // Save active browser progress only when it belongs to this same email.
     if (localStorage.getItem('numoraActiveEmail')?.trim().toLowerCase() === email) saveCurrentAccountProgress();
-    if (existing) {
-      existing.username = displayName;
-      saveNumoraAccount(email, existing);
-      restoreAccountProgress(email, existing);
+    const localProgress = findNumoraAccount(email)?.progress || existing?.progress || null;
+    const useCloud = cloudProgress && progressScore(cloudProgress) > progressScore(localProgress);
+    const chosenAccount = existing
+      ? { ...existing, username: displayName, progress: useCloud ? cloudProgress : (localProgress || existing.progress || {}) }
+      : (cloudProgress ? { username: displayName, joinedAt: new Date().toISOString().slice(0, 10), language: 'en', progress: cloudProgress } : null);
+
+    if (chosenAccount) {
+      saveNumoraAccount(email, chosenAccount);
+      restoreAccountProgress(email, chosenAccount);
     } else {
       localStorage.setItem('numoraActiveEmail', email);
       startFreshAccount();
@@ -166,6 +219,7 @@
       window.numoraGuestMode = false;
       if (clerk) {
         if (clerk.user) {
+          if (typeof saveCurrentAccountProgress === 'function') saveCurrentAccountProgress();
           clerk.signOut().finally(() => showAuth(mode, true));
         } else {
           showAuth(mode, true);
