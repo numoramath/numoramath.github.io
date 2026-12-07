@@ -114,17 +114,19 @@
 
     // 2. Built-in secret codes (work immediately without needing 15 lessons and finish current grade)
     const upper = code.toUpperCase();
+    const tokens = upper.split(/[\s/,;|]+/).filter(Boolean);
     const activeGrade = localStorage.getItem('numoraGrade') || 'Pre-K';
     const gradeFinishCodes = new Set([
       'NUMORA-MASTER', 'FINISHGRADE', 'GOLDCHEST',
       'SUPERNUMORA', 'GRADEBOSS', 'MATHWIZARD', 'LEVELUP100',
       'SECRETKEY', 'STARQUEST', 'TURBOGRADE', 'CROWNME', 'ULTRAWIN'
     ]);
-    if (gradeFinishCodes.has(upper)) {
+    const matchedGradeCode = gradeFinishCodes.has(upper) ? upper : tokens.find(t => gradeFinishCodes.has(t));
+    if (matchedGradeCode) {
       const total = window.finishWholeGradeInNumora?.(activeGrade) || 0;
       return { type: 'grade', grade: activeGrade, total };
     }
-    if (upper === 'LUCKY2') {
+    if (upper === 'LUCKY2' || tokens.includes('LUCKY2')) {
       openTreasureModal(activeGrade, true);
       return { type: 'modal', grade: activeGrade };
     }
