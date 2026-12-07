@@ -9,7 +9,9 @@
     { id: 'paper-sepia', label: 'Warm Paper', icon: '📜', accent: 'amber', dark: false },
     { id: 'midnight-neon', label: 'Midnight Neon', icon: '⚡', accent: 'sky', dark: true },
     { id: 'retro-arcade', label: 'Retro Arcade', icon: '🕹', accent: 'emerald', dark: true },
-    { id: 'galaxy-space', label: 'Galaxy Space', icon: '🌌', accent: 'indigo', dark: true }
+    { id: 'galaxy-space', label: 'Galaxy Space', icon: '🌌', accent: 'indigo', dark: true },
+    { id: 'cyber-gold', label: 'Cyber Gold', icon: '🪙', accent: 'gold', dark: true },
+    { id: 'arctic-frost', label: 'Arctic Frost', icon: '🧊', accent: 'sky', dark: false }
   ];
 
   function ensureOrbs() {
@@ -94,7 +96,7 @@
     menu.setAttribute('role', 'menu');
     menu.innerHTML = `<div class="numora-theme-menu-title">Theme Presets</div>` +
       PRESETS.map(p => `<button type="button" role="menuitem" class="${current === p.id ? 'active' : ''}" data-pick-theme-preset="${p.id}"><span>${p.icon} ${p.label}</span>${current === p.id ? '<span>✓</span>' : ''}</button>`).join('') +
-      `<hr style="border:0;border-top:1px solid var(--line);margin:4px 0"><button type="button" data-open-theme-studio="true"><span>⚙ Customize all themes…</span></button>`;
+      `<hr style="border:0;border-top:1px solid var(--line);margin:4px 0"><button type="button" data-fp30-random-theme="true"><span>🎲 Randomize theme</span></button><button type="button" data-open-theme-studio="true"><span>⚙ Customize all themes…</span></button>`;
     document.body.appendChild(menu);
     const rect = btn.getBoundingClientRect();
     menu.style.top = `${Math.min(window.innerHeight - 380, rect.bottom + 8)}px`;

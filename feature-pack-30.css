@@ -1,0 +1,165 @@
+/* 30-Feature Pack Styles */
+.fp30-numpad {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(44px, 64px));
+  gap: 6px;
+  margin-top: 10px;
+}
+.fp30-numpad button {
+  min-height: 40px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--wash);
+  color: var(--ink);
+  font: 700 15px 'Space Grotesk', sans-serif;
+  cursor: pointer;
+}
+.fp30-numpad button:hover {
+  border-color: var(--violet);
+  background: color-mix(in srgb, var(--violet) 12%, var(--paper));
+}
+.fp30-diff-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font: 700 11px 'DM Sans', sans-serif;
+  background: color-mix(in srgb, var(--violet) 12%, var(--paper));
+  color: var(--violet);
+  margin-bottom: 8px;
+}
+.fp30-warmup-tip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 13px;
+  margin-bottom: 12px;
+  border-radius: 10px;
+  border: 1px dashed var(--line);
+  background: var(--wash);
+  font-size: 12px;
+  color: var(--muted);
+}
+.fp30-acc-pill,
+.fp30-grade-pct {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font: 700 12px 'DM Sans', sans-serif;
+  background: var(--wash);
+  color: var(--ink);
+  border: 1px solid var(--line);
+}
+.fp30-len-switch {
+  display: inline-flex;
+  gap: 4px;
+  margin-left: 8px;
+}
+.fp30-len-switch button {
+  padding: 2px 7px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--muted);
+  font: 700 11px 'DM Sans', sans-serif;
+  cursor: pointer;
+}
+.fp30-len-switch button.active {
+  background: var(--violet);
+  color: #fff;
+  border-color: var(--violet);
+}
+body.fp30-focus-dim .sidebar,
+body.fp30-focus-dim .topbar {
+  opacity: 0.25;
+  transition: opacity 0.2s ease;
+}
+body.fp30-focus-dim .sidebar:hover,
+body.fp30-focus-dim .topbar:hover {
+  opacity: 1;
+}
+.fp30-daily-challenge {
+  margin-top: 18px;
+  padding: 18px 20px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.fp30-daily-challenge-form {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.fp30-daily-challenge-form input {
+  width: 110px;
+  min-height: 38px;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--paper);
+  color: var(--ink);
+  font: 600 14px 'DM Sans', sans-serif;
+}
+.fp30-lv-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  font: 700 12px 'Space Grotesk', sans-serif;
+  background: color-mix(in srgb, var(--violet) 14%, var(--paper));
+  color: var(--violet);
+  border: 1px solid color-mix(in srgb, var(--violet) 30%, transparent);
+}
+.fp30-sidebar-progress {
+  height: 5px;
+  border-radius: 999px;
+  background: var(--line);
+  overflow: hidden;
+  margin-top: 6px;
+}
+.fp30-sidebar-progress span {
+  display: block;
+  height: 100%;
+  background: var(--violet);
+  border-radius: 999px;
+  transition: width 0.25s ease;
+}
+body[data-card-glow="true"] .card,
+body[data-card-glow="true"] .skill-card,
+body[data-card-glow="true"] .question-card {
+  box-shadow: 0 0 22px color-mix(in srgb, var(--violet) 20%, transparent);
+}
+body[data-animated-bg="true"]:not([data-theme="dark"]) {
+  background-size: 200% 200%;
+  animation: fp30-bg-shift 14s ease infinite;
+}
+@keyframes fp30-bg-shift {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+body[data-large-answer="true"] .answer-input {
+  min-height: 58px;
+  font-size: 24px;
+  font-weight: 700;
+  border-width: 2px;
+}
+body[data-theme-preset="cyber-gold"] {
+  background: linear-gradient(135deg, #111111 0%, #1f1a0d 60%, #141414 100%);
+  --paper: #1b1914;
+  --wash: #292418;
+  --ink: #fef3c7;
+  --muted: #d6c592;
+  --line: #4b3f1d;
+}
+body[data-theme-preset="arctic-frost"]:not([data-theme="dark"]) {
+  background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 50%, #f8fafc 100%);
+  --paper: #ffffff;
+  --wash: #e0f2fe;
+}
