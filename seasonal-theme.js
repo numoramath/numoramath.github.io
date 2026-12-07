@@ -35,11 +35,11 @@
   };
 
   function detectSeason(date = new Date()) {
-    const month = date.getMonth(); // 0=Jan .. 11=Dec
-    if (month === 11 || month <= 1) return 'winter';
-    if (month >= 2 && month <= 4) return 'spring';
-    if (month >= 5 && month <= 7) return 'summer';
-    return 'fall';
+    const md = (date.getMonth() + 1) * 100 + date.getDate();
+    if (md >= 320 && md <= 620) return 'spring';
+    if (md >= 621 && md <= 921) return 'summer';
+    if (md >= 922 && md <= 1220) return 'fall';
+    return 'winter';
   }
 
   function resolveSeason() {
@@ -129,4 +129,10 @@
       applySeasonalTheme();
     }
   });
+
+  // Re-check automatically when tab regains focus or every hour so season transitions apply live
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) applySeasonalTheme();
+  });
+  setInterval(applySeasonalTheme, 60 * 60 * 1000);
 })();
