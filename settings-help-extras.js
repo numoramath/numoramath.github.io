@@ -596,8 +596,20 @@
       const result = window.redeemNumoraTreasureCode?.(input?.value);
       if (result) {
         if (input) input.value = '';
-        if (document.querySelector('.skill-library-grid')) window.skillsView?.();
-        window.showToast?.(isEs() ? `🏆 ¡Grado ${result.grade} completado (${result.total} lecciones)!` : `🏆 Whole grade completed! All ${result.total} lessons in ${result.grade} finished!`);
+        if (result.type === 'grade') {
+          if (document.querySelector('.skill-library-grid')) window.skillsView?.();
+          window.showToast?.(isEs() ? `🏆 ¡Grado ${result.grade} completado (${result.total} lecciones)!` : `🏆 Whole grade completed! All ${result.total} lessons in ${result.grade} finished!`);
+        } else if (result.type === 'xp') {
+          window.showToast?.(isEs() ? `✨ ¡+${result.amount} XP añadidos!` : `✨ +${result.amount} bonus XP added!`);
+        } else if (result.type === 'hints') {
+          window.showToast?.(isEs() ? `💡 ¡+${result.amount} pistas desbloqueadas!` : `💡 +${result.amount} hint tokens unlocked!`);
+        } else if (result.type === 'party') {
+          window.showToast?.(isEs() ? `🎉 ¡Fiesta! +${result.amount} XP y confeti!` : `🎉 Party mode! +${result.amount} XP & confetti!`);
+        } else if (result.type === 'already') {
+          window.showToast?.(isEs() ? `El código ${result.code} ya fue canjeado.` : `Secret code ${result.code} was already redeemed.`);
+        } else if (result.type === 'modal') {
+          window.showToast?.(isEs() ? `🎁 ¡Cofre del Tesoro abierto para ${result.grade}!` : `🎁 Lucky Treasure Box opened for ${result.grade}!`);
+        }
       } else {
         window.showToast?.(isEs() ? 'Código secreto no encontrado. Termina 15 lecciones en un grado primero.' : 'Secret code not found. Finish 15 lessons in a grade to unlock your Treasure Box!');
       }

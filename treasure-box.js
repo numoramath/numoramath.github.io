@@ -1,36 +1,29 @@
 (() => {
   const STORAGE_KEY = 'numoraTreasureCodes';
   const MILESTONE_KEY = 'numoraTreasureMilestones';
+  const SIXTH_ROLL_KEY = 'numoraTreasureSixthRoll';
+  const BONUS_REDEEMED_KEY = 'numoraRedeemedBonusCodes';
   const STEP = 15;
   const isEs = () => localStorage.getItem('numoraLanguage') === 'es';
 
-  function readTreasureCodes() {
+  function readJsonObj(key) {
     try {
-      const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+      const parsed = JSON.parse(localStorage.getItem(key) || '{}');
       return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
     } catch {
       return {};
     }
   }
 
-  function writeTreasureCodes(map) {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(map));
+  function writeJsonObj(key, map) {
+    localStorage.setItem(key, JSON.stringify(map));
     window.saveCurrentAccountProgress?.();
   }
 
-  function readTreasureMilestones() {
-    try {
-      const parsed = JSON.parse(localStorage.getItem(MILESTONE_KEY) || '{}');
-      return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
-    } catch {
-      return {};
-    }
-  }
-
-  function writeTreasureMilestones(map) {
-    localStorage.setItem(MILESTONE_KEY, JSON.stringify(map));
-    window.saveCurrentAccountProgress?.();
-  }
+  const readTreasureCodes = () => readJsonObj(STORAGE_KEY);
+  const writeTreasureCodes = map => writeJsonObj(STORAGE_KEY, map);
+  const readTreasureMilestones = () => readJsonObj(MILESTONE_KEY);
+  const writeTreasureMilestones = map => writeJsonObj(MILESTONE_KEY, map);
 
   function finishedCountForGrade(grade) {
     try {
@@ -43,21 +36,27 @@
     }
   }
 
-  function openTreasureModal(grade) {
+  function openTreasureModal(grade, isLuckySixth = false) {
     document.querySelector('#numora-treasure-modal')?.remove();
     const codes = readTreasureCodes();
     const existingCode = codes[grade] || '';
     const es = isEs();
+    const count = finishedCountForGrade(grade);
+    const milestone = Math.floor(count / STEP) * STEP || count || STEP;
     const modal = document.createElement('div');
     modal.id = 'numora-treasure-modal';
     modal.className = 'utility-modal';
-    const count = finishedCountForGrade(grade);
-    const milestone = Math.floor(count / STEP) * STEP || STEP;
+    const eyebrow = isLuckySixth
+      ? (es ? '🍀 ¡TESORO DE LA SUERTE (2%)!' : '🍀 LUCKY 2% TREASURE BOX!')
+      : (es ? 'COFRE DEL TESORO DESBLOQUEADO' : 'TREASURE BOX UNLOCKED');
+    const heading = isLuckySixth
+      ? (es ? `¡Ganaste un Cofre del Tesoro en tu 6.ª lección de ${grade}!` : `Lucky 2% win on your 6th lesson in ${grade}!`)
+      : (es ? `¡${milestone} lecciones terminadas en ${grade}!` : `You finished ${milestone} lessons in ${grade}!`);
     modal.innerHTML = `<section class="utility-panel treasure-box-panel" role="dialog" aria-modal="true" aria-labelledby="treasure-title">
       <button type="button" class="utility-close" data-close-treasure aria-label="Close">×</button>
       <div class="treasure-chest-icon" aria-hidden="true">🎁</div>
-      <span class="xp-eyebrow">${es ? 'COFRE DEL TESORO DESBLOQUEADO' : 'TREASURE BOX UNLOCKED'}</span>
-      <h2 id="treasure-title">${es ? `¡${milestone} lecciones terminadas en ${grade}!` : `You finished ${milestone} lessons in ${grade}!`}</h2>
+      <span class="xp-eyebrow">${eyebrow}</span>
+      <h2 id="treasure-title">${heading}</h2>
       <p>${es ? '¡Escribe un código secreto abajo y guárdalo bien!' : 'Type a secret code below and keep it safe!'}</p>
       <div class="treasure-code-form">
         <input type="text" id="treasure-secret-code-input" class="setting-code-input" maxlength="24" value="${String(existingCode).replace(/"/g, '&quot;')}" placeholder="${es ? 'Escribe tu código secreto (ej. ESTRELLA6)' : 'Type a secret code (e.g. STAR6)'}" aria-label="Secret treasure code">
@@ -68,28 +67,102 @@
     setTimeout(() => modal.querySelector('#treasure-secret-code-input')?.focus(), 40);
   }
 
+  window.hasNumoraTreasureForGrade = function (grade) {
+    if (!grade) return false;
+    const rolls = readJsonObj(SIXTH_ROLL_KEY);
+    const codes = readTreasureCodes();
+    return Boolean(codes[grade] || rolls[grade] === 'won');
+  };
+
   window.checkNumoraTreasureBox = function (grade) {
     if (!grade) return;
     const count = finishedCountForGrade(grade);
+    if (count === 6) {
+      const rolls = readJsonObj(SIXTH_ROLL_KEY);
+      if (!rolls[grade]) {
+        const won = Math.random() < 0.02;
+        rolls[grade] = won ? 'won' : 'missed';
+        writeJsonObj(SIXTH_ROLL_KEY, rolls);
+        if (won) {
+          openTreasureModal(grade, true);
+          return;
+        }
+      }
+    }
     const milestone = Math.floor(count / STEP) * STEP;
     if (milestone < STEP) return;
     const milestones = readTreasureMilestones();
     if (Number(milestones[grade] || 0) < milestone) {
       milestones[grade] = milestone;
       writeTreasureMilestones(milestones);
-      openTreasureModal(grade);
+      openTreasureModal(grade, false);
     }
   };
 
   window.redeemNumoraTreasureCode = function (rawCode) {
     const code = String(rawCode || '').trim().toLowerCase();
     if (!code) return null;
+
+    // 1. Check user's saved Treasure Box secret codes
     const codes = readTreasureCodes();
     const match = Object.entries(codes).find(([, val]) => String(val || '').trim().toLowerCase() === code);
-    if (!match) return null;
-    const [grade] = match;
-    const total = window.finishWholeGradeInNumora?.(grade) || 0;
-    return { grade, total };
+    if (match) {
+      const [grade] = match;
+      const total = window.finishWholeGradeInNumora?.(grade) || 0;
+      return { type: 'grade', grade, total };
+    }
+
+    // 2. Built-in secret codes
+    const upper = code.toUpperCase();
+    const activeGrade = localStorage.getItem('numoraGrade') || 'Pre-K';
+    if (upper === 'NUMORA-MASTER' || upper === 'FINISHGRADE' || upper === 'GOLDCHEST') {
+      const total = window.finishWholeGradeInNumora?.(activeGrade) || 0;
+      return { type: 'grade', grade: activeGrade, total };
+    }
+    if (upper === 'LUCKY2') {
+      openTreasureModal(activeGrade, true);
+      return { type: 'modal', grade: activeGrade };
+    }
+
+    const redeemed = readJsonObj(BONUS_REDEEMED_KEY);
+    if (redeemed[upper]) {
+      return { type: 'already', code: upper };
+    }
+
+    if (upper === 'TREASURE500' || upper === 'BOOSTXP') {
+      redeemed[upper] = true;
+      writeJsonObj(BONUS_REDEEMED_KEY, redeemed);
+      const nextXp = Number(localStorage.getItem('numoraXP') || 0) + 500;
+      localStorage.setItem('numoraXP', String(nextXp));
+      const nextLife = Number(localStorage.getItem('numoraLifetimeXP') || 0) + 500;
+      localStorage.setItem('numoraLifetimeXP', String(nextLife));
+      window.saveCurrentAccountProgress?.();
+      window.syncProfile?.();
+      return { type: 'xp', amount: 500 };
+    }
+
+    if (upper === 'HINTVAULT') {
+      redeemed[upper] = true;
+      writeJsonObj(BONUS_REDEEMED_KEY, redeemed);
+      const nextHints = Number(localStorage.getItem('numoraHintTokens') || 0) + 10;
+      localStorage.setItem('numoraHintTokens', String(nextHints));
+      window.saveCurrentAccountProgress?.();
+      window.refreshVisibleHintButton?.();
+      return { type: 'hints', amount: 10 };
+    }
+
+    if (upper === 'PARTYTIME') {
+      redeemed[upper] = true;
+      writeJsonObj(BONUS_REDEEMED_KEY, redeemed);
+      const nextXp = Number(localStorage.getItem('numoraXP') || 0) + 100;
+      localStorage.setItem('numoraXP', String(nextXp));
+      window.launchNumoraConfetti?.();
+      window.saveCurrentAccountProgress?.();
+      window.syncProfile?.();
+      return { type: 'party', amount: 100 };
+    }
+
+    return null;
   };
 
   window.openNumoraTreasureModal = openTreasureModal;
