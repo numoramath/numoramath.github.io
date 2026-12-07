@@ -132,23 +132,29 @@
     }
 
     const redeemed = readJsonObj(BONUS_REDEEMED_KEY);
-    if (redeemed[upper]) {
-      if (upper === 'XP10000' || upper === 'MEGA10K') return { type: 'already', code: upper };
-      const total = window.finishWholeGradeInNumora?.(activeGrade) || 0;
-      return { type: 'grade', grade: activeGrade, total };
-    }
-
-    if (upper === 'XP10000' || upper === 'MEGA10K') {
-      redeemed[upper] = true;
+    const isXp10k = upper === 'XP10000' || upper === 'MEGA10K' || tokens.includes('XP10000') || tokens.includes('MEGA10K');
+    const xpKey = tokens.includes('MEGA10K') ? 'MEGA10K' : 'XP10000';
+    if (isXp10k) {
+      if (redeemed[xpKey]) return { type: 'already', code: xpKey };
+      redeemed[xpKey] = true;
       writeJsonObj(BONUS_REDEEMED_KEY, redeemed);
-      const nextXp = Number(localStorage.getItem('numoraXP') || 0) + 10000;
-      localStorage.setItem('numoraXP', String(nextXp));
-      const nextLife = Number(localStorage.getItem('numoraLifetimeXP') || 0) + 10000;
-      localStorage.setItem('numoraLifetimeXP', String(nextLife));
+      if (typeof window.setXpBalance === 'function' && typeof window.getXpBalance === 'function') {
+        window.setXpBalance(window.getXpBalance() + 10000, `Secret code ${xpKey}`);
+      } else {
+        const nextXp = Number(localStorage.getItem('numoraXP') || 0) + 10000;
+        localStorage.setItem('numoraXP', String(nextXp));
+        const nextLife = Number(localStorage.getItem('numoraLifetimeXP') || 0) + 10000;
+        localStorage.setItem('numoraLifetimeXP', String(nextLife));
+      }
       window.launchNumoraConfetti?.();
       window.saveCurrentAccountProgress?.();
       window.syncProfile?.();
       return { type: 'xp10k', amount: 10000 };
+    }
+
+    if (redeemed[upper]) {
+      const total = window.finishWholeGradeInNumora?.(activeGrade) || 0;
+      return { type: 'grade', grade: activeGrade, total };
     }
 
     if (upper === 'TREASURE500' || upper === 'BOOSTXP') {

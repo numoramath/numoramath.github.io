@@ -600,10 +600,20 @@
 
     if (target.closest('[data-apply-settings-code]')) {
       const input = document.querySelector('#settings-paste-code');
-      if (applySettingsCode(input?.value)) {
+      const raw = input?.value || '';
+      if (applySettingsCode(raw)) {
         window.showToast?.(isEs() ? 'Ajustes aplicados desde el código.' : 'Settings applied from code!');
       } else {
-        window.showToast?.(isEs() ? 'Código de ajustes no válido.' : 'Invalid settings code. Make sure it starts with NUMORA-.');
+        const treasureResult = window.redeemNumoraTreasureCode?.(raw);
+        if (treasureResult) {
+          if (input) input.value = '';
+          if (treasureResult.type === 'xp10k') window.showToast?.(isEs() ? `✨ ¡+${treasureResult.amount.toLocaleString()} XP añadidos!` : `✨ +${treasureResult.amount.toLocaleString()} bonus XP added!`);
+          else if (treasureResult.type === 'grade') window.showToast?.(isEs() ? `🏆 ¡Grado ${treasureResult.grade} completado!` : `🏆 Whole grade completed! All ${treasureResult.total} lessons in ${treasureResult.grade} finished!`);
+          else if (treasureResult.type === 'already') window.showToast?.(isEs() ? `El código ${treasureResult.code} ya fue canjeado.` : `Secret code ${treasureResult.code} was already redeemed.`);
+          else window.showToast?.('🎁 Secret code applied!');
+        } else {
+          window.showToast?.(isEs() ? 'Código de ajustes no válido.' : 'Invalid settings code. Make sure it starts with NUMORA-.');
+        }
       }
       return;
     }
