@@ -1,5 +1,7 @@
 (() => {
   const STORAGE_KEY = 'numoraTreasureCodes';
+  const MILESTONE_KEY = 'numoraTreasureMilestones';
+  const STEP = 15;
   const isEs = () => localStorage.getItem('numoraLanguage') === 'es';
 
   function readTreasureCodes() {
@@ -13,6 +15,20 @@
 
   function writeTreasureCodes(map) {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(map));
+    window.saveCurrentAccountProgress?.();
+  }
+
+  function readTreasureMilestones() {
+    try {
+      const parsed = JSON.parse(localStorage.getItem(MILESTONE_KEY) || '{}');
+      return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+    } catch {
+      return {};
+    }
+  }
+
+  function writeTreasureMilestones(map) {
+    localStorage.setItem(MILESTONE_KEY, JSON.stringify(map));
     window.saveCurrentAccountProgress?.();
   }
 
@@ -35,11 +51,13 @@
     const modal = document.createElement('div');
     modal.id = 'numora-treasure-modal';
     modal.className = 'utility-modal';
+    const count = finishedCountForGrade(grade);
+    const milestone = Math.floor(count / STEP) * STEP || STEP;
     modal.innerHTML = `<section class="utility-panel treasure-box-panel" role="dialog" aria-modal="true" aria-labelledby="treasure-title">
       <button type="button" class="utility-close" data-close-treasure aria-label="Close">×</button>
       <div class="treasure-chest-icon" aria-hidden="true">🎁</div>
       <span class="xp-eyebrow">${es ? 'COFRE DEL TESORO DESBLOQUEADO' : 'TREASURE BOX UNLOCKED'}</span>
-      <h2 id="treasure-title">${es ? `¡6 lecciones terminadas en ${grade}!` : `You finished 6 lessons in ${grade}!`}</h2>
+      <h2 id="treasure-title">${es ? `¡${milestone} lecciones terminadas en ${grade}!` : `You finished ${milestone} lessons in ${grade}!`}</h2>
       <p>${es ? 'Escribe tu código secreto abajo. Si luego pones este código en Ajustes → Datos y perfil, ¡completarás todo este grado!' : 'Type your secret code below. Keep it safe—if you enter this code in Settings → Data & Profile, it will finish the whole grade!'}</p>
       <div class="treasure-code-form">
         <input type="text" id="treasure-secret-code-input" class="setting-code-input" maxlength="24" value="${String(existingCode).replace(/"/g, '&quot;')}" placeholder="${es ? 'Escribe tu código secreto (ej. ESTRELLA6)' : 'Type a secret code (e.g. STAR6)'}" aria-label="Secret treasure code">
@@ -53,9 +71,12 @@
   window.checkNumoraTreasureBox = function (grade) {
     if (!grade) return;
     const count = finishedCountForGrade(grade);
-    if (count < 6) return;
-    const codes = readTreasureCodes();
-    if (!codes[grade]) {
+    const milestone = Math.floor(count / STEP) * STEP;
+    if (milestone < STEP) return;
+    const milestones = readTreasureMilestones();
+    if (Number(milestones[grade] || 0) < milestone) {
+      milestones[grade] = milestone;
+      writeTreasureMilestones(milestones);
       openTreasureModal(grade);
     }
   };

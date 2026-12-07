@@ -395,7 +395,7 @@
       </div>
       <hr style="border:0;border-top:1px solid var(--line);margin:16px 0">
       <strong>${es ? '🎁 Código secreto del Tesoro (completar grado)' : '🎁 Grade Treasure Secret Code'}</strong>
-      <p>${es ? 'Cuando termines 6 lecciones en un grado, guarda tu código secreto en el Cofre del Tesoro y escríbelo aquí para completar todo el grado.' : 'Finish 6 lessons in a grade to unlock a Treasure Box, save a secret code, and enter it here to finish that whole grade!'}</p>
+      <p>${es ? 'Cuando termines 15 lecciones en un grado, guarda tu código secreto en el Cofre del Tesoro y escríbelo aquí para completar todo el grado.' : 'Finish every 15 lessons in a grade to unlock a Treasure Box, save a secret code, and enter it here to finish that whole grade!'}</p>
       <div class="settings-code-row">
         <input type="text" id="settings-treasure-code" class="setting-code-input" placeholder="${es ? 'Escribe tu código secreto del tesoro' : 'Enter your treasure secret code'}" aria-label="Grade treasure secret code">
         <button type="button" class="primary-btn" data-redeem-treasure-code>${es ? 'Completar grado' : 'Finish whole grade'}</button>
@@ -599,7 +599,7 @@
         if (document.querySelector('.skill-library-grid')) window.skillsView?.();
         window.showToast?.(isEs() ? `🏆 ¡Grado ${result.grade} completado (${result.total} lecciones)!` : `🏆 Whole grade completed! All ${result.total} lessons in ${result.grade} finished!`);
       } else {
-        window.showToast?.(isEs() ? 'Código secreto no encontrado. Termina 6 lecciones en un grado primero.' : 'Secret code not found. Finish 6 lessons in a grade to unlock your Treasure Box!');
+        window.showToast?.(isEs() ? 'Código secreto no encontrado. Termina 15 lecciones en un grado primero.' : 'Secret code not found. Finish 15 lessons in a grade to unlock your Treasure Box!');
       }
       return;
     }
