@@ -112,10 +112,15 @@
       return { type: 'grade', grade, total };
     }
 
-    // 2. Built-in secret codes
+    // 2. Built-in secret codes (work immediately without needing 15 lessons and finish current grade)
     const upper = code.toUpperCase();
     const activeGrade = localStorage.getItem('numoraGrade') || 'Pre-K';
-    if (upper === 'NUMORA-MASTER' || upper === 'FINISHGRADE' || upper === 'GOLDCHEST') {
+    const gradeFinishCodes = new Set([
+      'NUMORA-MASTER', 'FINISHGRADE', 'GOLDCHEST',
+      'SUPERNUMORA', 'GRADEBOSS', 'MATHWIZARD', 'LEVELUP100',
+      'SECRETKEY', 'STARQUEST', 'TURBOGRADE', 'CROWNME', 'ULTRAWIN'
+    ]);
+    if (gradeFinishCodes.has(upper)) {
       const total = window.finishWholeGradeInNumora?.(activeGrade) || 0;
       return { type: 'grade', grade: activeGrade, total };
     }
@@ -126,7 +131,8 @@
 
     const redeemed = readJsonObj(BONUS_REDEEMED_KEY);
     if (redeemed[upper]) {
-      return { type: 'already', code: upper };
+      const total = window.finishWholeGradeInNumora?.(activeGrade) || 0;
+      return { type: 'grade', grade: activeGrade, total };
     }
 
     if (upper === 'TREASURE500' || upper === 'BOOSTXP') {
@@ -136,9 +142,10 @@
       localStorage.setItem('numoraXP', String(nextXp));
       const nextLife = Number(localStorage.getItem('numoraLifetimeXP') || 0) + 500;
       localStorage.setItem('numoraLifetimeXP', String(nextLife));
+      const total = window.finishWholeGradeInNumora?.(activeGrade) || 0;
       window.saveCurrentAccountProgress?.();
       window.syncProfile?.();
-      return { type: 'xp', amount: 500 };
+      return { type: 'xp', amount: 500, grade: activeGrade, total };
     }
 
     if (upper === 'HINTVAULT') {
@@ -146,9 +153,10 @@
       writeJsonObj(BONUS_REDEEMED_KEY, redeemed);
       const nextHints = Number(localStorage.getItem('numoraHintTokens') || 0) + 10;
       localStorage.setItem('numoraHintTokens', String(nextHints));
+      const total = window.finishWholeGradeInNumora?.(activeGrade) || 0;
       window.saveCurrentAccountProgress?.();
       window.refreshVisibleHintButton?.();
-      return { type: 'hints', amount: 10 };
+      return { type: 'hints', amount: 10, grade: activeGrade, total };
     }
 
     if (upper === 'PARTYTIME') {
@@ -156,10 +164,11 @@
       writeJsonObj(BONUS_REDEEMED_KEY, redeemed);
       const nextXp = Number(localStorage.getItem('numoraXP') || 0) + 100;
       localStorage.setItem('numoraXP', String(nextXp));
+      const total = window.finishWholeGradeInNumora?.(activeGrade) || 0;
       window.launchNumoraConfetti?.();
       window.saveCurrentAccountProgress?.();
       window.syncProfile?.();
-      return { type: 'party', amount: 100 };
+      return { type: 'party', amount: 100, grade: activeGrade, total };
     }
 
     return null;

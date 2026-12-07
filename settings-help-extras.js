@@ -596,17 +596,15 @@
       const result = window.redeemNumoraTreasureCode?.(input?.value);
       if (result) {
         if (input) input.value = '';
+        if (document.querySelector('.skill-library-grid')) window.skillsView?.();
         if (result.type === 'grade') {
-          if (document.querySelector('.skill-library-grid')) window.skillsView?.();
           window.showToast?.(isEs() ? `🏆 ¡Grado ${result.grade} completado (${result.total} lecciones)!` : `🏆 Whole grade completed! All ${result.total} lessons in ${result.grade} finished!`);
         } else if (result.type === 'xp') {
-          window.showToast?.(isEs() ? `✨ ¡+${result.amount} XP añadidos!` : `✨ +${result.amount} bonus XP added!`);
+          window.showToast?.(isEs() ? `✨ ¡+${result.amount} XP y grado ${result.grade} completado!` : `✨ +${result.amount} XP & all ${result.total} lessons in ${result.grade} finished!`);
         } else if (result.type === 'hints') {
-          window.showToast?.(isEs() ? `💡 ¡+${result.amount} pistas desbloqueadas!` : `💡 +${result.amount} hint tokens unlocked!`);
+          window.showToast?.(isEs() ? `💡 ¡+${result.amount} pistas y grado ${result.grade} completado!` : `💡 +${result.amount} hints & all ${result.total} lessons in ${result.grade} finished!`);
         } else if (result.type === 'party') {
-          window.showToast?.(isEs() ? `🎉 ¡Fiesta! +${result.amount} XP y confeti!` : `🎉 Party mode! +${result.amount} XP & confetti!`);
-        } else if (result.type === 'already') {
-          window.showToast?.(isEs() ? `El código ${result.code} ya fue canjeado.` : `Secret code ${result.code} was already redeemed.`);
+          window.showToast?.(isEs() ? `🎉 ¡Fiesta! +${result.amount} XP y grado ${result.grade} completado!` : `🎉 Party! +${result.amount} XP & all ${result.total} lessons in ${result.grade} finished!`);
         } else if (result.type === 'modal') {
           window.showToast?.(isEs() ? `🎁 ¡Cofre del Tesoro abierto para ${result.grade}!` : `🎁 Lucky Treasure Box opened for ${result.grade}!`);
         }
@@ -843,7 +841,27 @@
   });
   document.addEventListener('input', event => {
     const target = event.target;
-    if (!(target instanceof HTMLInputElement) || !target.matches('.settings-filter-input')) return;
+    if (!(target instanceof HTMLInputElement)) return;
+    if (target.matches('#settings-treasure-code')) {
+      const result = window.redeemNumoraTreasureCode?.(target.value);
+      if (result) {
+        target.value = '';
+        if (document.querySelector('.skill-library-grid')) window.skillsView?.();
+        if (result.type === 'grade') {
+          window.showToast?.(isEs() ? `🏆 ¡Grado ${result.grade} completado (${result.total} lecciones)!` : `🏆 Whole grade completed! All ${result.total} lessons in ${result.grade} finished!`);
+        } else if (result.type === 'xp') {
+          window.showToast?.(isEs() ? `✨ ¡+${result.amount} XP y grado ${result.grade} completado!` : `✨ +${result.amount} XP & all ${result.total} lessons in ${result.grade} finished!`);
+        } else if (result.type === 'hints') {
+          window.showToast?.(isEs() ? `💡 ¡+${result.amount} pistas y grado ${result.grade} completado!` : `💡 +${result.amount} hints & all ${result.total} lessons in ${result.grade} finished!`);
+        } else if (result.type === 'party') {
+          window.showToast?.(isEs() ? `🎉 ¡Fiesta! +${result.amount} XP y grado ${result.grade} completado!` : `🎉 Party! +${result.amount} XP & all ${result.total} lessons in ${result.grade} finished!`);
+        } else if (result.type === 'modal') {
+          window.showToast?.(isEs() ? `🎁 ¡Cofre del Tesoro abierto para ${result.grade}!` : `🎁 Lucky Treasure Box opened for ${result.grade}!`);
+        }
+      }
+      return;
+    }
+    if (!target.matches('.settings-filter-input')) return;
     const q = target.value.trim().toLowerCase();
     document.querySelectorAll('.settings-panel .answer-setting').forEach(section => {
       section.classList.toggle('hidden', Boolean(q) && !section.textContent.toLowerCase().includes(q));
