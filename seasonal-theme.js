@@ -86,22 +86,94 @@
   function updateBadge(season) {
     const actions = document.querySelector('.topbar .top-actions');
     if (!actions) return;
-    let badge = actions.querySelector('.numora-season-badge');
+    let wrap = actions.querySelector('.numora-season-wrap');
+    if (!wrap) {
+      wrap = document.createElement('div');
+      wrap.className = 'numora-season-wrap';
+      const badge = document.createElement('button');
+      badge.type = 'button';
+      badge.className = 'numora-season-badge';
+      badge.setAttribute('aria-haspopup', 'menu');
+      badge.setAttribute('aria-expanded', 'false');
+      wrap.appendChild(badge);
+      actions.prepend(wrap);
+    }
+    const badge = wrap.querySelector('.numora-season-badge');
+    const isEs = localStorage.getItem('numoraLanguage') === 'es';
+    const pref = localStorage.getItem('numoraSeasonalTheme') || 'auto';
     if (season === 'off') {
-      badge?.remove();
+      badge.textContent = isEs ? '✦ Temporada: Off' : '✦ Season: Off';
+      badge.title = isEs ? 'Cambiar tema de temporada' : 'Change seasonal theme';
       return;
     }
     const cfg = SEASONS[season];
     if (!cfg) return;
-    if (!badge) {
-      badge = document.createElement('span');
-      badge.className = 'numora-season-badge';
-      actions.prepend(badge);
+    badge.textContent = `${cfg.icon} ${isEs ? cfg.labelEs : cfg.label} ⌄`;
+    badge.title = isEs ? `Tema de temporada: ${cfg.labelEs} (clic para cambiar)` : `Seasonal theme: ${cfg.label} (click to change)`;
+    badge.dataset.seasonPref = pref;
+  }
+
+  function closeSeasonMenu() {
+    document.querySelector('.numora-season-menu')?.remove();
+    const badge = document.querySelector('.numora-season-badge');
+    if (badge) badge.setAttribute('aria-expanded', 'false');
+  }
+
+  function openSeasonMenu(wrap, badge) {
+    if (wrap.querySelector('.numora-season-menu')) {
+      closeSeasonMenu();
+      return;
     }
     const isEs = localStorage.getItem('numoraLanguage') === 'es';
-    badge.textContent = `${cfg.icon} ${isEs ? cfg.labelEs : cfg.label}`;
-    badge.title = isEs ? `Tema de temporada: ${cfg.labelEs}` : `Seasonal theme: ${cfg.label}`;
+    const pref = localStorage.getItem('numoraSeasonalTheme') || 'auto';
+    const current = detectSeason();
+    const currentCfg = SEASONS[current];
+    const items = [
+      ['auto', `✦ ${isEs ? 'Auto' : 'Auto'} (${currentCfg ? (isEs ? currentCfg.labelEs : currentCfg.label) : ''})`],
+      ['winter', `❄ ${isEs ? 'Invierno' : 'Winter'}`],
+      ['spring', `🌸 ${isEs ? 'Primavera' : 'Spring'}`],
+      ['summer', `☀ ${isEs ? 'Verano' : 'Summer'}`],
+      ['fall', `🍂 ${isEs ? 'Otoño' : 'Fall'}`],
+      ['off', `✕ ${isEs ? 'Desactivado' : 'Off'}`]
+    ];
+    const menu = document.createElement('div');
+    menu.className = 'numora-season-menu';
+    menu.setAttribute('role', 'menu');
+    menu.innerHTML = items.map(([val, label]) => `<button type="button" role="menuitem" class="${pref === val ? 'active' : ''}" data-pick-season="${val}"><span>${label}</span>${pref === val ? '<span>✓</span>' : ''}</button>`).join('');
+    wrap.appendChild(menu);
+    badge.setAttribute('aria-expanded', 'true');
   }
+
+  document.addEventListener('click', event => {
+    const target = event.target instanceof Element ? event.target : null;
+    if (!target) return;
+    const badge = target.closest('.numora-season-badge');
+    if (badge) {
+      const wrap = badge.closest('.numora-season-wrap');
+      if (wrap) openSeasonMenu(wrap, badge);
+      return;
+    }
+    const pick = target.closest('[data-pick-season]');
+    if (pick) {
+      const val = pick.dataset.pickSeason;
+      localStorage.setItem('numoraSeasonalTheme', val);
+      const settingsSelect = document.querySelector('select[data-extra-setting="numoraSeasonalTheme"]');
+      if (settingsSelect) settingsSelect.value = val;
+      applySeasonalTheme();
+      window.saveCurrentAccountProgress?.();
+      window.refreshSettingsCodeDisplay?.();
+      closeSeasonMenu();
+      const isEs = localStorage.getItem('numoraLanguage') === 'es';
+      const label = val === 'auto' ? (isEs ? 'Automático' : 'Auto') : val === 'off' ? (isEs ? 'Desactivado' : 'Off') : (SEASONS[val]?.[isEs ? 'labelEs' : 'label'] || val);
+      window.showToast?.(isEs ? `Temporada: ${label}` : `Season set to ${label}.`);
+      return;
+    }
+    if (!target.closest('.numora-season-wrap')) closeSeasonMenu();
+  });
+
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape') closeSeasonMenu();
+  });
 
   function applySeasonalTheme() {
     const season = resolveSeason();
