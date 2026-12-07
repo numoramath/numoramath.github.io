@@ -58,7 +58,7 @@
       <div class="treasure-chest-icon" aria-hidden="true">🎁</div>
       <span class="xp-eyebrow">${es ? 'COFRE DEL TESORO DESBLOQUEADO' : 'TREASURE BOX UNLOCKED'}</span>
       <h2 id="treasure-title">${es ? `¡${milestone} lecciones terminadas en ${grade}!` : `You finished ${milestone} lessons in ${grade}!`}</h2>
-      <p>${es ? 'Escribe tu código secreto abajo. Si luego pones este código en Ajustes → Datos y perfil, ¡completarás todo este grado!' : 'Type your secret code below. Keep it safe—if you enter this code in Settings → Data & Profile, it will finish the whole grade!'}</p>
+      <p>${es ? '¡Escribe un código secreto abajo y guárdalo bien!' : 'Type a secret code below and keep it safe!'}</p>
       <div class="treasure-code-form">
         <input type="text" id="treasure-secret-code-input" class="setting-code-input" maxlength="24" value="${String(existingCode).replace(/"/g, '&quot;')}" placeholder="${es ? 'Escribe tu código secreto (ej. ESTRELLA6)' : 'Type a secret code (e.g. STAR6)'}" aria-label="Secret treasure code">
         <button type="button" class="primary-btn" data-save-treasure-code="${String(grade).replace(/"/g, '&quot;')}">${es ? 'Guardar código secreto' : 'Save secret code'}</button>
