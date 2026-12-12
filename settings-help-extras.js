@@ -113,6 +113,7 @@
     { k:'numoraThemePreset', cat:'appearance', type:'select', label:'Theme preset studio', opts:[['default','Classic Numora'],['ocean-breeze','Ocean Breeze'],['sunset-glow','Sunset Glow'],['forest-mint','Forest Mint'],['candy-pop','Candy Pop'],['lavender-dream','Lavender Dream'],['paper-sepia','Warm Paper'],['midnight-neon','Midnight Neon'],['retro-arcade','Retro Arcade'],['galaxy-space','Galaxy Space'],['cyber-gold','Cyber Gold'],['arctic-frost','Arctic Frost']] },
     { k:'numoraCardGlow', cat:'appearance', type:'check', label:'Neon card border glow', def:'false' },
     { k:'numoraAnimatedBg', cat:'appearance', type:'check', label:'Animated shifting background', def:'false' },
+    { k:'numoraBgPattern', cat:'appearance', type:'select', label:'Background pattern overlay', opts:[['none','None'],['dots','Polka dots'],['grid','Math grid']] },
     { k:'numoraCardGlass', cat:'appearance', type:'check', label:'Frosted glass cards', def:'false' },
     { k:'numoraGradientButtons', cat:'appearance', type:'check', label:'Gradient primary buttons', def:'false' },
     { k:'numoraSidebarStyle', cat:'appearance', type:'select', label:'Sidebar surface style', opts:[['default','Default'],['tinted','Accent tinted'],['dark-rail','Dark rail'],['glass','Frosted glass']] },
