@@ -190,7 +190,22 @@
     { k:'numoraShowMessagesBell', cat:'notifications', type:'check', label:'64. Show Numora messages button in topbar', def:'true' },
     // Privacy & Shortcuts (2)
     { k:'numoraShowExternalGames', cat:'privacy', type:'check', label:'65. Show external Math Games links in sidebar', def:'true' },
-    { k:'numoraEnterToSubmit', cat:'privacy', type:'check', label:'66. Press Enter to check answer', def:'true' }
+    { k:'numoraEnterToSubmit', cat:'privacy', type:'check', label:'66. Press Enter to check answer', def:'true' },
+    // Sorted Appearance & Layout Controls
+    { k:'numoraBorderWeight', cat:'appearance', type:'select', label:'Card border thickness', opts:[['normal','Normal'],['thick','Thick'],['none','Borderless']] },
+    { k:'numoraCardGap', cat:'typography', type:'select', label:'Grid card spacing', opts:[['normal','Normal'],['tight','Tight'],['airy','Airy']] },
+    { k:'numoraTitleCase', cat:'typography', type:'select', label:'Heading text style', opts:[['normal','Standard'],['upper','Uppercase']] },
+    { k:'numoraInputStyle', cat:'typography', type:'select', label:'Text input shape', opts:[['rounded','Rounded'],['sharp','Sharp'],['pill','Pill']] },
+    { k:'numoraItalicQuotes', cat:'typography', type:'check', label:'Italicize quotes & lesson objectives', def:'false' },
+    { k:'numoraHideBreadcrumbs', cat:'appearance', type:'check', label:'Hide topbar breadcrumbs', def:'false' },
+    { k:'numoraShowLevelPill', cat:'appearance', type:'check', label:'Show Level pill in topbar', def:'true' },
+    { k:'numoraShowSeasonBadge', cat:'appearance', type:'check', label:'Show Season switcher in topbar', def:'true' },
+    { k:'numoraShowBlitzBtn', cat:'appearance', type:'check', label:'Show Blitz button in topbar', def:'true' },
+    { k:'numoraShowThemeBtn', cat:'appearance', type:'check', label:'Show Theme switcher in topbar', def:'true' },
+    { k:'numoraDimFinished', cat:'practice', type:'check', label:'Dim finished lessons in Skill library', def:'false' },
+    { k:'numoraHighlightUnfinished', cat:'practice', type:'check', label:'Highlight unfinished lessons in Skill library', def:'false' },
+    { k:'numoraCenterQuestions', cat:'practice', type:'check', label:'Center-align lesson questions', def:'false' },
+    { k:'numoraMaskAnswer', cat:'privacy', type:'check', label:'Mask typed answer characters', def:'false' }
   ];
 
   const coreSettingKeys = [

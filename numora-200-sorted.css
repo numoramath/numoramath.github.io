@@ -1,0 +1,185 @@
+/* Sorted App Enhancements (No Packs) */
+body[data-border-weight="thick"] .card,
+body[data-border-weight="thick"] .skill-card,
+body[data-border-weight="thick"] .question-card {
+  border-width: 2px;
+}
+body[data-border-weight="none"] .card,
+body[data-border-weight="none"] .skill-card {
+  border-color: transparent;
+}
+body[data-card-gap="tight"] .skill-grid,
+body[data-card-gap="tight"] .dashboard-grid {
+  gap: 10px;
+}
+body[data-card-gap="airy"] .skill-grid,
+body[data-card-gap="airy"] .dashboard-grid {
+  gap: 24px;
+}
+body[data-title-case="upper"] h1,
+body[data-title-case="upper"] h2,
+body[data-title-case="upper"] .nav-label {
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+body[data-italic-quotes="true"] .fp-quote-bar em,
+body[data-italic-quotes="true"] .lesson-objective {
+  font-style: italic;
+}
+body[data-hide-breadcrumbs="true"] .breadcrumbs {
+  visibility: hidden;
+}
+body[data-hide-XP-pill="true"] .fp30-lv-pill {
+  display: none;
+}
+body[data-hide-season-badge="true"] .numora-season-wrap {
+  display: none;
+}
+body[data-hide-blitz-btn="true"] .fpp-topbar-blitz {
+  display: none;
+}
+body[data-hide-theme-btn="true"] .numora-theme-wrap {
+  display: none;
+}
+body[data-dim-finished="true"] .skill-card.skill-finished {
+  opacity: 0.65;
+}
+body[data-highlight-unfinished="true"] .skill-card:not(.skill-finished) {
+  border-color: color-mix(in srgb, var(--violet, #6356eb) 45%, var(--line));
+}
+body[data-center-questions="true"] .question-card {
+  text-align: center;
+}
+body[data-center-questions="true"] .practice-controls {
+  justify-content: center;
+}
+body[data-mask-answer="true"] .answer-input {
+  -webkit-text-security: disc;
+}
+body[data-sharp-inputs="true"] input,
+body[data-sharp-inputs="true"] select,
+body[data-sharp-inputs="true"] textarea {
+  border-radius: 4px;
+}
+body[data-pill-inputs="true"] input[type="text"],
+body[data-pill-inputs="true"] input[type="search"],
+body[data-pill-inputs="true"] input[type="number"] {
+  border-radius: 999px;
+}
+
+/* Sorted Lesson Reference Drawer */
+.n200-ref-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+.n200-ref-bar button {
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--wash);
+  color: var(--ink);
+  font: 600 11px 'DM Sans', sans-serif;
+  cursor: pointer;
+}
+.n200-ref-bar button:hover {
+  border-color: var(--violet);
+  color: var(--violet);
+}
+.n200-ref-box {
+  margin-top: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--wash);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+/* Sorted Home Quick Tools */
+.n200-home-tools {
+  margin-top: 18px;
+  padding: 18px 20px;
+}
+.n200-home-tools-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.n200-tool-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.n200-tool-tabs button {
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--ink);
+  font: 600 12px 'DM Sans', sans-serif;
+  cursor: pointer;
+}
+.n200-tool-tabs button.active {
+  background: var(--violet);
+  color: #fff;
+  border-color: var(--violet);
+}
+.n200-tool-body {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 10px;
+}
+.n200-mini-card {
+  padding: 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--wash);
+  font-size: 12px;
+}
+.n200-mini-card strong {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 13px;
+}
+.n200-mini-row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin-top: 6px;
+}
+.n200-mini-row input {
+  width: 72px;
+  padding: 4px 7px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--paper);
+  color: var(--ink);
+  font: 600 12px 'DM Sans', sans-serif;
+}
+
+/* Floating Scroll-to-top */
+.n200-scroll-top {
+  position: fixed;
+  right: 20px;
+  bottom: 72px;
+  z-index: 800;
+  padding: 8px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--ink);
+  font: 700 12px 'DM Sans', sans-serif;
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.14);
+  cursor: pointer;
+  display: none;
+}
+.n200-scroll-top.show {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
