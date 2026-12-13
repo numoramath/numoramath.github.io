@@ -1,0 +1,63 @@
+/* Sorted 300,000+ Problem & Reference Engine */
+.ncat-card {
+  margin-top: 16px;
+  padding: 18px 20px;
+}
+.ncat-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.ncat-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 12px;
+}
+.ncat-controls select,
+.ncat-controls input {
+  min-height: 38px;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--paper);
+  color: var(--ink);
+  font: 600 13px 'DM Sans', sans-serif;
+}
+.ncat-problem-box {
+  padding: 14px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--wash);
+}
+.ncat-prompt {
+  font: 700 20px 'Space Grotesk', sans-serif;
+  margin: 6px 0 10px;
+}
+.ncat-answer-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.ncat-answer-row input {
+  width: 150px;
+  min-height: 40px;
+  padding: 7px 11px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--paper);
+  color: var(--ink);
+  font: 700 15px 'DM Sans', sans-serif;
+}
+.ncat-feedback {
+  margin-top: 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.ncat-feedback.ok { color: #059669; }
+.ncat-feedback.err { color: #dc2626; }
