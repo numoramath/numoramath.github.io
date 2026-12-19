@@ -124,6 +124,35 @@
     const target = event.target instanceof Element ? event.target : null;
     if (!target) return;
 
+    const shortcutLink = target.closest('.sidebar-shortcuts a');
+    if (shortcutLink) {
+      const href = shortcutLink.getAttribute('href') || '';
+      const isExternal = /^https?:/i.test(href) && !href.startsWith(location.origin);
+      if (!isExternal && href) {
+        event.preventDefault();
+        document.querySelectorAll('.sidebar-shortcuts a, .sidebar-shortcuts button').forEach(el => el.classList.toggle('active', el === shortcutLink));
+        const label = shortcutLink.textContent.trim() || 'Numora AI';
+        const titleEl = document.querySelector('#page-title');
+        if (titleEl) titleEl.textContent = label;
+        content.innerHTML = `<div class="page-wrap"><section class="n200-embed-wrap">
+          <div class="n200-embed-bar">
+            <strong>${label}</strong>
+            <div class="n200-embed-actions">
+              <button type="button" class="secondary-btn" data-view="home">← Back to My learning</button>
+              <a class="secondary-btn" href="${href}" target="_blank" rel="noopener noreferrer">↗ New tab</a>
+            </div>
+          </div>
+          <iframe class="n200-embed-frame" src="${href}" title="${label}"></iframe>
+        </section></div>`;
+        return;
+      }
+    }
+
+    const shortcutBtn = target.closest('.sidebar-shortcuts button');
+    if (shortcutBtn) {
+      document.querySelectorAll('.sidebar-shortcuts a, .sidebar-shortcuts button').forEach(el => el.classList.toggle('active', el === shortcutBtn));
+    }
+
     const refBtn = target.closest('[data-n200-ref]');
     if (refBtn) {
       const idx = Number(refBtn.dataset.n200Ref);

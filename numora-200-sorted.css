@@ -183,3 +183,43 @@ body[data-pill-inputs="true"] input[type="number"] {
   align-items: center;
   gap: 4px;
 }
+
+/* Embedded Quick-Link App Frame (keeps Numora Math & Quick Links visible) */
+.n200-embed-wrap {
+  display: flex;
+  flex-direction: column;
+  height: calc(100vh - 104px);
+  min-height: 540px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--paper);
+}
+.n200-embed-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--line);
+  background: var(--wash);
+}
+.n200-embed-bar strong {
+  font: 700 14px 'Space Grotesk', sans-serif;
+}
+.n200-embed-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.n200-embed-frame {
+  flex: 1;
+  width: 100%;
+  border: 0;
+  background: #fff;
+}
+.sidebar-shortcuts .active {
+  background: #fff;
+  color: var(--violet, #5145cc);
+  outline: 2px solid #a9a0ff;
+}
