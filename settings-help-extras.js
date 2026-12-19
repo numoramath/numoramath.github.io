@@ -205,7 +205,9 @@
     { k:'numoraDimFinished', cat:'practice', type:'check', label:'Dim finished lessons in Skill library', def:'false' },
     { k:'numoraHighlightUnfinished', cat:'practice', type:'check', label:'Highlight unfinished lessons in Skill library', def:'false' },
     { k:'numoraCenterQuestions', cat:'practice', type:'check', label:'Center-align lesson questions', def:'false' },
-    { k:'numoraMaskAnswer', cat:'privacy', type:'check', label:'Mask typed answer characters', def:'false' }
+    { k:'numoraMaskAnswer', cat:'privacy', type:'check', label:'Mask typed answer characters', def:'false' },
+    { k:'numoraConfirmLogout', cat:'privacy', type:'check', label:'Confirm before logging out', def:'false' },
+    { k:'numoraAutoLogoutMinutes', cat:'privacy', type:'select', label:'Auto-logout after inactivity', opts:[['0','Off'],['15','15 minutes'],['30','30 minutes'],['60','60 minutes']] }
   ];
 
   const coreSettingKeys = [
@@ -461,7 +463,7 @@
         const val = cur ?? item.opts[0][0];
         return `<label class="setting-row">${esc(item.label)}<select data-extra-setting="${item.k}">${item.opts.map(([ov, ol]) => `<option value="${esc(ov)}" ${val === ov ? 'selected' : ''}>${esc(ol)}</option>`).join('')}</select></label>`;
       }).join('');
-      const extraBtn = catId === 'data' ? `<div class="settings-tool-buttons" style="margin-top:10px"><button type="button" class="secondary-btn" data-export-settings-only>50. Export settings JSON</button></div>` : '';
+      const extraBtn = catId === 'data' ? `<div class="settings-tool-buttons" style="margin-top:10px"><button type="button" class="secondary-btn" data-export-settings-only>50. Export settings JSON</button></div>` : catId === 'privacy' ? `<div class="settings-tool-buttons" style="margin-top:10px"><button type="button" class="secondary-btn" data-lock-logout-now>🔒 Log out now</button></div><div class="asec-log-list">${(window.readNumoraSecurityLog?.() || []).slice(0, 5).map(item => `<div class="asec-log-item"><span><b>${esc(item.type)}</b> · ${esc(item.detail)}</span><small>${new Date(item.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</small></div>`).join('') || '<small style="color:var(--muted)">No security events yet.</small>'}</div>` : '';
       return `<div class="answer-setting" data-setting-cat="${catId}"><strong>${esc(catTitle)}</strong>${rows}${extraBtn}</div>`;
     }).join('');
 
@@ -575,6 +577,14 @@
       });
       const firstVisible = document.querySelector('.settings-panel .answer-setting:not(.hidden)');
       firstVisible?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      return;
+    }
+
+    if (target.closest('[data-lock-logout-now]')) {
+      document.querySelector('#utility-modal')?.classList.add('hidden');
+      const logout = document.querySelector('.logout-btn:not(.hidden)');
+      if (logout) logout.click();
+      else window.showToast?.('You are already logged out.');
       return;
     }
 

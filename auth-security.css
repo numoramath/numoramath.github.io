@@ -1,0 +1,43 @@
+/* Auth Security UI */
+.asec-meter-wrap {
+  margin-top: 6px;
+  display: grid;
+  gap: 4px;
+}
+.asec-meter-bar {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--line, #e2e8f0);
+  overflow: hidden;
+}
+.asec-meter-bar span {
+  display: block;
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  transition: width 0.2s ease, background 0.2s ease;
+}
+.asec-meter-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted, #64748b);
+}
+.asec-confirm-wrap {
+  margin-top: 10px;
+}
+.asec-log-list {
+  display: grid;
+  gap: 6px;
+  margin-top: 8px;
+  max-height: 150px;
+  overflow-y: auto;
+}
+.asec-log-item {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 9px;
+  border-radius: 8px;
+  background: var(--wash, #f8fafc);
+  font-size: 11px;
+}
