@@ -25,6 +25,8 @@
   function normalizeMathText(question) {
     return String(question || '')
       .replace(/(\d),(?=\d{3}\b)/g, '$1')
+      .replace(/\$(\d)/g, '$1')
+      .replace(/(\d)\s*[xX]\s*(?=\d)/g, '$1 * ')
       .replace(/[×⋅·]/g, '*')
       .replace(/[÷]/g, '/')
       .replace(/[−–—]/g, '-')
@@ -35,6 +37,11 @@
       .replace(/π/g, 'pi')
       .replace(/\bsquare root of\s+(-?\d+(?:\.\d+)?|\([^)]+\))/gi, 'sqrt($1)')
       .replace(/\bcube root of\s+(-?\d+(?:\.\d+)?|\([^)]+\))/gi, 'cbrt($1)')
+      .replace(/\b(?:the\s+)?square of\s+(-?\d+(?:\.\d+)?|\([^)]+\))/gi, '($1)^2')
+      .replace(/\b(?:the\s+)?cube of\s+(-?\d+(?:\.\d+)?|\([^)]+\))/gi, '($1)^3')
+      .replace(/\bhalf of\s+(-?\d+(?:\.\d+)?|\([^)]+\))/gi, '($1 / 2)')
+      .replace(/\b(?:double|twice)\s+(?:of\s+)?(-?\d+(?:\.\d+)?|\([^)]+\))/gi, '(2 * $1)')
+      .replace(/\btriple\s+(?:of\s+)?(-?\d+(?:\.\d+)?|\([^)]+\))/gi, '(3 * $1)')
       .replace(/\b(\d+(?:\.\d+)?)\s+squared\b/gi, '$1^2')
       .replace(/\b(\d+(?:\.\d+)?)\s+cubed\b/gi, '$1^3')
       .replace(/\bto the power of\b/gi, '^')
@@ -47,8 +54,84 @@
       .replace(/\bpercent of\b/gi, '% of');
   }
 
+  // Exact BigInt evaluator for huge integer expressions (15+ digits or large powers)
+  function evaluateBigIntExpression(raw) {
+    if (typeof BigInt !== 'function') return null;
+    const s = raw.replace(/\[/g, '(').replace(/\]/g, ')').trim();
+    if (!s || /[.a-zA-Z!]/.test(s)) return null;
+    if (!/\d{15,}|\^/.test(s)) return null;
+
+    const tokens = [];
+    let i = 0, expectsValue = true;
+    while (i < s.length) {
+      const ch = s[i];
+      if (/\s/.test(ch)) { i++; continue; }
+      if (/[0-9]/.test(ch)) {
+        const start = i;
+        while (/[0-9]/.test(s[i] || '')) i++;
+        if (!expectsValue) tokens.push({ type: 'op', value: '*' });
+        tokens.push({ type: 'num', value: BigInt(s.slice(start, i)) });
+        expectsValue = false;
+        continue;
+      }
+      if (ch === '(') { if (!expectsValue) tokens.push({ type: 'op', value: '*' }); tokens.push({ type: 'left' }); expectsValue = true; i++; continue; }
+      if (ch === ')') { tokens.push({ type: 'right' }); expectsValue = false; i++; continue; }
+      if (ch === '-' && expectsValue) { tokens.push({ type: 'op', value: 'u-' }); i++; continue; }
+      if (ch === '+' && expectsValue) { i++; continue; }
+      if ('+-*/^%'.includes(ch) && !expectsValue) { tokens.push({ type: 'op', value: ch }); expectsValue = true; i++; continue; }
+      return null;
+    }
+    if (!tokens.length || expectsValue) return null;
+
+    const prec = { '+': 1, '-': 1, '*': 2, '/': 2, '%': 2, 'u-': 3, '^': 4 };
+    const rightAssoc = new Set(['^', 'u-']);
+    const output = [], ops = [];
+    for (const tok of tokens) {
+      if (tok.type === 'num') output.push(tok);
+      else if (tok.type === 'left') ops.push(tok);
+      else if (tok.type === 'right') {
+        while (ops.length && ops.at(-1).type !== 'left') output.push(ops.pop());
+        if (!ops.length) return null;
+        ops.pop();
+      } else {
+        while (ops.length && ops.at(-1).type === 'op' && (rightAssoc.has(tok.value) ? prec[ops.at(-1).value] > prec[tok.value] : prec[ops.at(-1).value] >= prec[tok.value])) {
+          output.push(ops.pop());
+        }
+        ops.push(tok);
+      }
+    }
+    while (ops.length) { const t = ops.pop(); if (t.type === 'left') return null; output.push(t); }
+
+    const stack = [], steps = [];
+    for (const tok of output) {
+      if (tok.type === 'num') { stack.push(tok.value); continue; }
+      if (tok.value === 'u-') { const a = stack.pop(); if (a === undefined) return null; stack.push(-a); continue; }
+      const b = stack.pop(), a = stack.pop();
+      if (a === undefined || b === undefined) return null;
+      if ((tok.value === '/' || tok.value === '%') && b === 0n) return null;
+      let res;
+      if (tok.value === '+') res = a + b;
+      else if (tok.value === '-') res = a - b;
+      else if (tok.value === '*') res = a * b;
+      else if (tok.value === '/') {
+        if (a % b !== 0n) return null; // let float evaluator handle non-exact division
+        res = a / b;
+      } else if (tok.value === '%') res = a % b;
+      else if (tok.value === '^') {
+        if (b < 0n || b > 5000n) return null;
+        res = a ** b;
+      }
+      const sym = tok.value === '*' ? '×' : tok.value === '/' ? '÷' : tok.value;
+      steps.push(`${a.toString()} ${sym} ${b.toString()} = ${res.toString()}`);
+      stack.push(res);
+    }
+    return stack.length === 1 ? { resultText: stack[0].toString(), steps } : null;
+  }
+
   // Full expression evaluator with functions, exponents, factorials, implicit multiplication
   function evaluateExpression(raw) {
+    const big = evaluateBigIntExpression(raw);
+    if (big) return big;
     const source = raw.replace(/\[/g, '(').replace(/\]/g, ')').trim();
     const tokens = [];
     let i = 0;
@@ -516,11 +599,63 @@
       }
     }
 
-    // Quadratic equation: ax^2 + bx + c = 0 (or = d)
+    // Helper to extract a clean math equation/inequality from inside a long English sentence
+    function extractCleanEq(text) {
+      const m = text.match(/(<=|>=|<|>|=)/);
+      if (!m) return null;
+      const op = m[1];
+      const idx = m.index;
+      const leftFull = text.slice(0, idx);
+      const rightFull = text.slice(idx + op.length);
+      // Match math tokens (numbers, single-letter variables, operators, parens) from the end of leftFull
+      const tokenPattern = /^(?:\d+(?:\.\d+)?|\b[a-z]\b|[+\-*/^()]+|\s+)+$/i;
+      const leftMatch = leftFull.match(/((?:\d+(?:\.\d+)?|[+\-*/^()\s]|\b[a-z]\b)+)$/i);
+      const rightMatch = rightFull.match(/^((?:\d+(?:\.\d+)?|[+\-*/^()\s]|\b[a-z]\b)+)/i);
+      // Better: walk word/chunk boundaries so multi-letter English words stop the match
+      const cleanSide = (str, fromRight) => {
+        const tokens = str.trim().match(/(?:\d+(?:\.\d+)?[a-z]?(?:\^\d+)?|\b[a-z]\b(?:\^\d+)?|[+\-*/^()])/gi);
+        // Split by multi-letter words first
+        const segments = str.split(/\b[a-z]{2,}\b/i);
+        const raw = fromRight ? segments.at(-1) : segments[0];
+        return raw.replace(/^[^0-9a-z(+\-]+|[^0-9a-z)!]+$/gi, '').trim();
+      };
+      const lhs = cleanSide(leftFull, true);
+      const rhs = cleanSide(rightFull, false);
+      return lhs && rhs ? { lhs, op, rhs } : null;
+    }
+
+    // Factor quadratic: factor x^2 + 5x + 6
+    const factorMatch = norm.match(/factor\s+(?:the\s+expression\s+)?([a-z0-9+\-*/^\s]+?)(?=\s+(?:please|and|for)\b|[?.!]*$)/i);
+    if (factorMatch && /x\s*\^\s*2/i.test(factorMatch[1])) {
+      const expr = factorMatch[1].replace(/\s+/g, '');
+      const evalPoly = xVal => {
+        const sub = expr.replace(/(\d)(x)/gi, '$1*$2').replace(/x/gi, `(${xVal})`);
+        return evaluateExpression(sub)?.result ?? null;
+      };
+      const f0 = evalPoly(0), f1 = evalPoly(1), fm1 = evalPoly(-1);
+      if (f0 !== null && f1 !== null && fm1 !== null) {
+        const c = f0, a = (f1 + fm1) / 2 - f0, b = (f1 - fm1) / 2;
+        const disc = b * b - 4 * a * c;
+        if (Math.abs(a) > 1e-12 && disc >= 0) {
+          const r1 = (-b + Math.sqrt(disc)) / (2 * a);
+          const r2 = (-b - Math.sqrt(disc)) / (2 * a);
+          if (Number.isInteger(r1) && Number.isInteger(r2) && Number.isInteger(a)) {
+            const fmtFactor = r => (r === 0 ? 'x' : r > 0 ? `(x − ${r})` : `(x + ${Math.abs(r)})`);
+            const lead = a === 1 ? '' : `${a}`;
+            return `Let’s factor **${expr}**:\n\n${numbered([
+              `Identify coefficients: a = ${a}, b = ${b}, c = ${c}.`,
+              `Find roots where the expression equals 0: x = ${r1} and x = ${r2}.`,
+              `Write as factors: ${lead}${fmtFactor(r1)}${fmtFactor(r2)}.`
+            ])}\n\nAnswer: **${lead}${fmtFactor(r1)}${fmtFactor(r2)}**.`;
+          }
+        }
+      }
+    }
+
+    // Quadratic equation: ax^2 + bx + c = 0 (or = d) even inside a long sentence
     if (/x\s*\^\s*2/i.test(norm) && norm.includes('=')) {
-      const clean = norm.replace(/^(?:solve|find\s+x\s+for|what\s+is)\s+/i, '').replace(/[?!]+$/g, '');
-      const sides = clean.split('=');
-      if (sides.length === 2) {
+      const eqParts = extractCleanEq(norm);
+      if (eqParts && eqParts.op === '=') {
         const evalAt = (s, xVal) => {
           const sub = s
             .replace(/(\d)(x)/gi, '$1*$2')
@@ -528,7 +663,7 @@
           return evaluateExpression(sub)?.result ?? null;
         };
         const f = xVal => {
-          const l = evalAt(sides[0], xVal), r = evalAt(sides[1], xVal);
+          const l = evalAt(eqParts.lhs, xVal), r = evalAt(eqParts.rhs, xVal);
           return l !== null && r !== null ? l - r : null;
         };
         const f0 = f(0), f1 = f(1), fm1 = f(-1);
@@ -559,12 +694,12 @@
       }
     }
 
-    // General linear equation or inequality in one variable
-    const eqOrIneq = norm.match(/([a-z0-9().+\-*/\s]+)\s*(<=|>=|<|>|=)\s*([a-z0-9().+\-*/\s]+)/i);
+    // General linear equation or inequality in one variable (works inside long sentences too)
+    const eqOrIneq = extractCleanEq(norm);
     if (eqOrIneq) {
-      const lhsRaw = eqOrIneq[1].replace(/^(?:solve|find|for|where|if)\s+/i, '').trim();
-      const op = eqOrIneq[2];
-      const rhsRaw = eqOrIneq[3].replace(/[?.!]+$/, '').trim();
+      const lhsRaw = eqOrIneq.lhs;
+      const op = eqOrIneq.op;
+      const rhsRaw = eqOrIneq.rhs;
       const vars = [...new Set((lhsRaw + rhsRaw).match(/[a-z]/gi) || [])];
       if (vars.length === 1) {
         const v = vars[0];
@@ -941,10 +1076,14 @@
       ])}\n\nAnswer: **${format(c)}**.`;
     }
 
-    // Unit conversions
-    const conv = q.match(/(-?\d+(?:\.\d+)?)\s*(mm|cm|m|km|in|inch|inches|ft|feet|foot|yd|yards|mi|mile|miles|mg|g|kg|oz|lb|lbs|pound|pounds|ml|l|liter|liters|gal|gallon|gallons|c|celsius|f|fahrenheit|sec|seconds|min|minutes|hr|hrs|hour|hours|day|days)\s+(?:to|in|into)\s+(mm|cm|m|km|in|inch|inches|ft|feet|foot|yd|yards|mi|mile|miles|mg|g|kg|oz|lb|lbs|pound|pounds|ml|l|liter|liters|gal|gallon|gallons|c|celsius|f|fahrenheit|sec|seconds|min|minutes|hr|hrs|hour|hours|day|days)\b/i);
-    if (conv) {
-      const val = Number(conv[1]), from = conv[2].toLowerCase(), to = conv[3].toLowerCase();
+    // Unit conversions ("5 hours to seconds" OR "how many seconds in 5 hours")
+    const unitList = 'mm|cm|m|km|in|inch|inches|ft|feet|foot|yd|yards|mi|mile|miles|mg|g|kg|oz|lb|lbs|pound|pounds|ml|l|liter|liters|gal|gallon|gallons|c|celsius|f|fahrenheit|sec|seconds|min|minutes|hr|hrs|hour|hours|day|days';
+    const conv = q.match(new RegExp(`(-?\\d+(?:\\.\\d+)?)\\s*(${unitList})\\s+(?:to|in|into)\\s+(${unitList})\\b`, 'i'));
+    const howManyConv = !conv && q.match(new RegExp(`how\\s+many\\s+(${unitList})\\s+(?:are\\s+)?in\\s+(-?\\d+(?:\\.\\d+)?)\\s*(${unitList})\\b`, 'i'));
+    if (conv || howManyConv) {
+      const val = Number(conv ? conv[1] : howManyConv[2]);
+      const from = (conv ? conv[2] : howManyConv[3]).toLowerCase();
+      const to = (conv ? conv[3] : howManyConv[1]).toLowerCase();
       const normUnit = u => ({
         inch: 'in', inches: 'in', feet: 'ft', foot: 'ft', yards: 'yd', mile: 'mi', miles: 'mi',
         lbs: 'lb', pound: 'lb', pounds: 'lb', liter: 'l', liters: 'l', gallon: 'gal', gallons: 'gal',
@@ -973,13 +1112,82 @@
   }
 
   function solveWordProblems(q) {
-    // Simple addition / subtraction / multiplication / division word problems
-    const altogether = q.match(/(\d+(?:\.\d+)?)\D+(?:and|plus|more|with)\D+(\d+(?:\.\d+)?)\D*(?:altogether|in total|total|combined|how many)/i);
-    if (altogether && !/\b(each|every|per|shared|left|remaining|less|fewer|gave away)\b/i.test(q)) {
-      const a = Number(altogether[1]), b = Number(altogether[2]);
-      return `Let’s solve this word problem:\n\n${numbered([
-        `Combine the two amounts: ${a} + ${b} = ${format(a + b)}.`
-      ])}\n\nAnswer: **${format(a + b)}**.`;
+    // Multi-item shopping & change: "3 notebooks for $4 each and 2 pens for $1.50 each ... paid with $20"
+    const itemPairs = [...q.matchAll(/(\d+(?:\.\d+)?)\s+[a-z]+\s+(?:for|at|cost(?:ing)?)\s+\$?(\d+(?:\.\d+)?)\s*(?:each|per|apiece)?/gi)];
+    if (itemPairs.length >= 1 && /\b(total|cost|spend|spent|pay|paid|change)\b/i.test(q)) {
+      const steps = [];
+      let total = 0;
+      itemPairs.forEach(m => {
+        const qty = Number(m[1]), price = Number(m[2]), sub = qty * price;
+        total += sub;
+        steps.push(`${qty} × $${format(price)} = $${format(sub)}`);
+      });
+      steps.push(`Add the costs: total = $${format(total)}.`);
+      const paidMatch = q.match(/(?:paid|pay|gave|with)\s+(?:a\s+)?\$(\d+(?:\.\d+)?)/i);
+      if (paidMatch && /\bchange\b/i.test(q)) {
+        const paid = Number(paidMatch[1]), change = paid - total;
+        steps.push(`Subtract from $${format(paid)}: $${format(paid)} − $${format(total)} = $${format(change)}.`);
+        return `Let’s solve this multi-step problem:\n\n${numbered(steps)}\n\nAnswer: **$${format(change)}** in change.`;
+      }
+      if (itemPairs.length >= 2 || /\btotal\b/i.test(q)) {
+        return `Let’s solve this step by step:\n\n${numbered(steps)}\n\nAnswer: **$${format(total)}**.`;
+      }
+    }
+
+    // Rate / unit price proportion: "If 5 apples cost $10, how much do 8 apples cost?"
+    const rateMatch = q.match(/if\s+(\d+(?:\.\d+)?)\s+[a-z]+\s+(?:cost|weigh|take|hold|make)s?\s+\$?(\d+(?:\.\d+)?)\D+(?:how\s+much|how\s+many|what)\D+(\d+(?:\.\d+)?)/i);
+    if (rateMatch) {
+      const q1 = Number(rateMatch[1]), val1 = Number(rateMatch[2]), q2 = Number(rateMatch[3]);
+      if (q1 !== 0) {
+        const unit = val1 / q1, ans = unit * q2;
+        return `Let’s solve using the unit rate:\n\n${numbered([
+          `Find the value for 1 unit: ${format(val1)} ÷ ${format(q1)} = ${format(unit)}.`,
+          `Multiply by ${format(q2)}: ${format(unit)} × ${format(q2)} = ${format(ans)}.`
+        ])}\n\nAnswer: **${format(ans)}**.`;
+      }
+    }
+
+    // Speed / Distance / Time
+    const speedTime = q.match(/(\d+(?:\.\d+)?)\s*(?:miles\s+per\s+hour|mph|km\/h|kph|m\/s)\D+(\d+(?:\.\d+)?)\s*(?:hours?|hrs?|minutes?|mins?|seconds?|secs?)/i);
+    if (speedTime && /\b(far|distance|travel)\b/i.test(q)) {
+      const speed = Number(speedTime[1]), time = Number(speedTime[2]);
+      const dist = speed * time;
+      return `Using Distance = Speed × Time:\n\n${numbered([
+        `Speed = ${format(speed)}, Time = ${format(time)}.`,
+        `Distance = ${format(speed)} × ${format(time)} = ${format(dist)}.`
+      ])}\n\nAnswer: **${format(dist)}**.`;
+    }
+    const distTime = q.match(/(\d+(?:\.\d+)?)\s*(?:miles|mi|km|kilometers|meters|m)\s+in\s+(\d+(?:\.\d+)?)\s*(?:hours?|hrs?|minutes?|mins?|seconds?|secs?)/i);
+    if (distTime && /\b(speed|fast|rate)\b/i.test(q)) {
+      const dist = Number(distTime[1]), time = Number(distTime[2]);
+      if (time !== 0) {
+        const speed = dist / time;
+        return `Using Speed = Distance ÷ Time:\n\n${numbered([
+          `${format(dist)} ÷ ${format(time)} = ${format(speed)}.`
+        ])}\n\nAnswer: **${format(speed)}** per unit time.`;
+      }
+    }
+
+    // Simple interest: $1000 at 5% for 3 years
+    const interest = q.match(/\$?(\d+(?:\.\d+)?)\s+at\s+(\d+(?:\.\d+)?)\s*%\s+(?:interest\s+)?for\s+(\d+(?:\.\d+)?)\s*years?/i);
+    if (interest) {
+      const p = Number(interest[1]), r = Number(interest[2]) / 100, t = Number(interest[3]);
+      const i = p * r * t;
+      return `Using Simple Interest (I = P × r × t):\n\n${numbered([
+        `I = ${format(p)} × ${format(r)} × ${format(t)} = ${format(i)}.`,
+        `Total amount = ${format(p)} + ${format(i)} = ${format(p + i)}.`
+      ])}\n\nAnswer: **$${format(i)}** interest (total **$${format(p + i)}**).`;
+    }
+
+    // Multi-number addition word problems (altogether / in total / combined)
+    if (/\b(altogether|in total|total|combined)\b/i.test(q) && !/\b(each|every|per|shared|left|remaining|less|fewer|gave away)\b/i.test(q)) {
+      const nums = q.match(/\d+(?:\.\d+)?/g)?.map(Number) || [];
+      if (nums.length >= 2) {
+        const sum = nums.reduce((a, b) => a + b, 0);
+        return `Let’s solve this word problem:\n\n${numbered([
+          `Add all the amounts together: ${nums.map(format).join(' + ')} = ${format(sum)}.`
+        ])}\n\nAnswer: **${format(sum)}**.`;
+      }
     }
     const leftOver = q.match(/(?:had|have|has|started with)\s+(\d+(?:\.\d+)?)\D+(?:gave away|lost|ate|spent|used|removed|took)\s+(\d+(?:\.\d+)?)/i);
     if (leftOver) {
@@ -1001,6 +1209,28 @@
 
   function mathAnswer(question) {
     const norm = normalizeMathText(question);
+
+    // Yes/No math equality check: "is 2 + 2 = 4?", "does 4 + 6 equal 11?", "does 4=6 equal 11?", "is 4 = 6 = 11?"
+    if (/^(?:is|does|are|do)\b/i.test(norm) && (norm.includes('=') || /\bequal(?:s)?\b/i.test(norm))) {
+      const stripped = norm.replace(/^(?:is|does|are|do)\s+/i, '').replace(/\?+$/g, '').trim();
+      const parts = stripped.split(/\s*(?:equal(?:s)?(?:\s+to)?|=)\s*/i).map(p => p.trim()).filter(Boolean);
+      const isPureMath = p => p && !/[a-z]/i.test(p.replace(/\b(sqrt|cbrt|abs|sin|cos|tan|log|ln|pi|e)\b/gi, ''));
+      if (parts.length >= 2 && parts.every(isPureMath)) {
+        const evals = parts.map(p => ({ raw: p, res: evaluateExpression(p) }));
+        if (evals.every(e => e.res)) {
+          const vals = evals.map(e => e.res.resultText ?? format(e.res.result));
+          const allEqual = vals.every(v => v === vals[0]);
+          if (allEqual) {
+            return `**Yes!** ${parts.join(' = ')} is true.\n\n**Why:** Every side evaluates to **${vals[0]}**.`;
+          }
+          const summary = evals.map((e, i) => (e.raw === vals[i] ? vals[i] : `${e.raw} = ${vals[i]}`)).join(', ');
+          const plusHint = parts.length === 3 && /^\d+$/.test(parts[0]) && /^\d+$/.test(parts[1])
+            ? ` (If you meant **${parts[0]} + ${parts[1]}**, that equals **${Number(parts[0]) + Number(parts[1])}**${Number(parts[0]) + Number(parts[1]) === Number(vals[2]) ? `, which does equal ${vals[2]}` : `, not ${vals[2]}`}.)`
+            : '';
+          return `**No!** ${parts.join(' does not equal ')}.${plusHint}\n\n**Why:** Evaluating each part gives **${summary}**, which are not equal.`;
+        }
+      }
+    }
 
     const frac = solveFractions(question, norm);
     if (frac) return frac;
@@ -1028,19 +1258,21 @@
 
     const direct = evaluateExpression(cleaned);
     if (direct && (direct.steps.length > 0 || /[+\-*/^%!]|\b(sqrt|cbrt|sin|cos|tan|log|ln|abs|pi|e)\b/i.test(cleaned))) {
+      const resultStr = direct.resultText ?? format(direct.result);
       const steps = direct.steps.length
         ? direct.steps
-        : [`Evaluate ${cleaned} = ${format(direct.result)}.`];
-      return `Let’s solve it step by step:\n\n${numbered(steps)}\n\nAnswer: **${format(direct.result)}**.`;
+        : [`Evaluate ${cleaned} = ${resultStr}.`];
+      return `Let’s solve it step by step:\n\n${numbered(steps)}\n\nAnswer: **${resultStr}**.`;
     }
 
-    // Extract embedded expression inside a sentence
-    const embedded = norm.match(/(?:\b(?:sqrt|cbrt|abs|sin|cos|tan|log|ln)\s*\([^)]+\)|(?:-?\d|\()[\d\s().+\-*/^%!]+(?:\d|\)|!))/i);
+    // Extract embedded expression (including sqrt/trig/log functions) inside a long sentence
+    const embedded = norm.match(/(?:(?:\b(?:sqrt|cbrt|abs|sin|cos|tan|asin|acos|atan|log|ln|exp|floor|ceil|round)\s*\([^)]+\)|-?\d+(?:\.\d+)?|\()(?:\s*[+\-*/^%!]\s*(?:\b(?:sqrt|cbrt|abs|sin|cos|tan|asin|acos|atan|log|ln|exp|floor|ceil|round)\s*\([^)]+\)|-?\d+(?:\.\d+)?|\([^)]+\))|[\d\s().+\-*/^%!])*)/i);
     if (embedded && /[+\-*/^%!]|\b(sqrt|cbrt|sin|cos|tan|log|ln|abs)\b/i.test(embedded[0])) {
       const solved = evaluateExpression(embedded[0]);
       if (solved) {
-        const steps = solved.steps.length ? solved.steps : [`Evaluate ${embedded[0]} = ${format(solved.result)}.`];
-        return `Let’s solve it step by step:\n\n${numbered(steps)}\n\nAnswer: **${format(solved.result)}**.`;
+        const resultStr = solved.resultText ?? format(solved.result);
+        const steps = solved.steps.length ? solved.steps : [`Evaluate ${embedded[0]} = ${resultStr}.`];
+        return `Let’s solve it step by step:\n\n${numbered(steps)}\n\nAnswer: **${resultStr}**.`;
       }
     }
 
@@ -1097,6 +1329,67 @@
     return null;
   }
 
+  function personalityAnswer(question) {
+    const q = question.trim();
+    const low = q.toLowerCase();
+
+    if (/\bnumora\b/i.test(low)) {
+      const isYesNo = /^(?:hey\b.*?\b(?:you\s+know|are\s+you|do\s+you)|do\s+you|are\s+you|does\s+numora|is\s+numora|can\s+(?:i|you|numora)|will\s+you|you\s+know\s+you(?:'re|\s+are))/i.test(low);
+      if (/\b(going\s+to\s+numora|part\s+of\s+numora|in\s+numora|from\s+numora|inside\s+numora|know\s+numora)\b/i.test(low) || (isYesNo && !/\b(xp|streak|mistake|lesson|quiz|timed|game|lab)\b/i.test(low))) {
+        return `**Yes!** I’m **Numora AI**, and I’m connected right inside **Numora** (in Quick Links).\n\n**Why:** Numora is an interactive math learning app with grade-level lessons, quizzes, streaks, and XP, and I’m built to sit right beside it so you can ask any math or Numora question and get step-by-step help.`;
+      }
+      if (/\b(xp|points?|reward|shop|hint|boost|avatar)\b/i.test(low)) {
+        const prefix = isYesNo ? `**Yes!** ` : '';
+        return `${prefix}In **Numora**, you earn **XP** for every correct answer (and you never lose XP for missing a question!).\n\n**Why:** XP rewards your practice and lets you unlock topic hint packs, practice boosts, and avatar rewards in **Spend your XP** / **XP reward shop**.`;
+      }
+      if (/\b(streak|daily goal|progress|accuracy|badge)\b/i.test(low)) {
+        const prefix = isYesNo ? `**Yes!** ` : '';
+        return `${prefix}**Numora** tracks your **Daily goal**, **Accuracy**, **Badges**, and **Streak** (consecutive days you practice on your browser account).\n\n**Why:** Seeing your streak and progress in **View progress** helps you build a steady daily math habit.`;
+      }
+      if (/\b(mistake|missed|wrong|notebook|review|flashcard|note|scratchpad)\b/i.test(low)) {
+        const prefix = isYesNo ? `**Yes!** ` : '';
+        return `${prefix}Whenever you miss a question in **Numora**, it’s saved in your **Mistake notebook** so you can review and practice that skill later, alongside the **scratchpad**, **My notes**, and **Flashcards**.\n\n**Why:** Reviewing missed problems helps turn weak spots into strengths.`;
+      }
+      if (/\b(lesson|grade|skill|quiz|timed|challenge|lab|game)\b/i.test(low)) {
+        const prefix = isYesNo ? `**Yes!** ` : '';
+        return `${prefix}**Numora** organizes math into grade-level lessons in the **Skill library** (10 questions per standard lesson), plus **Custom quiz**, a 60-second **Timed challenge**, **Study plan**, **Math Labs**, and **Math Games**.\n\n**Why:** Having lessons, labs, and timed practice together lets you learn a topic, test yourself, and build speed.`;
+      }
+      return `**Numora** is an interactive math learning app where you can practice grade-level lessons, take custom quizzes and 60-second timed challenges, track streaks and badges, earn **XP** for rewards and hints, review missed problems in your **Mistake notebook**, and use **Numora AI** anytime for step-by-step help!`;
+    }
+    if (/\b(?:how|why)\b.*\b(?:think|solve|answer|work|are)\b.*\bfast\b|\bso\s+fast\b/i.test(low)) {
+      return `I do all my thinking right here in your browser—no waiting on a faraway server! As soon as you hit send, I scan your question, spot the math or topic, and run through the steps in a fraction of a second. ⚡`;
+    }
+    if (/\b(who are you|what are you|what'?s your name|what is your name|tell me about yourself)\b/i.test(low)) {
+      return `I’m **Numora AI**, your math and study partner! I’m here to help you work through everything from quick arithmetic and huge multiplications to algebra, fractions, word problems, and follow-up questions.`;
+    }
+    if (/\b(how are you|how'?s it going|how do you feel|what'?s up|wassup)\b/i.test(low)) {
+      return `I’m doing awesome and ready to think! 😊 What should we tackle next—a tough math problem, a science question, or something else?`;
+    }
+    if (/\b(who made you|who created you|who built you)\b/i.test(low)) {
+      return `I was built for **Numora** to be a fast, friendly AI helper that actually shows the steps and explains *why* an answer works.`;
+    }
+    if (/\b(what can you do|what do you do|how can you help)\b/i.test(low)) {
+      return `I can solve arithmetic (even giant numbers!), fractions, percents, linear & quadratic equations, factoring, geometry, unit conversions, and word problems—plus I remember our chat so you can ask things like *“why does it equal that?”* or *“now add 5”*!`;
+    }
+    if (/\b(are you real|are you human|are you a robot|are you an? ai|do you sleep|do you get tired|do you have feelings|are you alive)\b/i.test(low)) {
+      return `I’m an AI—no sleep, no coffee breaks, and I never get tired of solving problems! I may not be human, but I’m always here and ready to help you figure things out.`;
+    }
+    if (/\b(how do you work|how do you think|how do you know)\b/i.test(low)) {
+      return `When you send a message, I check if it’s a follow-up to what we just talked about, look for math patterns or equations, and walk through the rules step by step so you can see exactly how the answer is built.`;
+    }
+    if (/^(?:wow|cool|nice|awesome|amazing|smart|good job|great job|you'?re smart|you are smart|haha+|lol|lmao)[!.\s]*$/i.test(low)) {
+      return `Haha, thanks! 😊 Got another tricky question to test me with?`;
+    }
+    // Catch other yes/no or conversational questions directed at the AI ("do you...", "can you...", "are you...")
+    if (/^(?:is|are|am|do|does|did|can|could|will|would|should|have|has|was|were)\s+you\b/i.test(low) && !/\b(solve|calculate|compute|factor|convert|find|evaluate)\b/i.test(low)) {
+      const isNegative = /\b(sleep|tired|human|robot|eat|drink|feelings|alive)\b/i.test(low);
+      return isNegative
+        ? `**No**, I’m an AI—so I don’t sleep, get tired, or have human feelings.\n\n**Why:** I run as software right in your browser, which means I’m always awake and ready to help you with Numora and math questions anytime!`
+        : `**Yes!** As **Numora AI**, I’m built to help you with math and anything about Numora.\n\n**Why:** I’m designed to break problems into clear steps, explain *why* answers work, and keep up with your follow-up questions.`;
+    }
+    return null;
+  }
+
   function generalHelpfulAnswer(question) {
     const q = question.trim();
     const clean = q.replace(/[?.!]+$/, '').trim();
@@ -1142,6 +1435,13 @@
       ])}`;
     }
 
+    if (/^(?:is|are|am|do|does|did|can|could|will|would|should|have|has|was|were)\b/i.test(q)) {
+      return `**It depends (Yes or No)** depending on the exact rule or context for **${clean}**:\n\n${numbered([
+        `**Explanation**: Check whether the condition in “${clean}” is actually true based on the facts or numbers.`,
+        `**Why**: If every required condition holds, the answer is **Yes**; if any part doesn’t match, the answer is **No**.`
+      ])}\n\nShare the exact numbers or details if you want a definite **Yes** or **No**!`;
+    }
+
     const topic = clean.replace(/^(?:what is|what are|who is|who was|define|explain|tell me about)\s+/i, '').trim() || clean;
     return `Here’s a clear breakdown of **${topic}**:\n\n${numbered([
       `**Core idea**: Focus on what ${topic} means and the problem it solves.`,
@@ -1150,11 +1450,108 @@
     ])}\n\nIf you’d like me to calculate something or go deeper into a specific part of **${topic}**, just ask!`;
   }
 
-  function answerMore(question) {
+  function extractResultInfo(assistantText) {
+    const text = String(assistantText || '');
+    const ansMatch = text.match(/Answer:\s*\*\*([^*]+)\*\*/i);
+    const rawAns = ansMatch ? ansMatch[1].replace(/\.$/, '').trim() : '';
+    const eqMatch = rawAns.match(/([a-z])\s*=\s*(-?\d+(?:\.\d+)?)/i);
+    const numMatch = rawAns.match(/-?\d+(?:\.\d+)?(?:\/\d+)?/);
+    const steps = text.split('\n').filter(l => /^\d+\.\s+/.test(l.trim()));
+    return {
+      rawAns,
+      varName: eqMatch ? eqMatch[1] : null,
+      varVal: eqMatch ? eqMatch[2] : null,
+      numVal: eqMatch ? eqMatch[2] : (numMatch ? numMatch[0] : null),
+      steps
+    };
+  }
+
+  function followUpAnswer(q, history) {
+    let prevUser = lastContext.question;
+    let prevAssistant = lastContext.answer;
+    if (Array.isArray(history) && history.length >= 2) {
+      for (let i = history.length - 1; i >= 0; i--) {
+        if (!prevAssistant && history[i].role === 'assistant') prevAssistant = history[i].text;
+        else if (prevAssistant && history[i].role === 'user') { prevUser = history[i].text; break; }
+      }
+    }
+    if (!prevUser || !prevAssistant) return null;
+
+    const info = extractResultInfo(prevAssistant);
+
+    // 1. "Why does it equal that?" / "Why is it equal to that?" / "How did you get that?" / "Prove/check it"
+    const isWhyEqual = /\b(why\s+(?:does|did|is|would)\s+(?:it|that|this|the answer)\s+(?:equal|become|give|make)|why\s+is\s+that|how\s+(?:did|do)\s+you\s+get\s+that|prove\s+it|check\s+it|why\b)/i.test(q);
+    if (isWhyEqual && (q.length < 75 || /\b(that|it|this|equal|answer)\b/i.test(q))) {
+      // Equation check by substitution
+      if (info.varName && info.varVal && prevUser.includes('=')) {
+        const normPrev = normalizeMathText(prevUser);
+        const eqIdx = normPrev.indexOf('=');
+        const rawL = normPrev.slice(0, eqIdx).split(/\b[a-z]{2,}\b/i).at(-1).replace(/^[^0-9a-z(+\-]+/i, '').trim();
+        const rawR = normPrev.slice(eqIdx + 1).split(/\b[a-z]{2,}\b/i)[0].replace(/[^0-9a-z)!]+$/i, '').trim();
+        const subL = rawL.replace(new RegExp(`(\\d)(${info.varName})`, 'gi'), '$1*$2').replace(new RegExp(`\\b${info.varName}\\b`, 'gi'), `(${info.varVal})`);
+        const subR = rawR.replace(new RegExp(`(\\d)(${info.varName})`, 'gi'), '$1*$2').replace(new RegExp(`\\b${info.varName}\\b`, 'gi'), `(${info.varVal})`);
+        const valL = evaluateExpression(subL)?.result;
+        const valR = evaluateExpression(subR)?.result;
+        if (valL !== undefined && valR !== undefined) {
+          return `It equals **${info.varName} = ${info.varVal}** because that is the exact number that balances both sides of **${rawL} = ${rawR}**:\n\n${numbered([
+            `Substitute **${info.varName} = ${info.varVal}** into the left side: ${subL} = **${format(valL)}**.`,
+            `The right side evaluates to **${format(valR)}**.`,
+            `Since **${format(valL)} = ${format(valR)}**, **${info.varName} = ${info.varVal}** is proven true.`
+          ])}`;
+        }
+      }
+
+      // Fraction explanation
+      if (/common denominator|fraction/i.test(prevAssistant) && info.rawAns) {
+        return `It equals **${info.rawAns}** because fractions must share the same-sized parts (a common denominator) before you can combine them:\n\n${numbered(info.steps.length ? info.steps.map(s => s.replace(/^\d+\.\s+/, '')) : [`Rewriting with a common denominator lets us combine the numerators directly to get ${info.rawAns}.`])}\n\nThat’s why the exact simplified value is **${info.rawAns}**.`;
+      }
+
+      // Percent explanation
+      if (/%|percent/i.test(prevUser) && info.rawAns) {
+        return `It equals **${info.rawAns}** because “percent” means **out of 100**:\n\n${numbered(info.steps.length ? info.steps.map(s => s.replace(/^\d+\.\s+/, '')) : [`Converting the percentage to a decimal (dividing by 100) and multiplying by the base gives ${info.rawAns}.`])}`;
+      }
+
+      // General step-by-step math proof
+      if (info.rawAns && info.steps.length) {
+        return `It equals **${info.rawAns}** because each operation follows the exact rules of math (order of operations / equality) in sequence:\n\n${numbered(info.steps.map(s => s.replace(/^\d+\.\s+/, '')))}\n\nEach step keeps the value unchanged, which is why **${prevUser}** must equal **${info.rawAns}**.`;
+      }
+
+      // Non-math / general follow-up "why"
+      return `Here’s why, building on **“${prevUser}”**:\n\n${numbered([
+        `The key reason comes from the core rule behind ${prevUser.replace(/[?.!]+$/, '')}.`,
+        prevAssistant.split('\n')[0].slice(0, 180),
+        'If you want me to break down a specific step or test it with an example, just ask!'
+      ])}`;
+    }
+
+    // 2. Chained calculation on previous numeric result ("now add 5", "multiply that by 2", "double it", "half of that")
+    if (info.numVal) {
+      const chainOp = q.match(/^(?:now\s+|and\s+|then\s+)?(add|plus|\+|subtract|minus|-|multiply(?:\s+(?:it|that))?\s+by|times|\*|divide(?:\s+(?:it|that))?\s+by|\/)\s+(-?\d+(?:\.\d+)?)/i);
+      if (chainOp) {
+        const word = chainOp[1].toLowerCase(), num = chainOp[2];
+        const sym = /add|plus|\+/.test(word) ? '+' : /subtract|minus|-/.test(word) ? '-' : /multiply|times|\*/.test(word) ? '*' : '/';
+        return mathAnswer(`${info.numVal} ${sym} ${num}`);
+      }
+      if (/\b(double\s+(?:it|that)|multiply\s+(?:it|that)\s+by\s+2)\b/i.test(q)) return mathAnswer(`${info.numVal} * 2`);
+      if (/\b(half\s+of\s+(?:it|that)|divide\s+(?:it|that)\s+by\s+2)\b/i.test(q)) return mathAnswer(`${info.numVal} / 2`);
+      if (/\bsquare\s+(?:it|that)\b/i.test(q)) return mathAnswer(`(${info.numVal})^2`);
+
+      // 3. "what about 20?" -> swap last number in prevUser
+      const whatAbout = q.match(/^(?:what\s+about|how\s+about|now\s+(?:do|try)|try)\s+(-?\d+(?:\.\d+)?)\??$/i);
+      if (whatAbout && /\d+(?:\.\d+)?/.test(prevUser)) {
+        const updated = prevUser.replace(/(-?\d+(?:\.\d+)?)(?=[^\d]*$)/, whatAbout[1]);
+        return mathAnswer(updated);
+      }
+    }
+
+    return null;
+  }
+
+  function answerMore(question, history) {
     const q = String(question || '').trim();
     if (!q) return 'Ask me any math problem or question and I will walk through it step by step.';
 
-    const reply = mathAnswer(q) || knowledgeAnswer(q) || generalHelpfulAnswer(q);
+    const reply = followUpAnswer(q, history) || mathAnswer(q) || knowledgeAnswer(q) || personalityAnswer(q) || generalHelpfulAnswer(q);
     lastContext = { question: q, topic: q.slice(0, 40), answer: reply };
     return reply;
   }

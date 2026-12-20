@@ -1,0 +1,93 @@
+(() => {
+  // Paste your Cloudflare Worker URL here (e.g. 'https://numora-ai-proxy.yourname.workers.dev')
+  const DEFAULT_PROXY_URL = 'https://numora-ai-proxy.krishna-jeevanatham.workers.dev/';
+  const PROXY_STORAGE = 'numoraGeminiProxyUrl';
+  const KEY_STORAGE = 'numoraGeminiApiKey';
+  const MODEL_STORAGE = 'numoraGeminiModel';
+  const ENABLED_STORAGE = 'numoraGeminiEnabled';
+
+  const SYSTEM_INSTRUCTION = [
+    'You are Numora AI, a friendly, encouraging math tutor and assistant built inside the Numora math learning app (numoramath.github.io).',
+    'Specialties:',
+    '1. Math: Solve arithmetic, fractions, percents, algebra, quadratics, geometry, word problems, statistics, and calculus step by step. Always verify your math and show clear numbered steps ending with "Answer: **...**".',
+    '2. Yes/No questions: Start directly with **Yes!** or **No!** followed by a clear explanation and **Why:**.',
+    '3. Numora app knowledge: Numora has grade-level lessons in the Skill library (10 questions per lesson), worked examples, a scratchpad, My notes, Mistake notebook (auto-saves missed questions), Flashcards, Custom quiz, 60-second Timed challenge, Study plan, Daily goal, Streaks, Badges, Math Labs, Math Games, and XP (earned on correct answers, never lost on misses, spent in the XP reward shop for hint packs, boosts, and avatar rewards).'
+  ].join('\n');
+
+  function getConfig() {
+    return {
+      proxyUrl: (localStorage.getItem(PROXY_STORAGE) || DEFAULT_PROXY_URL).trim(),
+      apiKey: (localStorage.getItem(KEY_STORAGE) || '').trim(),
+      model: localStorage.getItem(MODEL_STORAGE) || 'gemini-3.5-flash-lite',
+      enabled: localStorage.getItem(ENABLED_STORAGE) !== 'false'
+    };
+  }
+
+  function extractTextFromInteraction(data) {
+    if (typeof data?.output_text === 'string' && data.output_text.trim()) {
+      return data.output_text.trim();
+    }
+    const steps = Array.isArray(data?.steps) ? data.steps : [];
+    const chunks = [];
+    for (const step of steps) {
+      if (step?.type && step.type !== 'model_output') continue;
+      if (typeof step?.text === 'string') chunks.push(step.text);
+      const contents = Array.isArray(step?.content) ? step.content : [];
+      for (const part of contents) {
+        if (part?.type === 'text' && typeof part.text === 'string') {
+          chunks.push(part.text);
+        }
+      }
+    }
+    return chunks.join('\n').trim();
+  }
+
+  async function askGeminiNumora(question, chatObj) {
+    const { proxyUrl, apiKey, model, enabled } = getConfig();
+    if (!enabled || (!proxyUrl && !apiKey)) return null;
+
+    const payload = {
+      model,
+      input: String(question || '').trim(),
+      system_instruction: SYSTEM_INSTRUCTION
+    };
+    if (chatObj?.geminiInteractionId) {
+      payload.previous_interaction_id = chatObj.geminiInteractionId;
+    }
+
+    const endpoint = proxyUrl || 'https://generativelanguage.googleapis.com/v1/interactions';
+    const headers = { 'Content-Type': 'application/json' };
+    if (!proxyUrl && apiKey) {
+      headers['x-goog-api-key'] = apiKey;
+    }
+
+    try {
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify(payload)
+      });
+
+      if (!response.ok) {
+        const errData = await response.json().catch(() => ({}));
+        const msg = errData?.error?.message || `HTTP ${response.status}`;
+        console.warn('Gemini API fallback:', msg);
+        if (typeof toast === 'function') toast('Gemini limit/key error — using built-in Numora solver');
+        return null;
+      }
+
+      const data = await response.json();
+      if (chatObj && data?.id) {
+        chatObj.geminiInteractionId = data.id;
+      }
+      const text = extractTextFromInteraction(data);
+      return text || null;
+    } catch (error) {
+      console.warn('Gemini API network fallback:', error);
+      return null;
+    }
+  }
+
+  window.numoraGeminiConfig = getConfig;
+  window.askGeminiNumora = askGeminiNumora;
+})();
