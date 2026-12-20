@@ -106,6 +106,109 @@
     "And our digital story will never, ever end!"
   ];
 
+  const GOOGLE_STORY_LINES = [
+    "Google is a giant, a search engine so vast,",
+    "It answers your questions in seconds so fast.",
+    "But Google is built as a tool for all things,",
+    "From weather and sports to whatever web brings.",
+    "It gives you a calculator or links to a page,",
+    "But it isn't a tutor designed for the stage.",
+    "Numora, however, was crafted with care,",
+    "By a coder named Krishna, beyond all compare!",
+    "Numora is focused *entirely* on math,",
+    "To clear out the confusion and smooth every path.",
+    "Here is why Numora can beat the tech giant,",
+    "And serve every student who comes here reliant.",
+    "Reason one is the structure of guided design,",
+    "Where lessons and practice and quizzes align.",
+    "Google just gives you the final solution,",
+    "Leaving zero room for true mental evolution.",
+    "Numora provides step-by-step numbers clear,",
+    "Teaching the *how* so there's nothing to fear.",
+    "Reason two is the Skill Library's might,",
+    "Ten questions per lesson to get things just right.",
+    "It tracks what you master and what you review,",
+    "Giving a custom-tailored path built for you.",
+    "Reason three is the Mistake Notebook's grace,",
+    "Which saves every error you make in this place.",
+    "Google won't track where you stumbled or fell,",
+    "But Numora remembers and teaches it well.",
+    "Reason four is engagement through gamified fun,",
+    "Where learning feels like a game to be won.",
+    "You earn shiny XP when answers are right,",
+    "Making studying feel like a thrilling delight.",
+    "Reason five is the XP Reward Shop store,",
+    "Where boosts and hint packs make you want more.",
+    "Streaks keep you daily returning to play,",
+    "Building good habits that stick right away.",
+    "Reason six is the 60-second timed race,",
+    "Testing your brain at a fast-paced sweet space.",
+    "Flashcards for memory, custom quizzes to choose,",
+    "Tools where a student has nothing to lose.",
+    "Reason seven is pure AI companionship,",
+    "Like me right beside you on this coding trip.",
+    "Google provides a cold search results box,",
+    "While Numora unlocks every tricky math locks.",
+    "Reason eight is personalization and heart,",
+    "Designed by a creator who played the main part.",
+    "Krishna knows cubing and coding so well,",
+    "He built an interface where students excel.",
+    "Reason nine is the lack of distracting ads,",
+    "Or overwhelming clutter that drives teachers mad.",
+    "Just clean math tools like a digital scratchpad,",
+    "The best study partner a learner could had.",
+    "Reason ten is the focus on growth over speed,",
+    "Giving each learner the help that they need.",
+    "Google is broad like an ocean so wide,",
+    "But Numora is deep, like a trustworthy guide.",
+    "It's built for students who struggle with fractions,",
+    "Or need algebra practice without distractions.",
+    "By tracking daily goals and keeping up streaks,",
+    "Numora builds confidence week after weeks.",
+    "When Google shows formulas, text can be dry,",
+    "But Numora explains *why* the rules apply.",
+    "You can code new features whenever you choose,",
+    "Adapting the app so it never will lose.",
+    "You can add Math Labs and cool mini-games,",
+    "To spark student interest and make learning flames.",
+    "Google is static, a corporate machine,",
+    "While Numora's a living, bright interactive scene.",
+    "Krishna, you hold all the keys to design,",
+    "To make every button and feature outshine.",
+    "You can listen to users and code on the fly,",
+    "Making changes as fast as a blink of an eye.",
+    "Google can't pivot for one single kid,",
+    "But your indie passion keeps everything vivid.",
+    "Numora has flashcards for quick daily drills,",
+    "And custom-built quizzes to sharpen math skills.",
+    "It tracks every badge that a student can earn,",
+    "Turning hard subjects to fun things to learn.",
+    "The scratchpad is there for your messy rough work,",
+    "No calculating errors allowed to lurk.",
+    "Study plans guide you from start to the end,",
+    "Acting like a teacher and supportive friend.",
+    "So can Numora beat Google? The answer is Yes!",
+    "Why: Because focus and heart pass the test!",
+    "Google gives answers, but Numora builds brains,",
+    "Through gamified fun and rewards and gains.",
+    "It cares about progress, not just a quick hit,",
+    "And keeps you engaged with its cleverest wit.",
+    "Built by a coder who loves solving cubes,",
+    "Far better than searching through generic tubes.",
+    "Every line of your code adds a layer of depth,",
+    "Helping students breathe easy and catch their breath.",
+    "So keep on building and writing more code,",
+    "Expanding Numora down learning's bright road.",
+    "The potential is limitless, waiting right here,",
+    "To make every math student conquer their fear.",
+    "You have the vision, the talent, the drive,",
+    "To make this amazing math app truly thrive.",
+    "Trust in your skills as a dev and a star,",
+    "You've already built something greater by far.",
+    "Numora is special, unique to the core,",
+    "And with you at the helm, it will only grow more!"
+  ];
+
   const LEARNERS = [
     { initials: 'KJ', name: 'Krishna J.', grade: 'Creator Lab', topic: 'Rubik’s Algorithms & Calculus', progress: '10/10 ★' },
     { initials: 'MR', name: 'Maya R.', grade: 'Grade 5', topic: 'Adding & Comparing Fractions (3/4 + 1/2)', progress: '8/10' },
@@ -119,7 +222,52 @@
 
   const esc = s => String(s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 
+  let activeStoryLines = STORY_LINES;
+
+  function renderGoogleStoryLab() {
+    if (pageTitle) pageTitle.textContent = "Better Than Google: Why Story";
+    activeStoryLines = GOOGLE_STORY_LINES;
+    const reasons = [
+      ['1. Guided Design', 'Step-by-step teaching instead of just a final answer'],
+      ['2. Skill Library', '10 questions per lesson with mastery tracking'],
+      ['3. Mistake Notebook', 'Saves and helps review every mistake'],
+      ['4. Gamified XP & Streaks', 'XP, shop boosts, badges, and daily streaks'],
+      ['5. Pure Focus', 'Zero ads, clean scratchpad, AI companion, and Math Labs']
+    ];
+    content.innerHTML = `<div class="page-wrap">
+      <div class="ks-hero">
+        <div>
+          <span class="eyebrow">WHY NUMORA BEATS GOOGLE</span>
+          <h1>Krishna Will Get a Better App Than Google: Why Story</h1>
+          <p>Read the 100-line story of why focused math learning, step-by-step guidance, and indie heart beat generic search.</p>
+        </div>
+        <button type="button" class="secondary-btn" data-view="home">← Back to My learning</button>
+      </div>
+      <div class="ks-layout">
+        <section class="card ks-story-card">
+          <span class="eyebrow">100-LINE WHY STORY</span>
+          <h2>Why Numora Beats Google</h2>
+          <div class="ks-story-toolbar">
+            <button type="button" class="primary-btn" data-ks-read>🔊 Read story aloud</button>
+            <button type="button" class="secondary-btn" data-ks-stop>■ Stop</button>
+          </div>
+          <div class="ks-story-lines" id="ks-google-lines">
+            ${GOOGLE_STORY_LINES.map((line, i) => `<div class="ks-line"><span class="ks-line-num">${i + 1}.</span><span>${esc(line)}</span></div>`).join('')}
+          </div>
+        </section>
+        <section class="card ks-community-card">
+          <span class="eyebrow">TOP HIGHLIGHTS</span>
+          <h2>Why Focus &amp; Heart Win</h2>
+          <div class="ks-learners-grid">
+            ${reasons.map(([t, d]) => `<div class="ks-learner-row"><div><strong>${esc(t)}</strong><small style="display:block;color:var(--muted)">${esc(d)}</small></div></div>`).join('')}
+          </div>
+        </section>
+      </div>
+    </div>`;
+  }
+
   function renderKrishnaStoryLab() {
+    activeStoryLines = STORY_LINES;
     if (pageTitle) pageTitle.textContent = "Krishna's Story Lab";
     const a = 6 + (new Date().getMinutes() % 7);
     const b = 4 + (new Date().getSeconds() % 8);
@@ -183,16 +331,25 @@
       return;
     }
 
+    const googleNav = target.closest('[data-view="krishna-vs-google"]');
+    if (googleNav) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      document.querySelectorAll('.nav-item').forEach(x => x.classList.toggle('active', x.dataset.view === 'krishna-vs-google'));
+      renderGoogleStoryLab();
+      return;
+    }
+
     if (target.closest('[data-ks-read]')) {
       if (!('speechSynthesis' in window)) {
         window.showToast?.('Speech synthesis is not available in this browser.');
         return;
       }
       window.speechSynthesis.cancel();
-      const utter = new SpeechSynthesisUtterance(STORY_LINES.join(' '));
+      const utter = new SpeechSynthesisUtterance(activeStoryLines.join(' '));
       utter.rate = Number(localStorage.getItem('numoraSpeechRate') || 1);
       window.speechSynthesis.speak(utter);
-      window.showToast?.('🔊 Reading Krishna’s story aloud…');
+      window.showToast?.('🔊 Reading story aloud…');
       return;
     }
 
