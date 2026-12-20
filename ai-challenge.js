@@ -20,9 +20,9 @@
   let raceTimer = null;
   let running = false;
 
-  function build100Questions() {
+  function build10Questions() {
     const list = [];
-    for (let i = 1; i <= 100; i++) {
+    for (let i = 1; i <= 10; i++) {
       const mode = i % 5;
       if (mode === 1) {
         const a = 12 + i * 3, b = 7 + (i % 19);
@@ -62,16 +62,16 @@
     clearInterval(raceTimer);
     running = false;
     startBtn.disabled = false;
-    startBtn.textContent = 'Start 100-Question Race';
+    startBtn.textContent = 'Start 10-Question Race';
     banner.classList.add('hidden');
     banner.textContent = '';
 
-    numoraCountEl.textContent = '0 / 100';
+    numoraCountEl.textContent = '0 / 10';
     numoraBarEl.style.width = '0%';
     numoraTimeEl.textContent = '0.00s';
-    numoraLogEl.textContent = 'Ready to solve 100 math questions.';
+    numoraLogEl.textContent = 'Ready to solve 10 math questions.';
 
-    rivalCountEl.textContent = '0 / 100';
+    rivalCountEl.textContent = '0 / 10';
     rivalBarEl.style.width = '0%';
     rivalTimeEl.textContent = '0.00s';
     rivalLogEl.textContent = 'Waiting for race start...';
@@ -84,7 +84,7 @@
     startBtn.disabled = true;
     startBtn.textContent = 'Racing...';
 
-    const questions = build100Questions();
+    const questions = build10Questions();
     const startMs = performance.now();
     let nIdx = 0;
     let rIdx = 0;
@@ -94,45 +94,37 @@
     raceTimer = setInterval(() => {
       const now = performance.now();
 
-      // Advance Numora AI (solves 4-6 questions per tick)
-      if (nIdx < 100) {
-        const batch = Math.min(100 - nIdx, 4 + Math.floor(Math.random() * 3));
-        for (let k = 0; k < batch; k++) {
-          const item = questions[nIdx++];
-          const ans = solveWithNumora(item.q);
-          if (k === batch - 1 || nIdx === 100) {
-            numoraLogEl.textContent = `Q${nIdx}: ${item.q} → ${ans}`;
-          }
-        }
-        numoraCountEl.textContent = `${nIdx} / 100`;
-        numoraBarEl.style.width = `${nIdx}%`;
+      // Advance Numora AI (1 question per tick)
+      if (nIdx < 10) {
+        const item = questions[nIdx++];
+        const ans = solveWithNumora(item.q);
+        numoraLogEl.textContent = `Q${nIdx}: ${item.q} → ${ans}`;
+        numoraCountEl.textContent = `${nIdx} / 10`;
+        numoraBarEl.style.width = `${nIdx * 10}%`;
         numoraTimeEl.textContent = `${((now - startMs) / 1000).toFixed(2)}s`;
-        if (nIdx === 100 && nDoneMs === null) {
+        if (nIdx === 10 && nDoneMs === null) {
           nDoneMs = now - startMs;
           numoraTimeEl.textContent = `${(nDoneMs / 1000).toFixed(2)}s`;
         }
       }
 
-      // Advance Challenger AI (solves 3-5 questions per tick)
-      if (rIdx < 100) {
-        const batch = Math.min(100 - rIdx, 3 + Math.floor(Math.random() * 3));
-        for (let k = 0; k < batch; k++) {
-          const item = questions[rIdx++];
-          const ans = solveWithRival(item);
-          if (k === batch - 1 || rIdx === 100) {
-            rivalLogEl.textContent = `Q${rIdx}: ${item.q} → ${ans}`;
-          }
-        }
-        rivalCountEl.textContent = `${rIdx} / 100`;
-        rivalBarEl.style.width = `${rIdx}%`;
+      // Advance Challenger AI (slightly slower cadence on some ticks)
+      if (rIdx < 10 && (rIdx === 0 || Math.random() > 0.2)) {
+        const item = questions[rIdx++];
+        const ans = solveWithRival(item);
+        rivalLogEl.textContent = `Q${rIdx}: ${item.q} → ${ans}`;
+        rivalCountEl.textContent = `${rIdx} / 10`;
+        rivalBarEl.style.width = `${rIdx * 10}%`;
         rivalTimeEl.textContent = `${((now - startMs) / 1000).toFixed(2)}s`;
-        if (rIdx === 100 && rDoneMs === null) {
+        if (rIdx === 10 && rDoneMs === null) {
           rDoneMs = now - startMs;
           rivalTimeEl.textContent = `${(rDoneMs / 1000).toFixed(2)}s`;
         }
+      } else if (rIdx < 10) {
+        rivalTimeEl.textContent = `${((now - startMs) / 1000).toFixed(2)}s`;
       }
 
-      if (nIdx >= 100 && rIdx >= 100) {
+      if (nIdx >= 10 && rIdx >= 10) {
         clearInterval(raceTimer);
         running = false;
         startBtn.disabled = false;
@@ -140,10 +132,10 @@
         const nSec = (nDoneMs / 1000).toFixed(2);
         const rSec = (rDoneMs / 1000).toFixed(2);
         const winner = nDoneMs <= rDoneMs ? '✦ Numora AI wins!' : '⚡ TurboMath AI wins!';
-        banner.textContent = `🏆 ${winner} (Numora AI: ${nSec}s vs TurboMath AI: ${rSec}s — 100/100 solved)`;
+        banner.textContent = `🏆 ${winner} (Numora AI: ${nSec}s vs TurboMath AI: ${rSec}s — 10/10 solved)`;
         banner.classList.remove('hidden');
       }
-    }, 35);
+    }, 110);
   }
 
   challengeBtn.addEventListener('click', () => {
