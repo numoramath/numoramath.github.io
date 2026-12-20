@@ -233,6 +233,18 @@ aiAuth$('#signoutBtn').onclick = aiSignOut;
 aiAuth$('#switchText').onclick = event => {
   if (event.target.closest('button')) openAuth(aiAuthMode === 'signup' || aiAuthMode.startsWith('reset') ? 'login' : 'signup');
 };
+const authCloseBtn = aiAuth$('#authModal .close');
+if (authCloseBtn) {
+  authCloseBtn.onclick = event => {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    if (aiAuthMode === 'signup') {
+      openAuth('login');
+    } else {
+      aiAuth$('#authModal').classList.add('hidden');
+    }
+  };
+}
 aiAuth$('#recoveryLinks').onclick = event => {
   const mode = event.target.closest('[data-auth-recovery]')?.dataset.authRecovery;
   if (mode) openAuth(mode === 'password' ? 'resetPassword' : 'resetUsername');

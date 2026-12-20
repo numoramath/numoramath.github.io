@@ -42,13 +42,21 @@
     return chunks.join('\n').trim();
   }
 
-  async function askGeminiNumora(question, chatObj) {
+  async function askGeminiNumora(question, chatObj, imageData) {
     const { proxyUrl, apiKey, model, enabled } = getConfig();
     if (!enabled || (!proxyUrl && !apiKey)) return null;
 
+    const textInput = String(question || '').trim() || 'Please solve or explain what is in this picture step by step.';
+    const inputPayload = imageData?.base64
+      ? [
+          { type: 'text', text: textInput },
+          { type: 'image', data: imageData.base64, mime_type: imageData.mimeType || 'image/png' }
+        ]
+      : textInput;
+
     const payload = {
       model,
-      input: String(question || '').trim(),
+      input: inputPayload,
       system_instruction: SYSTEM_INSTRUCTION
     };
     if (chatObj?.geminiInteractionId) {

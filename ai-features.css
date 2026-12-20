@@ -73,3 +73,32 @@ body.large-text .bubble{font-size:16px}
 .gemini-save-btn{background:var(--purple);color:#fff;border-radius:8px;padding:8px 12px;font-size:12px;font-weight:700}
 .gemini-clear-btn{background:var(--soft);color:var(--purple);border-radius:8px;padding:8px 10px;font-size:12px;font-weight:700}
 body.dark .gemini-key-bar{background:#191a24}
+
+/* Scrollable modals so Create Account links are always reachable */
+.overlay{overflow-y:auto}
+.modal{max-height:calc(100vh - 32px);overflow-y:auto}
+
+/* Pasted picture preview & chat image */
+.pasted-preview{display:flex;align-items:center;gap:10px;padding:6px 8px;margin-bottom:8px;background:var(--soft);border:1px solid #d7d0ff;border-radius:10px;width:fit-content;max-width:100%}
+.pasted-preview img{height:54px;width:auto;max-width:120px;border-radius:7px;object-fit:cover;display:block}
+.pasted-preview span{font-size:11px;font-weight:700;color:var(--purple)}
+.pasted-preview button{width:22px!important;height:22px!important;border-radius:999px!important;font-size:13px!important;background:#fff!important;color:var(--ink)!important;border:1px solid var(--line)!important;display:grid;place-items:center;padding:0!important}
+.chat-pasted-img{max-width:280px;max-height:240px;border-radius:10px;display:block;margin-bottom:6px;object-fit:contain;background:#fff}
+.attach-img-btn{background:var(--soft)!important;color:var(--purple)!important;width:auto!important;padding:0 11px!important;font-size:12px!important;font-weight:700;display:inline-flex;align-items:center;gap:5px}
+.attach-img-btn:hover{background:#e4e0ff!important}
+
+/* 2-AI 100-Question Challenge Modal */
+.challenge-modal{width:min(720px,96vw)}
+.challenge-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}
+.race-card{border:1px solid var(--line);border-radius:13px;padding:14px;background:var(--bg)}
+.race-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:13px}
+.race-track{height:10px;border-radius:999px;background:var(--line);overflow:hidden;margin-bottom:8px}
+.race-fill{height:100%;width:0%;background:var(--purple);transition:width .06s linear}
+.race-fill.rival{background:#ed8b76}
+.race-meta{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);font-weight:700;margin-bottom:6px}
+.race-log{font-size:12px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-height:36px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.challenge-winner{background:var(--soft);color:var(--purple);border:1px solid #d7d0ff;border-radius:10px;padding:10px 12px;font-size:13px;font-weight:700;margin-bottom:10px;text-align:center}
+.challenge-actions{display:flex;gap:10px}
+.challenge-actions .submit{margin-top:0}
+body.dark .race-card{background:#191a24}
+@media(max-width:620px){.challenge-grid{grid-template-columns:1fr}}
