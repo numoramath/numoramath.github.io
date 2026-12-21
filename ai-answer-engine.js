@@ -1336,25 +1336,25 @@
     if (/\bnumora\b/i.test(low)) {
       const isYesNo = /^(?:hey\b.*?\b(?:you\s+know|are\s+you|do\s+you)|do\s+you|are\s+you|does\s+numora|is\s+numora|can\s+(?:i|you|numora)|will\s+you|you\s+know\s+you(?:'re|\s+are))/i.test(low);
       if (/\b(going\s+to\s+numora|part\s+of\s+numora|in\s+numora|from\s+numora|inside\s+numora|know\s+numora)\b/i.test(low) || (isYesNo && !/\b(xp|streak|mistake|lesson|quiz|timed|game|lab)\b/i.test(low))) {
-        return `**Yes!** I’m **Numora AI**, and I’m connected right inside **Numora** (in Quick Links).\n\n**Why:** Numora is an interactive math learning app with grade-level lessons, quizzes, streaks, and XP, and I’m built to sit right beside it so you can ask any math or Numora question and get step-by-step help.`;
+        return `**Yes!** I’m **Numora AI**, and I’m connected right inside **Numora** (in Quick Links). In Numora, learners learn about **all subjects, mostly math**!\n\n**Why:** Numora is an interactive learning app where students learn about all subjects—mostly math—with grade-level lessons, quizzes, streaks, and XP, and I’m built in so you can ask any question and get step-by-step help.`;
       }
       if (/\b(xp|points?|reward|shop|hint|boost|avatar)\b/i.test(low)) {
         const prefix = isYesNo ? `**Yes!** ` : '';
-        return `${prefix}In **Numora**, you earn **XP** for every correct answer (and you never lose XP for missing a question!).\n\n**Why:** XP rewards your practice and lets you unlock topic hint packs, practice boosts, and avatar rewards in **Spend your XP** / **XP reward shop**.`;
+        return `${prefix}In **Numora** (where students learn about **all subjects, mostly math**), you earn **XP** for every correct answer—and you never lose XP for missing a question!\n\n**Why:** XP rewards your practice and lets you unlock topic hint packs, practice boosts, and avatar rewards in **Spend your XP** / **XP reward shop**.`;
       }
       if (/\b(streak|daily goal|progress|accuracy|badge)\b/i.test(low)) {
         const prefix = isYesNo ? `**Yes!** ` : '';
-        return `${prefix}**Numora** tracks your **Daily goal**, **Accuracy**, **Badges**, and **Streak** (consecutive days you practice on your browser account).\n\n**Why:** Seeing your streak and progress in **View progress** helps you build a steady daily math habit.`;
+        return `${prefix}In **Numora** (where students learn about **all subjects, mostly math**), the app tracks your **Daily goal**, **Accuracy**, **Badges**, and **Streak** (consecutive days you practice on your browser account).\n\n**Why:** Seeing your streak and progress in **View progress** helps you build a steady daily learning habit.`;
       }
       if (/\b(mistake|missed|wrong|notebook|review|flashcard|note|scratchpad)\b/i.test(low)) {
         const prefix = isYesNo ? `**Yes!** ` : '';
-        return `${prefix}Whenever you miss a question in **Numora**, it’s saved in your **Mistake notebook** so you can review and practice that skill later, alongside the **scratchpad**, **My notes**, and **Flashcards**.\n\n**Why:** Reviewing missed problems helps turn weak spots into strengths.`;
+        return `${prefix}In **Numora** (where students learn about **all subjects, mostly math**), whenever you miss a question it’s saved in your **Mistake notebook** so you can review and practice that skill later, alongside the **scratchpad**, **My notes**, and **Flashcards**.\n\n**Why:** Reviewing missed problems helps turn weak spots into strengths.`;
       }
       if (/\b(lesson|grade|skill|quiz|timed|challenge|lab|game)\b/i.test(low)) {
         const prefix = isYesNo ? `**Yes!** ` : '';
-        return `${prefix}**Numora** organizes math into grade-level lessons in the **Skill library** (10 questions per standard lesson), plus **Custom quiz**, a 60-second **Timed challenge**, **Study plan**, **Math Labs**, and **Math Games**.\n\n**Why:** Having lessons, labs, and timed practice together lets you learn a topic, test yourself, and build speed.`;
+        return `${prefix}In **Numora**, students learn about **all subjects, mostly math** through grade-level lessons in the **Skill library** (10 questions per standard lesson), plus **Custom quiz**, a 60-second **Timed challenge**, **Study plan**, **Math Labs**, and **Math Games**.\n\n**Why:** Having lessons, labs, and timed practice together lets you learn a topic, test yourself, and build speed.`;
       }
-      return `**Numora** is an interactive math learning app where you can practice grade-level lessons, take custom quizzes and 60-second timed challenges, track streaks and badges, earn **XP** for rewards and hints, review missed problems in your **Mistake notebook**, and use **Numora AI** anytime for step-by-step help!`;
+      return `**Numora** is an interactive learning app where students learn about **all subjects, mostly math**! You can practice grade-level lessons, take custom quizzes and 60-second timed challenges, track streaks and badges, earn **XP** for rewards and hints, review missed problems in your **Mistake notebook**, and use **Numora AI** anytime for step-by-step help.`;
     }
     if (/\b(?:how|why)\b.*\b(?:think|solve|answer|work|are)\b.*\bfast\b|\bso\s+fast\b/i.test(low)) {
       return `I do all my thinking right here in your browser—no waiting on a faraway server! As soon as you hit send, I scan your question, spot the math or topic, and run through the steps in a fraction of a second. ⚡`;
