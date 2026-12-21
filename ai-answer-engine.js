@@ -1309,7 +1309,28 @@
           pronoun: 'A **pronoun** takes the place of a noun (e.g., *he, she, they, it*).'
         };
         return part ? map[part] : null;
-      })()]
+      })()],
+      [/\bmitochondria\b/, `**Mitochondria** are the “powerhouses” of a cell—they convert nutrients and oxygen into **ATP** (usable cellular energy).`],
+      [/\bdna\b/, `**DNA** (deoxyribonucleic acid) is the molecule that carries the genetic instructions for how living things grow, function, and reproduce.`],
+      [/\becosystem\b/, `An **ecosystem** is a community of living organisms (plants, animals, microbes) interacting with nonliving parts of their environment (water, sunlight, soil, air).`],
+      [/\batom\b/, `An **atom** is the basic building block of matter, made of a nucleus (**protons** and **neutrons**) surrounded by **electrons**.`],
+      [/\bnewton'?s\s+(first|second|third|laws?)|laws of motion/, `**Newton’s 3 Laws of Motion**:\n\n${numbered(['1st Law (Inertia): An object stays at rest or in motion unless acted on by a force.', '2nd Law: Force = mass × acceleration (**F = ma**).', '3rd Law: Every action has an equal and opposite reaction.'])}`],
+      [/\bconstitution\b/, `The **Constitution** is the supreme law of a country (in the U.S., ratified in 1788) that sets up the branches of government and protects citizens’ rights.`],
+      [/\brevolutionary war|american revolution\b/, `The **American Revolution (1775–1783)** was the war in which the 13 American colonies won independence from Great Britain, leading to the United States.`],
+      [/\bcivil war\b/, `The **American Civil War (1861–1865)** was fought between the Union (North) and Confederacy (South), ending slavery in the U.S. and preserving the nation.`],
+      [/\bworld war (ii|2|two)\b/, `**World War II (1939–1945)** was a global conflict between the Allies and the Axis powers, reshaping modern borders and leading to the United Nations.`],
+      [/\b(html|css|javascript|python)\b/, (() => {
+        const lang = q.match(/\b(html|css|javascript|python)\b/)?.[1];
+        const map = {
+          html: '**HTML** (HyperText Markup Language) defines the structure and content of web pages using tags like `<h1>`, `<p>`, and `<button>`.',
+          css: '**CSS** (Cascading Style Sheets) styles web pages—controlling colors, fonts, spacing, and responsive layouts.',
+          javascript: '**JavaScript** adds interactivity and logic to web pages (handling clicks, calculations, animations, and API calls).',
+          python: '**Python** is a readable, general-purpose programming language widely used for web backends, automation, data science, and AI.'
+        };
+        return lang ? map[lang] : null;
+      })()],
+      [/\bcontinents\b/, `There are **7 continents** on Earth: **Asia, Africa, North America, South America, Antarctica, Europe, and Australia (Oceania)**.`],
+      [/\boceans\b/, `Earth has **5 named oceans**: **Pacific, Atlantic, Indian, Southern, and Arctic**.`]
     ];
     for (const [pattern, reply] of facts) {
       if (reply && pattern.test(q)) return reply;
