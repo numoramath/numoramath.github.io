@@ -80,6 +80,9 @@
         const errData = await response.json().catch(() => ({}));
         const msg = errData?.error?.message || `HTTP ${response.status}`;
         console.warn('Gemini API fallback:', msg);
+        if (window.numoraRecordUsage) {
+          window.numoraRecordUsage({ source: 'builtin', limitHit: response.status === 429, error: msg });
+        }
         if (typeof toast === 'function') toast('Gemini limit/key error — using built-in Numora solver');
         return null;
       }
@@ -87,6 +90,9 @@
       const data = await response.json();
       if (chatObj && data?.id) {
         chatObj.geminiInteractionId = data.id;
+      }
+      if (window.numoraRecordUsage) {
+        window.numoraRecordUsage({ source: 'gemini', tokens: data?.usage?.total_tokens || 0 });
       }
       const text = extractTextFromInteraction(data);
       return text || null;

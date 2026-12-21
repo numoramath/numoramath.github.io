@@ -102,3 +102,15 @@ body.dark .gemini-key-bar{background:#191a24}
 .challenge-actions .submit{margin-top:0}
 body.dark .race-card{background:#191a24}
 @media(max-width:620px){.challenge-grid{grid-template-columns:1fr}}
+
+/* Usage Tracker Modal */
+.usage-modal{width:min(480px,96vw)}
+.usage-track{height:12px;border-radius:999px;background:var(--line);overflow:hidden;margin:12px 0 8px}
+.usage-fill{height:100%;width:0%;background:var(--purple);transition:width .2s ease}
+.usage-fill.warn{background:#dc2626}
+.usage-summary{font-size:12px;color:var(--muted);margin:0 0 14px;line-height:1.5}
+.usage-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
+.usage-stat{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--bg);display:flex;flex-direction:column;gap:3px}
+.usage-stat span{font-size:11px;color:var(--muted)}
+.usage-stat strong{font-size:14px;color:var(--ink)}
+body.dark .usage-stat{background:#191a24}
