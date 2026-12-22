@@ -21,27 +21,27 @@ function aiSetError(message) {
 function aiSetPasswordMode(mode) {
   const field = aiAuth$('#passwordField');
   const input = aiAuth$('#passwordInput');
-  const visible = mode === 'signup' || mode === 'login' || mode === 'resetPassword';
+  const visible = mode === 'signup' || mode === 'login';
   field.classList.toggle('hidden', !visible);
   input.required = visible;
-  input.minLength = mode === 'resetPassword' ? 6 : 0;
+  input.minLength = 0;
   input.autocomplete = mode === 'signup' ? 'new-password' : mode === 'login' ? 'current-password' : 'new-password';
-  input.placeholder = mode === 'resetPassword' ? 'At least 6 characters' : mode === 'login' ? 'Your password' : 'At least 6 characters';
+  input.placeholder = mode === 'login' ? 'Your password' : 'At least 6 characters';
   input.value = '';
 }
 function openAuth(mode) {
   aiAuthMode = mode;
   const signup = mode === 'signup';
-  const recovery = mode === 'resetPassword' || mode === 'resetUsername';
+  const recovery = mode === 'resetUsername';
   aiAuth$('#authModal').classList.remove('hidden');
   aiAuth$('#authEyebrow').textContent = recovery ? 'ACCOUNT RECOVERY' : signup ? 'GET STARTED' : 'WELCOME BACK';
-  aiAuth$('#authTitle').textContent = mode === 'resetPassword' ? 'Create a new password' : mode === 'resetUsername' ? 'Create a new username' : signup ? 'Create your Numora account' : 'Log in to Numora';
-  aiAuth$('#authCopy').textContent = mode === 'resetPassword' ? 'Enter your account email and choose a new password.' : mode === 'resetUsername' ? 'Enter your account email and choose a new username.' : signup ? 'Save your chats and keep learning.' : 'Pick up where you left off.';
+  aiAuth$('#authTitle').textContent = mode === 'resetUsername' ? 'Create a new username' : signup ? 'Create your Numora account' : 'Log in to Numora';
+  aiAuth$('#authCopy').textContent = mode === 'resetUsername' ? 'Enter your account email and choose a new username.' : signup ? 'Save your chats and keep learning.' : 'Pick up where you left off.';
   aiAuth$('#nameField').classList.toggle('hidden', !signup && mode !== 'resetUsername');
   aiAuth$('#nameField').firstChild.textContent = mode === 'resetUsername' ? 'New username' : 'Your name';
   aiSetPasswordMode(mode);
   aiAuth$('#recoveryLinks').classList.toggle('hidden', signup || recovery);
-  aiAuth$('#authSubmit').textContent = mode === 'resetPassword' ? 'Save new password' : mode === 'resetUsername' ? 'Save new username' : signup ? 'Create account' : 'Log in';
+  aiAuth$('#authSubmit').textContent = mode === 'resetUsername' ? 'Save new username' : signup ? 'Create account' : 'Log in';
   aiAuth$('#switchText').innerHTML = recovery ? 'Back to login <button type="button">Log in</button>' : signup ? 'Already have an account? <button type="button">Log in</button>' : 'New to Numora? <button type="button">Sign up</button>';
   aiAuth$('#authError').textContent = '';
   aiAuth$('#emailInput').value = '';
@@ -198,16 +198,6 @@ aiAuth$('#authForm').onsubmit = async event => {
       localStorage.setItem('numoraAIHasVisited', 'true');
       aiSignIn(email, account.username || account.name || email.split('@')[0]);
       toast('Welcome back, ' + (account.username || account.name || email.split('@')[0]).split(' ')[0] + '!');
-    } else if (aiAuthMode === 'resetPassword') {
-      const account = aiAccountFor(email, accounts);
-      if (!account) return aiSetError('Enter the email used for your Numora account.');
-      if (password.length < 6) return aiSetError('Your new password must be at least 6 characters.');
-      account.passwordHash = await aiHashPassword(password);
-      delete account.password;
-      accounts[email] = account;
-      aiSaveAccounts(accounts);
-      aiSignIn(email, account.username || email.split('@')[0]);
-      toast('Password updated. Welcome back!');
     } else {
       const account = aiAccountFor(email, accounts);
       if (!account) return aiSetError('Enter the email used for your Numora account.');
@@ -247,7 +237,9 @@ if (authCloseBtn) {
 }
 aiAuth$('#recoveryLinks').onclick = event => {
   const mode = event.target.closest('[data-auth-recovery]')?.dataset.authRecovery;
-  if (mode) openAuth(mode === 'password' ? 'resetPassword' : 'resetUsername');
+  // Knowing an email does not prove it is your account, so passwords are never reset here.
+  if (mode === 'password') aiSetError('Passwords can’t be reset here. Go to the main Numora page, press Log in, and use the forgot password option there.');
+  else if (mode === 'username') openAuth('resetUsername');
 };
 
 // A main-app session is shared across both pages; otherwise first-time AI visitors start at sign-up.
