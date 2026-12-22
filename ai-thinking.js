@@ -50,6 +50,18 @@
     return /^[\d\s.+\-*/×÷−()^]+$/.test(sum) && /\d\s*[+\-*/×÷−^]\s*[\d(]/.test(sum) ? sum : '';
   }
 
+  // Finds the worked steps in an answer, written as "Step 1: ..." or "1. ...".
+  function workedSteps(text) {
+    const lines = text.replace(/\*\*/g, '').split('\n').map(line => line.trim()).filter(Boolean);
+    const collect = pattern => lines.map((line, i) => {
+      if (!pattern.test(line)) return '';
+      const rest = line.replace(pattern, '').trim();
+      return rest || (lines[i + 1] && !pattern.test(lines[i + 1]) ? lines[i + 1] : '');
+    }).filter(Boolean);
+    const named = collect(/^(?:\d+[.)]\s+|[•-]\s+)?step\s+\d+(?:\s*[:.)–—-]\s*|\s*$)/i);
+    return named.length ? named : collect(/^\d+[.)]\s+/);
+  }
+
   function start({ question, hasImage = false, earlier = 0, onStep } = {}) {
     const key = accountKey();
     const startedAt = Date.now();
@@ -80,7 +92,7 @@
       helper(name) { item.helper = name; write(key, item); },
       finish(reply) {
         const text = window.numoraCleanMath ? window.numoraCleanMath(reply) : String(reply || '');
-        const worked = text.split('\n').filter(line => /^\s*\d+[.)]\s+/.test(line)).map(line => line.replace(/^\s*\d+[.)]\s+/, '').replace(/\*\*/g, '').trim());
+        const worked = workedSteps(text);
         if (worked.length) step('Working through the steps', worked.slice(0, 8).join('\n'));
         const sum = item.helper === 'Gemini' && plainSum(item.question);
         if (sum && typeof window.numoraEnhancedAnswer === 'function') {
