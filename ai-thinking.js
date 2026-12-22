@@ -79,7 +79,7 @@
       step,
       helper(name) { item.helper = name; write(key, item); },
       finish(reply) {
-        const text = String(reply || '');
+        const text = window.numoraCleanMath ? window.numoraCleanMath(reply) : String(reply || '');
         const worked = text.split('\n').filter(line => /^\s*\d+[.)]\s+/.test(line)).map(line => line.replace(/^\s*\d+[.)]\s+/, '').replace(/\*\*/g, '').trim());
         if (worked.length) step('Working through the steps', worked.slice(0, 8).join('\n'));
         const sum = item.helper === 'Gemini' && plainSum(item.question);

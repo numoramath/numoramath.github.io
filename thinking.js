@@ -43,10 +43,10 @@
     const facts = [item.topic, item.helper && `Helped by ${item.helper}`, status === 'done' ? `Thought for ${seconds(item.took)}` : status === 'stopped' ? 'Stopped before it finished' : 'Thinking now'].filter(Boolean);
     const steps = item.steps.map((step, i) => {
       const style = i < before.steps ? 'animation:none' : `animation-delay:${(i - before.steps) * gap}s`;
-      return `<li style="${style}"${status === 'thinking' && i === item.steps.length - 1 ? ' class="now"' : ''}><time>${seconds(step.at)}</time><strong>${escape(step.label)}</strong>${step.detail ? `<p>${escape(step.detail)}</p>` : ''}</li>`;
+      return `<li style="${style}"${status === 'thinking' && i === item.steps.length - 1 ? ' class="now"' : ''}><time>${seconds(step.at)}</time><strong>${escape(step.label)}</strong>${step.detail ? `<p>${escape(numoraCleanMath(step.detail))}</p>` : ''}</li>`;
     }).join('');
     const answerStyle = before.answer ? 'animation:none' : `animation-delay:${(item.steps.length - before.steps) * gap}s`;
-    $('current').innerHTML = `<p class="question">${escape(item.question)}</p><p class="facts">${facts.map(fact => `<span>${escape(fact)}</span>`).join('')}</p><ol class="steps">${steps}</ol>${status === 'done' ? `<div class="answer" style="${answerStyle}"><h3>Answer sent to Numora AI</h3><div>${format(item.answer)}</div></div><button type="button" class="replay" id="replay">Watch it think again</button>` : ''}`;
+    $('current').innerHTML = `<p class="question">${escape(item.question)}</p><p class="facts">${facts.map(fact => `<span>${escape(fact)}</span>`).join('')}</p><ol class="steps">${steps}</ol>${status === 'done' ? `<div class="answer" style="${answerStyle}"><h3>Answer sent to Numora AI</h3><div>${format(numoraCleanMath(item.answer))}</div></div><button type="button" class="replay" id="replay">Watch it think again</button>` : ''}`;
     shown = { id: item.id, steps: item.steps.length, answer: status === 'done' };
   }
 
