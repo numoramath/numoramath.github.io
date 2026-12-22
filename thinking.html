@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Thinking Room · Numora</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="thinking.css?v=1">
+</head>
+<body>
+  <header class="room-top">
+    <a class="room-brand" href="index.html"><span aria-hidden="true">✦</span> numora</a>
+    <nav><a href="ai.html">Back to Numora AI</a><a class="room-ask" href="ai.html">Ask Numora AI</a></nav>
+  </header>
+  <main class="room">
+    <section class="stage" aria-label="What Numora AI is thinking">
+      <div class="stage-head">
+        <div class="mind" id="mind" aria-hidden="true"><i></i><i></i><b>✦</b></div>
+        <div>
+          <h1>Thinking Room</h1>
+          <p id="mindState" role="status">Waiting for a question.</p>
+        </div>
+      </div>
+      <div id="current"></div>
+    </section>
+    <aside class="asked" aria-label="Questions asked">
+      <div class="asked-head"><h2>Questions asked <span id="count">0</span></h2><button type="button" id="clearBtn">Clear all</button></div>
+      <input type="search" id="search" placeholder="Search questions" aria-label="Search questions">
+      <div id="list" class="asked-list"></div>
+      <p class="asked-note">Only questions asked on this device are here. When Gemini helps with an answer, its own private thinking can’t be seen, so the room shows what Numora did.</p>
+    </aside>
+  </main>
+  <script src="ai-thinking.js?v=1"></script>
+  <script src="thinking.js?v=1"></script>
+</body>
+</html>
