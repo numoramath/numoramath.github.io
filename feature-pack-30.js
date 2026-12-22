@@ -113,13 +113,6 @@
       peek.textContent = '👁 Peek 1st digit';
       controls.appendChild(peek);
 
-      const copy = document.createElement('button');
-      copy.type = 'button';
-      copy.className = 'secondary-btn';
-      copy.dataset.fp30CopyQ = '';
-      copy.textContent = '📋 Copy question';
-      controls.appendChild(copy);
-
       const dim = document.createElement('button');
       dim.type = 'button';
       dim.className = 'secondary-btn';
@@ -171,12 +164,13 @@
   function enhanceHomeDashboard() {
     const wrap = content.querySelector('.page-wrap');
     if (!wrap || !content.querySelector('.dashboard-grid') || wrap.querySelector('.fp30-daily-challenge')) return;
+    const solved = localStorage.getItem('numoraHomeChallengeDate') === localDateKey();
     const a = 3 + (new Date().getDate() % 9);
     const b = 4 + (new Date().getHours() % 8);
     const card = document.createElement('section');
     card.className = 'card fp30-daily-challenge';
-    card.innerHTML = `<div><span class="eyebrow">⚡ QUICK HOME CHALLENGE</span><h3>What is ${a} × ${b}?</h3><small>Solve this quick warm-up for +15 bonus XP!</small></div>
-      <div class="fp30-daily-challenge-form"><input type="number" id="fp30-home-ans" placeholder="Answer" aria-label="Quick home challenge answer"><button type="button" class="primary-btn" data-fp30-home-check="${a * b}">Check (+15 XP)</button></div>`;
+    card.innerHTML = `<div><span class="eyebrow">⚡ QUICK HOME CHALLENGE</span><h3>What is ${a} × ${b}?</h3><small>${solved ? 'Solved! A new one comes tomorrow.' : 'Solve this quick warm-up for +15 bonus XP!'}</small></div>
+      <div class="fp30-daily-challenge-form"><input type="number" id="fp30-home-ans" placeholder="Answer" aria-label="Quick home challenge answer"><button type="button" class="primary-btn" data-fp30-home-check="${a * b}" ${solved ? 'disabled' : ''}>${solved ? '✓ Solved!' : 'Check (+15 XP)'}</button></div>`;
     const grid = wrap.querySelector('.dashboard-grid');
     grid?.after(card);
   }
@@ -236,10 +230,9 @@
 
     if (target.closest('[data-fp30-peek]')) {
       const promptText = content.querySelector('.question-card h1')?.textContent || '';
-      const exp = content.querySelector('.question-card .explain')?.textContent || '';
-      const eqMatch = exp.match(/=\s*([^\s.,]+)/);
-      if (eqMatch && eqMatch[1]) {
-        window.showToast?.(`💡 Hint: Starts with "${eqMatch[1][0]}"`);
+      const answer = String((typeof currentQuestion !== 'undefined' && currentQuestion?.answer) ?? '').trim();
+      if (answer) {
+        window.showToast?.(`💡 Hint: Starts with "${answer[0]}"`);
       } else {
         window.showToast?.(`💡 Look closely at: "${promptText.slice(0, 32)}…"`);
       }
@@ -292,7 +285,9 @@
       const expected = Number(homeBtn.dataset.fp30HomeCheck);
       const input = document.querySelector('#fp30-home-ans');
       const val = Number(input?.value);
+      if (localStorage.getItem('numoraHomeChallengeDate') === localDateKey()) return;
       if (val === expected) {
+        localStorage.setItem('numoraHomeChallengeDate', localDateKey());
         const cur = Number(localStorage.getItem('numoraXP') || 0) + 15;
         localStorage.setItem('numoraXP', String(cur));
         const life = Number(localStorage.getItem('numoraLifetimeXP') || 0) + 15;

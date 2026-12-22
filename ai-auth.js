@@ -146,10 +146,11 @@ function aiLoadChats(email, fresh = false) {
   renderChats();
 }
 function aiClearGuestProgress() {
-  const guestProgressKey = /^(numoraGrade$|numoraFreshStart$|numoraCompleted$|numoraStreak$|numoraAccuracyAttempts$|numoraAccuracyCorrect$|numoraTodayDate$|numoraTodayCompleted$|numoraMonthKey$|numoraMonthCompleted$|numoraBadgeProgress$|numoraXP$|numoraHintTokens$|numoraXpAvatarStar$|numoraXpAvatarItem$|numoraXpOwnedRewards$|numoraDoubleXpAnswers$|numoraLessonIndex_|numoraPausedLesson_)/;
+  const guestProgressKey = /^(numoraGrade$|numoraFreshStart$|numoraCompleted$|numoraStreak$|numoraAccuracyAttempts$|numoraAccuracyCorrect$|numoraTodayDate$|numoraTodayCompleted$|numoraMonthKey$|numoraMonthCompleted$|numoraBadgeProgress$|numoraXP$|numoraHintTokens$|numoraXpAvatarStar$|numoraXpAvatarItem$|numoraXpOwnedRewards$|numoraDoubleXpAnswers$|numoraLessonIndex_|numoraPausedLesson_|numoraMySpace(?:Log)?$)/;
   Object.keys(localStorage).filter(key => guestProgressKey.test(key)).forEach(key => localStorage.removeItem(key));
 }
 function aiSignOut() {
+  ['numoraLocalSession', 'numoraMySpace', 'numoraMySpaceLog'].forEach(key => localStorage.removeItem(key));
   localStorage.removeItem('numoraActiveEmail');
   localStorage.removeItem('numoraEmail');
   localStorage.removeItem('numoraUser');
@@ -230,10 +231,12 @@ aiAuth$('#recoveryLinks').onclick = event => {
 const aiCurrentEmail = (localStorage.getItem('numoraActiveEmail') || '').trim().toLowerCase();
 const aiCurrentAccount = aiAccountFor(aiCurrentEmail);
 const aiFirstVisit = localStorage.getItem('numoraAIHasVisited') !== 'true';
-if (aiFirstVisit) {
+// Someone who is already logged in to Numora must not be asked to sign up again.
+if (aiFirstVisit && !(aiCurrentEmail && aiCurrentAccount)) {
   localStorage.setItem('numoraAIHasVisited', 'true');
   openAuth('signup');
 } else if (aiCurrentEmail && aiCurrentAccount) {
+  localStorage.setItem('numoraAIHasVisited', 'true');
   aiSignIn(aiCurrentEmail, aiCurrentAccount.username || aiCurrentEmail.split('@')[0]);
 } else if (localStorage.getItem('numoraAIUser')) {
   const legacyName = aiCurrentAccount?.username || localStorage.getItem('numoraUser') || localStorage.getItem('numoraAIUser');

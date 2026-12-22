@@ -98,8 +98,9 @@
     new MutationObserver(syncSignupFields).observe(authModalEl, { attributes: true, attributeFilter: ['class'], subtree: true, childList: true });
   }
 
-  // Capture-phase guard on #auth-submit: rate limiting + signup strength/confirm checks
-  document.addEventListener('click', event => {
+  // Guard on #auth-submit: rate limiting + signup strength/confirm checks. This listens on
+  // window because app.js handles the same click on document and stops it there.
+  window.addEventListener('click', event => {
     const submit = event.target instanceof Element ? event.target.closest('#auth-submit') : null;
     if (!submit) return;
 
@@ -141,11 +142,10 @@
         showErr('Passwords do not match. Please re-enter both.');
         return;
       }
-      logSecurityEvent('Sign up', email);
+      whenAuthEnds(ok => { if (ok) logSecurityEvent('Sign up', email); });
     } else if (email) {
       // Track attempt; cleared if modal closes cleanly
-      setTimeout(() => {
-        const modalHidden = document.querySelector('#auth-modal')?.classList.contains('hidden');
+      whenAuthEnds(modalHidden => {
         const attempts = readJson(ATTEMPTS_KEY, {});
         if (modalHidden) {
           delete attempts[email];
@@ -162,9 +162,23 @@
           attempts[email] = cur;
           localStorage.setItem(ATTEMPTS_KEY, JSON.stringify(attempts));
         }
-      }, 250);
+      });
     }
   }, true);
+
+  // Checking a password can take a second on slow devices, so wait for the real result.
+  function whenAuthEnds(done) {
+    const err = document.querySelector('#auth-error');
+    if (err) { err.textContent = ''; err.classList.remove('show'); }
+    const started = Date.now();
+    const timer = setInterval(() => {
+      const hidden = document.querySelector('#auth-modal')?.classList.contains('hidden');
+      const failed = document.querySelector('#auth-error')?.classList.contains('show');
+      if (!hidden && !failed && Date.now() - started < 20000) return;
+      clearInterval(timer);
+      if (hidden || failed) done(Boolean(hidden));
+    }, 60);
+  }
 
   // Capture-phase guard on .logout-btn: optional confirmation + clean sensitive session reset
   document.addEventListener('click', event => {

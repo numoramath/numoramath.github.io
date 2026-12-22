@@ -11,6 +11,7 @@
   if (!modal || !modalBody || !appContent) return;
 
   let clerk;
+  window.numoraClerkState = 'loading';
   let appliedClerkUserId = null;
   let pendingAuthMode = null;
   let clerkFailed = false;
@@ -40,7 +41,15 @@
     }
   }
 
+  // True when someone logged in with a password saved on this device (the Numora AI page or the
+  // backup form). Clerk doesn't know those accounts, so it must not log them out.
+  function hasLocalSession() {
+    const email = (localStorage.getItem('numoraActiveEmail') || '').trim().toLowerCase();
+    return Boolean(email) && !isGuestSession() && localStorage.getItem('numoraLocalSession') === email && Boolean(findNumoraAccount(email)?.passwordHash);
+  }
+
   function clearCurrentSession() {
+    localStorage.removeItem('numoraLocalSession');
     localStorage.removeItem('numoraActiveEmail');
     localStorage.removeItem('numoraUser');
     localStorage.removeItem('numoraEmail');
@@ -117,6 +126,13 @@
   };
 
   function applyClerkUser(user, explicitAuthAction = false) {
+    if (!user && hasLocalSession()) {
+      guestBar.style.display = 'none';
+      document.querySelector('.logout-btn')?.classList.remove('hidden');
+      document.querySelector('.login-btn')?.classList.add('hidden');
+      document.querySelector('.signup-btn')?.classList.add('hidden');
+      return;
+    }
     if (!user) {
       if (typeof saveCurrentAccountProgress === 'function') saveCurrentAccountProgress();
       appliedClerkUserId = null;
@@ -131,6 +147,7 @@
       return;
     }
 
+    localStorage.removeItem('numoraLocalSession');
     localStorage.removeItem('numoraGuestSession');
     window.numoraGuestMode = false;
     guestBar.style.display = 'none';
@@ -154,9 +171,10 @@
     // Save active browser progress only when it belongs to this same email.
     if (localStorage.getItem('numoraActiveEmail')?.trim().toLowerCase() === email) saveCurrentAccountProgress();
     const localProgress = findNumoraAccount(email)?.progress || existing?.progress || null;
+    // The cloud copy leaves out long lists such as notes, so keep this device's copy of those.
     const useCloud = cloudProgress && progressScore(cloudProgress) > progressScore(localProgress);
     const chosenAccount = existing
-      ? { ...existing, username: displayName, progress: useCloud ? cloudProgress : (localProgress || existing.progress || {}) }
+      ? { ...existing, username: displayName, progress: useCloud ? { ...(localProgress || {}), ...cloudProgress } : (localProgress || existing.progress || {}) }
       : (cloudProgress ? { username: displayName, joinedAt: localDateKey(), language: 'en', progress: cloudProgress } : null);
 
     if (chosenAccount) {
@@ -260,6 +278,7 @@
       if (!window.Clerk || typeof window.Clerk.load !== 'function') throw new Error('Clerk loaded without initializing its browser SDK.');
       clerk = window.Clerk;
       await clerk.load({ ui: { ClerkUI: window.__internal_ClerkUICtor } });
+      window.numoraClerkState = 'ready';
       clerk.addListener(({ user }) => applyClerkUser(user));
       applyClerkUser(clerk.user);
       if (pendingAuthMode && !clerk.user) {
@@ -269,6 +288,7 @@
       }
     } catch (error) {
       clerkFailed = true;
+      window.numoraClerkState = 'failed';
       modalBody.innerHTML = previousMarkup;
       const errorBox = modalBody.querySelector('#auth-error');
       if (errorBox) {

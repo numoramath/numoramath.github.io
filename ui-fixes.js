@@ -47,11 +47,14 @@
     if (!target) return;
 
     const logoutButton = target.closest('.logout-btn');
+    // Clerk sign-ins must really be ended by Clerk (clerk-auth.js), or a refresh logs the person back in.
+    if (logoutButton && window.Clerk?.user) return;
     if (logoutButton) {
       event.preventDefault();
       event.stopImmediatePropagation();
       saveCurrentAccountProgress();
       localStorage.removeItem('numoraActiveEmail');
+      localStorage.removeItem('numoraLocalSession');
       localStorage.removeItem('numoraUser');
       localStorage.removeItem('numoraEmail');
       localStorage.removeItem('numoraPassword');
@@ -127,6 +130,7 @@
       option.addEventListener('click', () => {
         selectedGrade = grade;
         localStorage.setItem('numoraGrade', grade);
+        saveCurrentAccountProgress();
         syncProfile();
         menu.remove();
         skillsView();

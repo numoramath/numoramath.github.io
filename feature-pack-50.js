@@ -32,17 +32,7 @@
     if (xpEl) xpEl.textContent = String(getXP());
   }, 1000);
 
-  // 50: Back-to-top floating button
-  const topBtn = document.createElement('button');
-  topBtn.type = 'button';
-  topBtn.className = 'fp-back-to-top hidden';
-  topBtn.textContent = '↑ Top';
-  topBtn.setAttribute('aria-label', 'Scroll back to top');
-  document.body.appendChild(topBtn);
-  window.addEventListener('scroll', () => {
-    topBtn.classList.toggle('hidden', window.scrollY < 320);
-  }, { passive: true });
-  topBtn.onclick = () => window.scrollTo({ top: 0, behavior: 'smooth' });
+  // 50: The back-to-top button is made in numora-200-sorted.js.
 
   // Quick-jump & shortcuts modal
   const fpModal = document.createElement('div');
@@ -355,9 +345,9 @@
         const q = content.querySelector('.question-card h1')?.textContent || '';
         let nudge = 'Read the numbers carefully and check what operation is needed.';
         if (q.includes('+')) nudge = 'Combine the values using addition (+).';
-        else if (q.includes('−') || q.includes('-')) nudge = 'Find the difference using subtraction (−).';
+        else if (/\d\s*[−-]\s*\d/.test(q)) nudge = 'Find the difference using subtraction (−).';
         else if (q.includes('×') || q.includes('*')) nudge = 'Think of equal groups using multiplication (×).';
-        else if (q.includes('÷') || q.includes('/')) nudge = 'Split into equal parts or check fractions.';
+        else if (/÷|\d\s*\/\s*\d/.test(q)) nudge = 'Split into equal parts or check fractions.';
         else if (q.includes('%')) nudge = 'Convert the percent by dividing by 100.';
         window.showToast?.(`💡 ${nudge}`);
       } else if (act === 'queue-5') {

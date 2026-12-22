@@ -3,7 +3,7 @@
   if (!content) return;
 
   const MATH_FACTS = [
-    'Zero is the only number that cannot be represented in Roman numerals.',
+    'Roman numerals have no symbol for zero.',
     'A "jiffy" is an actual unit of time: 1/100th of a second!',
     '111,111,111 × 111,111,111 = 12,345,678,987,654,321.',
     'Every odd number has the letter "e" in its English spelling.',
