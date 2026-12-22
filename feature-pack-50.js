@@ -116,7 +116,7 @@
     const pDays = new Set(bp.practiceDays || []);
     const weekDots = Array.from({ length: 7 }, (_, i) => {
       const d = new Date(); d.setDate(d.getDate() - (6 - i));
-      const key = d.toISOString().slice(0, 10);
+      const key = localDateKey(d);
       return `<span class="fp-day-dot ${pDays.has(key) ? 'done' : ''}" title="${key}">${days[d.getDay()][0]}</span>`;
     }).join('');
 

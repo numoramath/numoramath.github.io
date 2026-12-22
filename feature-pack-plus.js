@@ -44,7 +44,7 @@
   function enhanceHome() {
     const wrap = content.querySelector('.page-wrap');
     if (!wrap || !content.querySelector('.dashboard-grid') || wrap.querySelector('.fpp-home-row')) return;
-    const today = new Date().toISOString().slice(0, 10);
+    const today = localDateKey();
     const spunToday = localStorage.getItem('numoraLastSpinDate') === today;
     const fact = MATH_FACTS[new Date().getDate() % MATH_FACTS.length];
     const row = document.createElement('div');
@@ -217,7 +217,7 @@
 
     const spinBtn = target.closest('[data-fpp-spin]');
     if (spinBtn) {
-      const today = new Date().toISOString().slice(0, 10);
+      const today = localDateKey();
       if (localStorage.getItem('numoraLastSpinDate') === today) return;
       localStorage.setItem('numoraLastSpinDate', today);
       const prizes = [

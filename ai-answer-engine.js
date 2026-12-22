@@ -51,7 +51,8 @@
       .replace(/\bplus\b/gi, '+')
       .replace(/\bminus\b/gi, '-')
       .replace(/\bmod(?:ulo)?\b/gi, '%')
-      .replace(/\bpercent of\b/gi, '% of');
+      .replace(/\bpercent of\b/gi, '% of')
+      .replace(/(\d+\s*\/\s*\d+)\s+of\s+(\d+)/gi, '$1 * $2');
   }
 
   // Exact BigInt evaluator for huge integer expressions (15+ digits or large powers)
@@ -125,7 +126,7 @@
       steps.push(`${a.toString()} ${sym} ${b.toString()} = ${res.toString()}`);
       stack.push(res);
     }
-    return stack.length === 1 ? { resultText: stack[0].toString(), steps } : null;
+    return stack.length === 1 ? { result: Number(stack[0]), resultText: stack[0].toString(), steps } : null;
   }
 
   // Full expression evaluator with functions, exponents, factorials, implicit multiplication
@@ -385,7 +386,12 @@
     // Mixed numbers or fraction arithmetic: a b/c op d e/f OR a/b op c/d
     const fracOp = norm.match(/(-?\d+\s+\d+\/\d+|-?\d+\/\d+|-?\d+)\s*([+\-*/])\s*(-?\d+\s+\d+\/\d+|-?\d+\/\d+|-?\d+)/);
     const hasFractionSlash = /\d+\s*\/\s*\d+/.test(norm);
-    if (fracOp && hasFractionSlash && (fracOp[1].includes('/') || fracOp[3].includes('/'))) {
+    // Only two numbers fit this solver. If more math touches the match (1/2 + 1/3 + 1/4,
+    // or x/2 + 1/2 = 3), leave it to the full evaluator or the algebra solver.
+    const partOfMore = fracOp && (
+      /[+\-*/^(]\s*$|[\d.)]$/.test(norm.slice(0, fracOp.index)) ||
+      /^\s*[+\-*/^](?=\s*[\d(a-z])|^\.\d|^\s*[()]|^\s*[a-z](?![a-z])/i.test(norm.slice(fracOp.index + fracOp[0].length)));
+    if (fracOp && !partOfMore && hasFractionSlash && (fracOp[1].includes('/') || fracOp[3].includes('/'))) {
       const toFrac = txt => {
         const mixed = txt.trim().match(/^(-?\d+)\s+(\d+)\/(\d+)$/);
         if (mixed) {
@@ -695,8 +701,9 @@
     }
 
     // General linear equation or inequality in one variable (works inside long sentences too)
+    const evalVar = norm.match(/(?:evaluate|find|what\s+is)\s+(.+?)\s+(?:when|if|for)\s+([a-z])\s*=\s*(-?\d+(?:\.\d+)?)/i);
     const eqOrIneq = extractCleanEq(norm);
-    if (eqOrIneq) {
+    if (eqOrIneq && !evalVar) {
       const lhsRaw = eqOrIneq.lhs;
       const op = eqOrIneq.op;
       const rhsRaw = eqOrIneq.rhs;
@@ -732,9 +739,8 @@
     }
 
     // Evaluate expression when x = value
-    const evalVar = norm.match(/(?:evaluate|find|what\s+is)\s+(.+?)\s+(?:when|if|for)\s+([a-z])\s*=\s*(-?\d+(?:\.\d+)?)/i);
     if (evalVar) {
-      const expr = evalVar[1].trim(), v = evalVar[2], val = evalVar[3];
+      const expr = evalVar[1].replace(/^(?:[a-z]|[a-z]\([a-z]\))\s*=\s*/i, '').trim(), v = evalVar[2], val = evalVar[3];
       const sub = expr
         .replace(new RegExp(`(\\d)(${v})`, 'gi'), '$1*$2')
         .replace(new RegExp(`\\b${v}\\b`, 'gi'), `(${val})`);
@@ -1189,8 +1195,15 @@
         ])}\n\nAnswer: **${format(sum)}**.`;
       }
     }
-    const leftOver = q.match(/(?:had|have|has|started with)\s+(\d+(?:\.\d+)?)\D+(?:gave away|lost|ate|spent|used|removed|took)\s+(\d+(?:\.\d+)?)/i);
-    if (leftOver) {
+    const gained = q.match(/(?:had|have|has|started with)\s+\$?(\d+(?:\.\d+)?)\D+\b(?:gets?|got|buys?|bought|finds?|found|receives?|received|earns?|earned|picks?|picked)(?:\s+[a-z]+){0,2}\s+\$?(\d+(?:\.\d+)?)\s+more\b/i);
+    if (gained && !/\beach\b/i.test(q)) {
+      const a = Number(gained[1]), b = Number(gained[2]);
+      return `Let’s solve this word problem:\n\n${numbered([
+        `Add the new amount to the starting amount: ${a} + ${b} = ${format(a + b)}.`
+      ])}\n\nAnswer: **${format(a + b)}**.`;
+    }
+    const leftOver = q.match(/(?:had|have|has|started with)\s+\$?(\d+(?:\.\d+)?)\D+\b(?:g[ai]ves?|loses?|lost|eats?|ate|spends?|spent|uses?|used|removes?|removed|takes?|took|sells?|sold)(?:\s+[a-z]+){0,2}\s+\$?(\d+(?:\.\d+)?)/i);
+    if (leftOver && !/\beach\b/i.test(q)) {
       const a = Number(leftOver[1]), b = Number(leftOver[2]);
       return `Let’s solve this word problem:\n\n${numbered([
         `Subtract what was removed from the starting amount: ${a} − ${b} = ${format(a - b)}.`
@@ -1264,6 +1277,14 @@
         : [`Evaluate ${cleaned} = ${resultStr}.`];
       return `Let’s solve it step by step:\n\n${numbered(steps)}\n\nAnswer: **${resultStr}**.`;
     }
+
+    if (/^[\d\s().+\-*/^%]+$/.test(cleaned) && /\/\s*0+(?:\.0+)?(?![\d.])/.test(cleaned)) {
+      return 'You cannot divide by zero. No number times 0 can give you the number you started with, so the answer is **undefined**.';
+    }
+
+    // An equation or expression with a variable: picking out just its numbers
+    // (the "2 - 5" in x^2 - 5x + 6) would give a wrong answer.
+    if (/(?:^|[^a-z])[xyz]\s*[\^+\-*/=]/i.test(norm)) return null;
 
     // Extract embedded expression (including sqrt/trig/log functions) inside a long sentence
     const embedded = norm.match(/(?:(?:\b(?:sqrt|cbrt|abs|sin|cos|tan|asin|acos|atan|log|ln|exp|floor|ceil|round)\s*\([^)]+\)|-?\d+(?:\.\d+)?|\()(?:\s*[+\-*/^%!]\s*(?:\b(?:sqrt|cbrt|abs|sin|cos|tan|asin|acos|atan|log|ln|exp|floor|ceil|round)\s*\([^)]+\)|-?\d+(?:\.\d+)?|\([^)]+\))|[\d\s().+\-*/^%!])*)/i);

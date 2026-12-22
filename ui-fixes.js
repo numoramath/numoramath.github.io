@@ -22,7 +22,23 @@
     // replace it based on the account creation date.
   }
 
-  const dashboardObserver = new MutationObserver(cleanDashboard);
+  // On small screens the extra top buttons sit behind this one (see ui-fixes.css).
+  const topActions = document.querySelector('.topbar .top-actions');
+  if (topActions) {
+    const more = document.createElement('button');
+    more.type = 'button';
+    more.className = 'topbar-more';
+    more.textContent = 'More ⌄';
+    more.setAttribute('aria-expanded', 'false');
+    more.addEventListener('click', () => {
+      const open = topActions.classList.toggle('show-more');
+      more.textContent = open ? 'Less ⌃' : 'More ⌄';
+      more.setAttribute('aria-expanded', String(open));
+    });
+    topActions.appendChild(more);
+  }
+
+  const dashboardObserver =new MutationObserver(cleanDashboard);
   dashboardObserver.observe(document.body, { childList: true, subtree: true });
   cleanDashboard();
 

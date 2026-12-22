@@ -1,6 +1,6 @@
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];let chats=JSON.parse(localStorage.getItem('numoraAIChats')||'[]'),active=[] ,authMode='login';
 function save(){localStorage.setItem(window.aiChatStorageKey||'numoraAIChats',JSON.stringify(chats))}function toast(t){const x=$('#toast');x.textContent=t;x.classList.add('show');setTimeout(()=>x.classList.remove('show'),1800)}
-function renderChats(){const list=$('#chatList');list.innerHTML=chats.length?chats.slice().reverse().map((c,i)=>`<button class="chat-item ${i===0?'active':''}" data-chat="${c.id}">✦ ${c.title}</button>`).join(''):'<div class="chat-item">Your conversations appear here</div>'}
+function renderChats(){const list=$('#chatList');list.innerHTML=chats.length?chats.slice().reverse().map((c,i)=>`<button class="chat-item ${i===0?'active':''}" data-chat="${c.id}">✦ ${escapeHtml(c.title)}</button>`).join(''):'<div class="chat-item">Your conversations appear here</div>'}
 function render(){const box=$('#messages');box.innerHTML=active.map((m,i)=>`<div class="message ${m.role}"><div class="msg-avatar">${m.role==='user'?'You':'✦'}</div><div><div class="bubble">${escapeHtml(m.text)}</div>${m.role==='assistant'?`<div class="tools"><button data-copy="${i}">Copy</button><button data-retry="${i}">Retry</button></div>`:''}</div></div>`).join('');box.scrollTop=box.scrollHeight}
 function escapeHtml(s){return String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}
 function formatMessage(s){return escapeHtml(s).replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>')}

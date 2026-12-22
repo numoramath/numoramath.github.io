@@ -157,7 +157,7 @@
     const useCloud = cloudProgress && progressScore(cloudProgress) > progressScore(localProgress);
     const chosenAccount = existing
       ? { ...existing, username: displayName, progress: useCloud ? cloudProgress : (localProgress || existing.progress || {}) }
-      : (cloudProgress ? { username: displayName, joinedAt: new Date().toISOString().slice(0, 10), language: 'en', progress: cloudProgress } : null);
+      : (cloudProgress ? { username: displayName, joinedAt: localDateKey(), language: 'en', progress: cloudProgress } : null);
 
     if (chosenAccount) {
       saveNumoraAccount(email, chosenAccount);
@@ -165,7 +165,7 @@
     } else {
       localStorage.setItem('numoraActiveEmail', email);
       startFreshAccount();
-      saveNumoraAccount(email, { username: displayName, joinedAt: new Date().toISOString().slice(0, 10), language: 'en', progress: {} });
+      saveNumoraAccount(email, { username: displayName, joinedAt: localDateKey(), language: 'en', progress: {} });
       saveCurrentAccountProgress();
     }
     userName = displayName;

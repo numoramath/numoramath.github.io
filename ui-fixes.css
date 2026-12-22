@@ -21,3 +21,25 @@ body[data-theme="dark"] .sidebar-games-label{border-top-color:rgba(196,181,253,.
 body[data-theme="dark"] .sidebar-shortcuts a{color:#e6e8f1}
 body[data-theme="dark"] .sidebar-shortcuts a:hover,body[data-theme="dark"] .sidebar-shortcuts a:focus-visible{background:#3d4560;color:#fff}
 @media(max-width:850px){.sidebar-shortcuts{display:none}}
+
+/* Top bar: wrap instead of pushing the page wider than the screen. */
+.topbar{height:auto;min-height:80px;gap:10px 18px;padding-top:12px;padding-bottom:12px}
+.breadcrumbs{flex:0 1 auto;min-width:110px}
+.top-actions{flex:1 1 0;min-width:0;flex-wrap:wrap;justify-content:flex-end;gap:8px 10px}
+.top-actions>*{flex:none;max-width:100%}
+.top-actions button{white-space:nowrap}
+.top-actions .fp-topbar-tools{flex-wrap:wrap}
+.top-actions .streak-pill{white-space:nowrap}
+.top-actions .mini-avatar{width:31px;height:31px}
+.topbar-more{display:none}
+@media(max-width:850px){
+  .topbar{flex-direction:column;align-items:stretch;min-height:0;padding:10px 12px}
+  .top-actions{flex:none;justify-content:flex-start}
+}
+/* Phones to laptops: keep account buttons in view and tuck the extras behind "More". */
+@media(max-width:1500px){
+  .topbar-more{display:inline-block;order:1;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink);font:700 12px 'DM Sans',sans-serif;cursor:pointer}
+  .top-actions .mini-avatar{order:1}
+  .top-actions .fpp-topbar-blitz,.top-actions .numora-theme-wrap,.top-actions .numora-season-wrap,.top-actions .fp-topbar-tools,.top-actions .fp30-lv-pill{order:2}
+  .top-actions:not(.show-more) .fpp-topbar-blitz,.top-actions:not(.show-more) .numora-theme-wrap,.top-actions:not(.show-more) .numora-season-wrap,.top-actions:not(.show-more) .fp-topbar-tools,.top-actions:not(.show-more) .fp30-lv-pill{display:none!important}
+}

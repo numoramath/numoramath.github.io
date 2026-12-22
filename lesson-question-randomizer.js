@@ -5,6 +5,8 @@
   let cachedQuestion = null;
   let refreshNumber = 0;
   const lastPromptByLesson = new Map();
+  // How many questions each lesson has shown, so ten in a row never repeat.
+  const servedByLesson = new Map();
 
   function randomInt(min, max) {
     return Math.floor(Math.random() * (max - min + 1)) + min;
@@ -67,9 +69,11 @@
     const grade = localStorage.getItem('numoraGrade') || 'Pre-K';
     const lesson = String(window.currentActiveLesson || window.activeLesson || '').trim();
     const lessonKey = `${grade}|${lesson}`;
-    const questionNumber = Math.max(0, Number(window.currentLessonQuestionCount) || 0) + refreshNumber;
-    const key = `${grade}|${lesson}|${questionNumber}|${refreshNumber}`;
+    const answered = Math.max(0, Number(window.currentLessonQuestionCount) || 0);
+    const key = `${grade}|${lesson}|${answered}|${refreshNumber}`;
     if (key === cachedKey && cachedQuestion) return cachedQuestion;
+    const questionNumber = servedByLesson.get(lessonKey) || 0;
+    servedByLesson.set(lessonKey, questionNumber + 1);
 
     if (lesson.toLowerCase().includes('long division')) {
       let attempts = 0;

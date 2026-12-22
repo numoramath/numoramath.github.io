@@ -185,7 +185,7 @@ aiAuth$('#authForm').onsubmit = async event => {
       if (password.length < 6) return aiSetError('Your password must be at least 6 characters.');
       if (aiAccountFor(email, accounts)) return aiSetError('An account already uses this email. Please log in instead.');
       const passwordHash = await aiHashPassword(password);
-      accounts[email] = { username: name || email.split('@')[0] || 'Learner', passwordHash, joinedAt: new Date().toISOString().slice(0, 10), progress: {} };
+      accounts[email] = { username: name || email.split('@')[0] || 'Learner', passwordHash, joinedAt: new Date().toLocaleDateString('en-CA'), progress: {} };
       aiSaveAccounts(accounts);
       aiClearGuestProgress();
       localStorage.setItem('numoraAIHasVisited', 'true');
