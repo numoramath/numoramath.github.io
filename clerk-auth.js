@@ -96,7 +96,8 @@
       'numoraTodayCompleted', 'numoraMonthKey', 'numoraMonthCompleted',
       'numoraXP', 'numoraLifetimeXP', 'numoraBadgeProgress', 'numoraSavedSkills',
       'numoraTheme', 'numoraLanguage', 'numoraDailyGoal', 'numoraWeeklyGoal',
-      'numoraSeasonalTheme', 'numoraAccentColor'
+      'numoraSeasonalTheme', 'numoraAccentColor',
+      ...Object.keys(progress).filter(k => k.startsWith('numoraSubject_') && progress[k].length <= 1200)
     ];
     const trimmed = {};
     priority.forEach(k => { if (typeof progress[k] === 'string') trimmed[k] = progress[k]; });

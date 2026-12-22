@@ -1,299 +1,507 @@
+/* Turns every subject into its own Numora app: sidebar, lessons, practice, progress.
+   Lessons live in numora-subjects-data.js. Account, XP and daily goal are shared with Math.
+   Uses "nsub-" classes for practice screens because the Math app watches and rewrites
+   elements such as .practice-meta, .practice-controls and .stats-card. */
 (() => {
+  const DATA = window.NUMORA_SUBJECT_DATA;
   const content = document.querySelector('#app-content');
   const topbar = document.querySelector('.topbar');
   const pageTitle = document.querySelector('#page-title');
-  if (!content || !topbar) return;
+  const mathNav = document.querySelector('.sidebar nav');
+  if (!DATA || !content || !topbar || !mathNav) return;
 
-  const SUBJECTS = [
-    { id: 'math', icon: '∑', name: 'Math' },
-    {
-      id: 'science', icon: '🔬', name: 'Science',
-      tagline: 'Explore physics, biology, chemistry, and Earth space science.',
-      lessons: [
-        { title: 'States of Matter', desc: 'Solids, liquids, gases, and phase changes.', qs: [
-          { q: 'Which state of matter has a definite volume but takes the shape of its container?', choices: ['Solid', 'Liquid', 'Gas'], a: 'Liquid', exp: 'Liquids keep their volume but flow to match their container.' },
-          { q: 'What process turns liquid water into water vapor?', choices: ['Evaporation', 'Freezing', 'Condensation'], a: 'Evaporation', exp: 'Heating liquid water turns it into gas (evaporation).' },
-          { q: 'At 0°C (32°F), liquid water turns into…', choices: ['Steam', 'Ice', 'Plasma'], a: 'Ice', exp: '0°C is the freezing point of water.' }
-        ]},
-        { title: 'Solar System & Space', desc: 'Planets, orbits, moons, and gravity.', qs: [
-          { q: 'Which planet is closest to the Sun?', choices: ['Venus', 'Mercury', 'Mars'], a: 'Mercury', exp: 'Mercury is the innermost planet in our solar system.' },
-          { q: 'Which planet is known as the Red Planet?', choices: ['Mars', 'Jupiter', 'Saturn'], a: 'Mars', exp: 'Iron oxide on Mars gives it a reddish appearance.' },
-          { q: 'What force keeps planets orbiting around the Sun?', choices: ['Magnetism', 'Gravity', 'Friction'], a: 'Gravity', exp: 'The Sun’s gravity pulls planets into orbit.' }
-        ]},
-        { title: 'Cells & Biology', desc: 'Plant cells, animal cells, and photosynthesis.', qs: [
-          { q: 'Which organelle is known as the powerhouse of the cell?', choices: ['Mitochondria', 'Nucleus', 'Ribosome'], a: 'Mitochondria', exp: 'Mitochondria generate cellular energy (ATP).' },
-          { q: 'Plants make food from sunlight using…', choices: ['Respiration', 'Photosynthesis', 'Fermentation'], a: 'Photosynthesis', exp: 'Chloroplasts convert sunlight, water, and CO₂ into glucose.' },
-          { q: 'Which part of a cell stores DNA?', choices: ['Nucleus', 'Cell wall', 'Vacuole'], a: 'Nucleus', exp: 'The nucleus acts as the control center holding DNA.' }
-        ]},
-        { title: 'Forces & Motion', desc: 'Newton’s laws, speed, and energy.', qs: [
-          { q: 'What unit is force measured in?', choices: ['Watt', 'Newton', 'Joule'], a: 'Newton', exp: 'Force is measured in Newtons (N).' },
-          { q: 'If a car travels 120 miles in 2 hours, its average speed is…', choices: ['60 mph', '40 mph', '240 mph'], a: '60 mph', exp: 'Speed = distance ÷ time = 120 ÷ 2 = 60 mph.' },
-          { q: 'What force slows down a rolling ball on grass?', choices: ['Friction', 'Gravity', 'Buoyancy'], a: 'Friction', exp: 'Friction opposes motion between surfaces.' }
-        ]}
-      ]
-    },
-    {
-      id: 'english', icon: '📖', name: 'English / ELA',
-      tagline: 'Master grammar, vocabulary, reading comprehension, and writing.',
-      lessons: [
-        { title: 'Parts of Speech', desc: 'Nouns, verbs, adjectives, and adverbs.', qs: [
-          { q: 'Which word in "The quick fox jumps" is a verb?', choices: ['quick', 'fox', 'jumps'], a: 'jumps', exp: '"Jumps" is the action word (verb).' },
-          { q: 'An adjective describes a…', choices: ['Verb', 'Noun', 'Conjunction'], a: 'Noun', exp: 'Adjectives modify nouns or pronouns.' },
-          { q: 'Which word is an adverb in "She ran swiftly"?', choices: ['She', 'ran', 'swiftly'], a: 'swiftly', exp: '"Swiftly" describes how she ran.' }
-        ]},
-        { title: 'Synonyms & Antonyms', desc: 'Build stronger vocabulary and word choice.', qs: [
-          { q: 'Which word is a synonym for "abundant"?', choices: ['Scarce', 'Plentiful', 'Tiny'], a: 'Plentiful', exp: 'Abundant means existing in large quantities (plentiful).' },
-          { q: 'Which word is an antonym for "ancient"?', choices: ['Modern', 'Historic', 'Old'], a: 'Modern', exp: 'Ancient means very old; modern is its opposite.' },
-          { q: 'Which word means the same as "courageous"?', choices: ['Brave', 'Timid', 'Careless'], a: 'Brave', exp: 'Courageous and brave are synonyms.' }
-        ]},
-        { title: 'Punctuation & Sentences', desc: 'Commas, apostrophes, and sentence structure.', qs: [
-          { q: 'Which punctuation mark ends an interrogative sentence (a question)?', choices: ['Period (.)', 'Question mark (?)', 'Comma (,)'], a: 'Question mark (?)', exp: 'Questions always end with a question mark.' },
-          { q: 'Choose the correct contraction for "do not":', choices: ["don't", "do'nt", "dont'"], a: "don't", exp: 'The apostrophe replaces the missing "o" in not.' },
-          { q: 'A sentence with two independent clauses joined by ", and" is a…', choices: ['Fragment', 'Compound sentence', 'Simple sentence'], a: 'Compound sentence', exp: 'Two independent clauses joined by a coordinating conjunction form a compound sentence.' }
-        ]}
-      ]
-    },
-    {
-      id: 'history', icon: '🌍', name: 'History',
-      tagline: 'Journey through world civilizations, US history, and key milestones.',
-      lessons: [
-        { title: 'Ancient Civilizations', desc: 'Egypt, Mesopotamia, Greece, and Rome.', qs: [
-          { q: 'Which river was essential to Ancient Egyptian civilization?', choices: ['Amazon', 'Nile', 'Danube'], a: 'Nile', exp: 'The Nile River provided fertile soil and water in Egypt.' },
-          { q: 'Which city-state is known as the birthplace of democracy?', choices: ['Sparta', 'Athens', 'Carthage'], a: 'Athens', exp: 'Ancient Athens developed early direct democracy.' },
-          { q: 'The Great Wall was built primarily to protect which country?', choices: ['India', 'China', 'Japan'], a: 'China', exp: 'The Great Wall of China protected northern borders.' }
-        ]},
-        { title: 'U.S. History & Constitution', desc: 'Founding documents, rights, and leaders.', qs: [
-          { q: 'In what year was the U.S. Declaration of Independence signed?', choices: ['1776', '1789', '1812'], a: '1776', exp: 'The Declaration of Independence was adopted on July 4, 1776.' },
-          { q: 'Who was the first President of the United States?', choices: ['Thomas Jefferson', 'George Washington', 'Abraham Lincoln'], a: 'George Washington', exp: 'George Washington served as the first U.S. President (1789–1797).' },
-          { q: 'How many branches are in the U.S. federal government?', choices: ['2', '3', '4'], a: '3', exp: 'Executive, Legislative, and Judicial branches.' }
-        ]}
-      ]
-    },
-    {
-      id: 'coding', icon: '💻', name: 'Coding',
-      tagline: 'Learn JavaScript, HTML, CSS, logic, and algorithms.',
-      lessons: [
-        { title: 'JavaScript Basics', desc: 'Variables, functions, loops, and arrays.', qs: [
-          { q: 'Which keyword declares a block-scoped constant in JavaScript?', choices: ['var', 'const', 'let'], a: 'const', exp: 'const declares a variable whose binding cannot be reassigned.' },
-          { q: 'What does `[10, 20, 30].length` return?', choices: ['2', '3', '30'], a: '3', exp: 'There are 3 elements in the array.' },
-          { q: 'What is `typeof "Numora"` in JavaScript?', choices: ['"text"', '"string"', '"char"'], a: '"string"', exp: 'Text values have type "string".' }
-        ]},
-        { title: 'HTML & CSS Web Design', desc: 'Tags, selectors, flexbox, and styling.', qs: [
-          { q: 'Which HTML tag creates a clickable hyperlink?', choices: ['<a>', '<link>', '<p>'], a: '<a>', exp: 'The anchor tag <a> creates hyperlinks.' },
-          { q: 'In CSS, which property changes text color?', choices: ['font-color', 'color', 'text-style'], a: 'color', exp: 'The color property sets foreground text color.' },
-          { q: 'Which CSS display mode arranges items easily in a row or column?', choices: ['flex', 'float', 'hidden'], a: 'flex', exp: 'display: flex enables Flexbox layout.' }
-        ]}
-      ]
-    },
-    {
-      id: 'geography', icon: '🗺', name: 'Geography',
-      tagline: 'Continents, oceans, capitals, and Earth landmarks.',
-      lessons: [
-        { title: 'Continents & Oceans', desc: 'Explore the 7 continents and 5 oceans.', qs: [
-          { q: 'Which is the largest ocean on Earth?', choices: ['Atlantic', 'Indian', 'Pacific'], a: 'Pacific', exp: 'The Pacific Ocean covers about one-third of Earth’s surface.' },
-          { q: 'Which continent has the most countries?', choices: ['Asia', 'Africa', 'Europe'], a: 'Africa', exp: 'Africa has 54 sovereign nations.' },
-          { q: 'What imaginary line divides the Northern and Southern Hemispheres?', choices: ['Prime Meridian', 'Equator', 'Tropic of Cancer'], a: 'Equator', exp: 'The Equator is at 0° latitude.' }
-        ]}
-      ]
-    },
-    {
-      id: 'art', icon: '🎨', name: 'Art & Music',
-      tagline: 'Color theory, rhythm, instruments, and famous works.',
-      lessons: [
-        { title: 'Color Theory & Music', desc: 'Primary colors, notes, and tempo.', qs: [
-          { q: 'Mixing blue and yellow paint makes…', choices: ['Purple', 'Green', 'Orange'], a: 'Green', exp: 'Blue + yellow = green!' },
-          { q: 'How many beats does a quarter note get in 4/4 time?', choices: ['1', '2', '4'], a: '1', exp: 'A quarter note gets 1 beat in 4/4 time.' },
-          { q: 'Which instrument belongs to the woodwind family?', choices: ['Trumpet', 'Flute', 'Violin'], a: 'Flute', exp: 'The flute is a woodwind instrument.' }
-        ]}
-      ]
-    }
+  const LEVELS = { e: 'Elementary', m: 'Middle school', h: 'High school & up' };
+  const LESSON_LENGTH = 10;
+  const LABS = {
+    science: 'Water lab', english: 'Word sorter', history: 'Timeline builder',
+    coding: 'Web page maker', geography: 'Continent sorter', art: 'Color mixer'
+  };
+  const VIEWS = [
+    ['home', '⌂', 'My learning'], ['library', '◈', 'Skill library'], ['saved', '☆', 'Saved skills'],
+    ['vocab', '▤', 'Vocabulary'], ['cards', '🗂', 'Flashcards'], ['lab', '🧪', ''],
+    ['mixed', '✎', 'Mixed quiz'], ['challenge', '⏱', 'Timed challenge'], ['review', '↺', 'Review lessons'],
+    ['mistakes', '📓', 'Mistake notebook'], ['progress', '◒', 'Progress'], ['badges', '✹', 'Badges'], ['notes', '📝', 'My notes']
   ];
 
-  let activeSubjectId = 'math';
-  let activeLessonIdx = 0;
-  let activeQIdx = 0;
-  let selectedChoice = '';
+  let subjectId = 'math';
+  let quiz = null;
+  let cards = null;
+  let lab = null;
+  let challengeTimer = 0;
 
-  function readSubjectDone() {
-    try {
-      const obj = JSON.parse(localStorage.getItem('numoraSubjectCompleted') || '{}');
-      return obj && typeof obj === 'object' ? obj : {};
-    } catch {
-      return {};
+  // ---------- helpers ----------
+  const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const sub = () => DATA[subjectId];
+  const cap = text => text.charAt(0).toUpperCase() + text.slice(1);
+  function shuffle(list) {
+    const copy = list.slice();
+    for (let i = copy.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [copy[i], copy[j]] = [copy[j], copy[i]];
     }
+    return copy;
   }
-
-  function markSubjectLessonDone(subId, title) {
-    const done = readSubjectDone();
-    done[`${subId}|${title}`] = true;
-    localStorage.setItem('numoraSubjectCompleted', JSON.stringify(done));
+  function dayKey(offset = 0) {
+    const d = new Date();
+    d.setDate(d.getDate() + offset);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+  function readJson(key, fallback) {
+    try {
+      const value = JSON.parse(localStorage.getItem(key) || 'null');
+      return value && typeof value === 'object' && Array.isArray(value) === Array.isArray(fallback) ? value : fallback;
+    } catch { return fallback; }
+  }
+  function writeKey(key, value) {
+    localStorage.setItem(key, value);
     window.saveCurrentAccountProgress?.();
   }
 
-  function ensureSubjectBar() {
-    if (document.querySelector('.nsub-bar')) return;
-    const bar = document.createElement('nav');
-    bar.className = 'nsub-bar';
-    bar.setAttribute('aria-label', 'Subjects');
-    bar.innerHTML = SUBJECTS.map(s => `<button type="button" class="nsub-pill ${s.id === activeSubjectId ? 'active' : ''}" data-nsub="${s.id}"><span>${s.icon}</span><span>${s.name}</span></button>`).join('');
-    topbar.after(bar);
+  // ---------- saved progress (short names keep it small enough for cloud sync) ----------
+  function defaultLevel() {
+    const grade = localStorage.getItem('numoraGrade') || 'Pre-K';
+    if (/^Grade (6|7|8)$/.test(grade)) return 'm';
+    return /^(Grade (9|10|11|12)|College)$/.test(grade) ? 'h' : 'e';
+  }
+  function state() {
+    const saved = readJson(`numoraSubject_${subjectId}`, {});
+    const s = {
+      lv: LEVELS[saved.lv] ? saved.lv : defaultLevel(),
+      done: Array.isArray(saved.done) ? saved.done : [],
+      sv: Array.isArray(saved.sv) ? saved.sv : [],
+      p: saved.p && typeof saved.p === 'object' ? saved.p : {},
+      c: Number(saved.c) || 0, a: Number(saved.a) || 0,
+      day: saved.day || '', n: Number(saved.n) || 0, run: Number(saved.run) || 0,
+      best: Number(saved.best) || 0
+    };
+    // Bring over lessons finished in the earlier, shorter version of the subjects.
+    const old = readJson('numoraSubjectCompleted', {});
+    allLessons().forEach(l => { if (old[`${subjectId}|${l.title}`] && !s.done.includes(l.id)) s.done.push(l.id); });
+    return s;
+  }
+  function saveState(s) { writeKey(`numoraSubject_${subjectId}`, JSON.stringify(s)); }
+  const readMistakes = () => readJson(`numoraSubjectMistakes_${subjectId}`, []);
+  const saveMistakes = list => writeKey(`numoraSubjectMistakes_${subjectId}`, JSON.stringify(list.slice(0, 40)));
+  const streakOf = s => (s.day === dayKey() || s.day === dayKey(-1) ? s.run : 0);
+  const todayOf = s => (s.day === dayKey() ? s.n : 0);
+
+  function recordAnswer(correct) {
+    const s = state();
+    s.a++;
+    if (correct) {
+      s.c++;
+      if (s.day !== dayKey()) {
+        s.run = s.day === dayKey(-1) ? s.run + 1 : 1;
+        s.day = dayKey();
+        s.n = 0;
+      }
+      s.n++;
+    }
+    saveState(s);
+    // The Math app turns this exact message into XP, including any XP boost.
+    if (correct) window.showToast?.('Question complete · +10 XP');
   }
 
-  function renderSubjectHome(sub) {
-    if (pageTitle) pageTitle.textContent = `Numora ${sub.name}`;
-    const done = readSubjectDone();
-    const completedCount = sub.lessons.filter(l => done[`${sub.id}|${l.title}`]).length;
-    const pct = Math.round((completedCount / sub.lessons.length) * 100);
-    content.innerHTML = `<div class="page-wrap">
-      <section class="card nsub-banner">
-        <div>
-          <span class="eyebrow">NUMORA ${sub.name.toUpperCase()} EDITION</span>
-          <h1>${sub.icon} Welcome to Numora ${sub.name}</h1>
-          <p>${sub.tagline}</p>
-        </div>
-        <div>
-          <strong>${completedCount}/${sub.lessons.length} lessons (${pct}%)</strong>
-          <div class="progress-line" style="width:180px;margin-top:6px"><span style="width:${pct}%"></span></div>
-        </div>
-      </section>
-      <div class="section-heading"><h2>${sub.name} Skill Library</h2><button type="button" class="secondary-btn" data-nsub="math">← Back to Math</button></div>
-      <div class="nsub-grid">
-        ${sub.lessons.map((l, idx) => {
-          const isDone = Boolean(done[`${sub.id}|${l.title}`]);
-          return `<article class="card nsub-skill-card" data-nsub-lesson="${idx}">
-            <div style="display:flex;justify-content:space-between;align-items:center">
-              <span class="skill-icon">${isDone ? '✓' : sub.icon}</span>
-              <span class="level ${isDone ? 'finished' : ''}">${isDone ? '✓ Finished' : `${l.qs.length} questions`}</span>
-            </div>
-            <h3>${l.title}</h3>
-            <p style="font-size:13px;color:var(--muted)">${l.desc}</p>
-            <button type="button" class="primary-btn">Start lesson →</button>
-          </article>`;
-        }).join('')}
-      </div>
-    </div>`;
+  // ---------- lessons and questions ----------
+  function lessonsFor(level) {
+    return sub()[level].map(([title, desc, read, facts, extra = []], i) => ({ id: level + i, level, title, desc, read, facts, extra }));
+  }
+  function allLessons() { return Object.keys(LEVELS).flatMap(lessonsFor); }
+  const lessonById = id => allLessons().find(l => l.id === id);
+
+  function questionsFor(lesson) {
+    const pick = (index, side) => shuffle([lesson.facts[index][side], ...shuffle(lesson.facts.filter((_, i) => i !== index)).slice(0, 3).map(f => f[side])]);
+    const why = ([term, clue]) => `${term}: ${clue}.`;
+    const byClue = lesson.facts.map((f, i) => ({ q: `Which one matches this clue? ${cap(f[1])}`, choices: pick(i, 0), a: f[0], exp: why(f), lesson: lesson.title }));
+    const byTerm = lesson.facts.map((f, i) => ({ q: `Which clue best matches “${f[0]}”?`, choices: pick(i, 1), a: f[1], exp: why(f), lesson: lesson.title }));
+    const extra = lesson.extra.map(([q, choices, a, exp]) => ({ q, choices: shuffle(choices), a, exp, lesson: lesson.title }));
+    return shuffle([...extra, ...byClue, ...shuffle(byTerm)].slice(0, LESSON_LENGTH));
+  }
+  function mixedQuestions(count) {
+    return shuffle(lessonsFor(state().lv).flatMap(questionsFor)).slice(0, count);
   }
 
-  function renderSubjectQuestion(sub) {
-    const lesson = sub.lessons[activeLessonIdx];
-    const q = lesson.qs[activeQIdx];
-    selectedChoice = '';
-    if (pageTitle) pageTitle.textContent = `${sub.name} · ${lesson.title}`;
-    const pct = Math.round((activeQIdx / lesson.qs.length) * 100);
-    content.innerHTML = `<div class="page-wrap">
-      <div class="practice-meta" style="margin-bottom:12px">
-        <button type="button" class="secondary-btn" data-nsub-back>← ${sub.name} lessons</button>
-        <span>Question ${activeQIdx + 1} of ${lesson.qs.length}</span>
-      </div>
-      <div class="progress-line" style="margin-bottom:16px"><span style="width:${pct}%"></span></div>
-      <section class="card nsub-practice-card">
-        <span class="skill-tag">${sub.icon} ${sub.name.toUpperCase()} · ${lesson.title.toUpperCase()}</span>
-        <h1>${q.q}</h1>
-        <div class="nsub-choices">
-          ${q.choices.map(c => `<button type="button" class="nsub-choice-btn" data-nsub-choice="${c.replace(/"/g, '&quot;')}">${c}</button>`).join('')}
-        </div>
-        <div class="practice-controls">
-          <button type="button" class="primary-btn" data-nsub-check>Check answer</button>
-        </div>
-        <div class="feedback" id="nsub-feedback"></div>
-      </section>
-    </div>`;
+  // ---------- shared page pieces ----------
+  function page(title, eyebrow, heading, text, body, action = '') {
+    if (pageTitle) pageTitle.textContent = `${sub().name} · ${title}`;
+    content.innerHTML = `<div class="page-wrap nsub-page"><div class="hero-row"><div><span class="eyebrow">${esc(eyebrow)}</span><h1>${heading}</h1><p>${esc(text)}</p></div>${action}</div>${body}</div>`;
+    window.scrollTo?.(0, 0);
+  }
+  const btn = (action, label, primary = false) => `<button type="button" class="${primary ? 'primary-btn' : 'secondary-btn'}" data-nsub-do="${esc(action)}">${label}</button>`;
+  const empty = (icon, title, text, action) => `<section class="card empty-state"><div class="nsub-big">${icon}</div><h2>${title}</h2><p>${text}</p>${action}</section>`;
+  const bar = pct => `<div class="nsub-bar-line"><span style="width:${Math.max(0, Math.min(100, pct))}%"></span></div>`;
+  function levelPicker(s) {
+    return `<div class="nsub-levels" role="group" aria-label="Choose a level">${Object.entries(LEVELS).map(([id, name]) => `<button type="button" aria-pressed="${id === s.lv}" class="${id === s.lv ? 'active' : ''}" data-nsub-do="level:${id}">${name}</button>`).join('')}</div>`;
+  }
+  function lessonCard(lesson, s) {
+    const done = s.done.includes(lesson.id);
+    const count = done ? LESSON_LENGTH : Math.min(LESSON_LENGTH, Number(s.p[lesson.id]) || 0);
+    const saved = s.sv.includes(lesson.id);
+    return `<article class="card nsub-lesson-card"><div class="nsub-card-top"><span class="skill-icon">${done ? '✓' : sub().icon}</span><button type="button" class="nsub-star" data-nsub-do="star:${lesson.id}" aria-pressed="${saved}" aria-label="${saved ? 'Remove' : 'Save'} ${esc(lesson.title)}">${saved ? '★' : '☆'}</button><span class="level ${done ? 'finished' : ''}">${done ? '✓ Finished' : count ? `${count}/${LESSON_LENGTH}` : 'Not started'}</span></div><h3>${esc(lesson.title)}</h3><p>${esc(lesson.desc)}</p><small>${LEVELS[lesson.level]}</small>${bar(count * 10)}${btn(`lesson:${lesson.id}`, done ? 'Review lesson →' : count ? 'Continue →' : 'Start lesson →', !done)}</article>`;
+  }
+  const grid = (lessons, s) => `<div class="nsub-grid">${lessons.map(l => lessonCard(l, s)).join('')}</div>`;
+  const nextLesson = s => lessonsFor(s.lv).find(l => !s.done.includes(l.id));
+
+  // ---------- screens ----------
+  const screens = {
+    home() {
+      const s = state(), next = nextLesson(s), goal = window.dailyQuestionGoal?.() || 5, today = todayOf(s);
+      const levelLessons = lessonsFor(s.lv), finished = levelLessons.filter(l => s.done.includes(l.id)).length;
+      const count = next ? Number(s.p[next.id]) || 0 : 0;
+      const main = next
+        ? `<span class="skill-tag">${esc(LEVELS[s.lv].toUpperCase())} · ${esc(sub().name.toUpperCase())}</span><h2>${esc(next.title)}</h2><p>${esc(next.desc)}</p><p>${count ? `Pick up where you left off · ${count} of ${LESSON_LENGTH} questions` : 'Your next lesson is ready to go.'}</p>${bar(count * 10)}${btn(`lesson:${next.id}`, count ? 'Continue lesson →' : 'Start lesson →', true)}`
+        : `<span class="skill-tag">LEVEL COMPLETE</span><h2>You finished ${esc(LEVELS[s.lv])} ${esc(sub().name)}! 🏆</h2><p>Try another level, or keep your skills sharp with a mixed quiz.</p>${btn('view:mixed', 'Take a mixed quiz →', true)}`;
+      page('My learning', `NUMORA ${sub().name.toUpperCase()}`, `${sub().icon} Welcome to Numora ${esc(sub().name)}`, sub().tagline,
+        `${levelPicker(s)}<div class="nsub-home"><section class="card nsub-next">${main}</section><section class="card nsub-snap"><h3>Your ${esc(sub().name)} snapshot</h3><dl><div><dt>Answer accuracy</dt><dd>${s.a ? Math.round(s.c / s.a * 100) + '%' : '—'}</dd></div><div><dt>${esc(sub().name)} streak</dt><dd>${streakOf(s)} day${streakOf(s) === 1 ? '' : 's'}</dd></div><div><dt>Correct today</dt><dd>${today} of ${goal}</dd></div><div><dt>Lessons finished</dt><dd>${finished} of ${levelLessons.length}</dd></div></dl></section></div>
+        <div class="section-heading"><h2>${esc(LEVELS[s.lv])} lessons</h2>${btn('view:library', 'See all lessons')}</div>${grid(levelLessons, s)}
+        <div class="section-heading"><h2>More ways to learn</h2></div><div class="nsub-tools">${['lab', 'cards', 'challenge', 'mixed'].map(id => { const v = VIEWS.find(x => x[0] === id); return `<button type="button" class="card" data-nsub-do="view:${id}"><span>${v[1]}</span><strong>${esc(v[2] || LABS[subjectId])}</strong></button>`; }).join('')}</div>`);
+    },
+    library() {
+      const s = state();
+      page('Skill library', 'FIND YOUR NEXT WIN', 'Skill library', `Every ${sub().name} lesson, from elementary to high school.`,
+        `<label class="nsub-field">Search lessons<input type="search" id="nsub-search" placeholder="Search ${esc(sub().name)} lessons…" autocomplete="off"></label>${Object.entries(LEVELS).map(([id, name]) => `<section class="nsub-group"><div class="section-heading"><h2>${name}</h2></div>${grid(lessonsFor(id), s)}</section>`).join('')}<p id="nsub-none" class="hidden">No lessons match your search.</p>`);
+    },
+    saved() {
+      const s = state(), list = allLessons().filter(l => s.sv.includes(l.id));
+      page('Saved skills', 'YOUR SHORTLIST', 'Saved skills', 'Keep lessons you want to practice in one place.', list.length ? grid(list, s) : empty('☆', 'No saved skills yet', 'Tap the star on any lesson to add it here.', btn('view:library', 'Explore lessons', true)));
+    },
+    vocab() {
+      const s = state();
+      page('Vocabulary', 'KEY WORDS', `${esc(sub().name)} vocabulary`, 'Look up the important words from your lessons.',
+        `${levelPicker(s)}<label class="nsub-field">Search words<input type="search" id="nsub-search" placeholder="Search words or meanings…" autocomplete="off"></label>${lessonsFor(s.lv).map(l => `<section class="nsub-group card nsub-words"><h2>${esc(l.title)}</h2><dl>${l.facts.map(([t, c]) => `<div class="nsub-item"><dt>${esc(t)}</dt><dd>${esc(c)}</dd></div>`).join('')}</dl></section>`).join('')}<p id="nsub-none" class="hidden">No words match your search.</p>`);
+    },
+    cards() {
+      cards = { list: shuffle(lessonsFor(state().lv).flatMap(l => l.facts)), i: 0, flipped: false, known: 0 };
+      renderCard();
+    },
+    lab() { startLab(); },
+    mixed() {
+      const s = state();
+      page('Mixed quiz', 'TEST YOURSELF', 'Mixed quiz', 'Questions from every lesson at your level, all shuffled together.', `${levelPicker(s)}<section class="card empty-state"><div class="nsub-big">✎</div><h2>How many questions?</h2><div class="nsub-row">${[5, 10, 20].map(n => btn(`mixed:${n}`, `${n} questions`, n === 10)).join('')}</div></section>`);
+    },
+    challenge() {
+      const s = state();
+      page('Timed challenge', 'BEAT THE CLOCK', '60-second challenge', 'Answer as many questions as you can in one minute.', `${levelPicker(s)}<section class="card empty-state"><div class="nsub-big">⏱</div><h2>Best score: ${s.best}</h2><p>You move to the next question as soon as you pick an answer.</p>${btn('go-challenge', 'Start challenge →', true)}</section>`);
+    },
+    review() {
+      const s = state(), list = allLessons().filter(l => s.done.includes(l.id));
+      page('Review lessons', 'KEEP IT FRESH', 'Review what you learned', 'Practice finished lessons again to strengthen your memory.', list.length ? grid(list, s) : empty('↺', 'No finished lessons yet', 'Finish a lesson and it will appear here.', btn('view:library', 'Find a lesson', true)));
+    },
+    mistakes() {
+      const list = readMistakes();
+      page('Mistake notebook', 'LEARN FROM EACH TRY', 'Mistake notebook', 'Questions you missed. Get one right in practice and it leaves the list.',
+        list.length ? `<div class="nsub-row nsub-left">${btn('fix-mistakes', `Practice ${list.length > 10 ? '10 of ' : ''}${list.length} missed question${list.length === 1 ? '' : 's'} →`, true)}</div>${list.map(m => `<article class="card nsub-mistake"><span class="skill-tag">${esc(m.lesson)}</span><h3>${esc(m.q)}</h3><p>You chose <strong>${esc(m.w)}</strong>. The answer is <strong>${esc(m.a)}</strong>.</p></article>`).join('')}` : empty('📓', 'No mistakes to review', 'Questions you miss will be saved here automatically.', btn('view:home', 'Back to my learning', true)));
+    },
+    progress() {
+      const s = state(), total = allLessons().length;
+      page('Progress', 'SMALL STEPS, VISIBLE GROWTH', `${esc(sub().name)} progress`, `${s.done.length} of ${total} lessons finished.`,
+        `<div class="nsub-stats">${[['Correct answers', s.c], ['Accuracy', s.a ? Math.round(s.c / s.a * 100) + '%' : '—'], ['Current streak', `${streakOf(s)} day${streakOf(s) === 1 ? '' : 's'}`], ['Best challenge', s.best]].map(([k, v]) => `<div class="card"><strong>${v}</strong><small>${k}</small></div>`).join('')}</div>${Object.entries(LEVELS).map(([id, name]) => { const ls = lessonsFor(id), n = ls.filter(l => s.done.includes(l.id)).length; return `<section class="card nsub-level-progress"><div><h3>${name}</h3><span>${n} of ${ls.length} lessons</span></div>${bar(n / ls.length * 100)}<ul>${ls.map(l => `<li>${s.done.includes(l.id) ? '✓' : '○'} ${esc(l.title)}</li>`).join('')}</ul></section>`; }).join('')}`);
+    },
+    badges() {
+      const list = badgeList(state()), earned = list.filter(b => b[3]).length;
+      page('Badges', 'CELEBRATE MILESTONES', `${esc(sub().name)} badges`, `${earned} of ${list.length} earned.`, `<div class="nsub-badges">${list.map(([icon, name, how, got]) => `<div class="card ${got ? 'earned' : ''}"><span>${got ? icon : '🔒'}</span><strong>${esc(name)}</strong><small>${esc(how)}</small></div>`).join('')}</div>`);
+    },
+    notes() {
+      page('My notes', 'YOUR SPACE', `${esc(sub().name)} notes`, 'Write anything you want to remember. It saves as you type.', `<label class="nsub-field">Notes<textarea id="nsub-notes" rows="14" maxlength="5000" placeholder="Start writing…">${esc(localStorage.getItem(`numoraSubjectNotes_${subjectId}`) || '')}</textarea></label>`);
+    }
+  };
+
+  function badgeList(s) {
+    const levelDone = id => lessonsFor(id).every(l => s.done.includes(l.id));
+    return [
+      ['✨', 'First Answer', 'Get 1 question right', s.c >= 1], ['🎯', 'Sharp Shooter', 'Get 25 questions right', s.c >= 25],
+      ['💯', 'Century', 'Get 100 questions right', s.c >= 100], ['🌟', 'Subject Star', 'Get 250 questions right', s.c >= 250],
+      ['🚀', 'Quick Starter', 'Finish 1 lesson', s.done.length >= 1], ['📚', 'Lesson Learner', 'Finish 6 lessons', s.done.length >= 6],
+      ['🌱', 'Elementary Expert', 'Finish every elementary lesson', levelDone('e')], ['🏅', 'Middle School Master', 'Finish every middle school lesson', levelDone('m')],
+      ['🎓', 'High School Hero', 'Finish every high school lesson', levelDone('h')], ['🔥', 'On a Roll', 'Reach a 3-day streak', s.run >= 3],
+      ['⚡', 'Speedy Thinker', 'Score 10 in a timed challenge', s.best >= 10], ['🧠', 'Precision', 'Have 90% accuracy after 50 answers', s.a >= 50 && s.c / s.a >= 0.9]
+    ];
   }
 
-  function renderSubjectComplete(sub) {
-    const lesson = sub.lessons[activeLessonIdx];
-    markSubjectLessonDone(sub.id, lesson.title);
-    window.launchNumoraConfetti?.();
-    content.innerHTML = `<div class="page-wrap">
-      <section class="card empty-state lesson-finish-card">
-        <div class="lesson-finish-icon">🎉</div>
-        <h2>Awesome! You finished ${lesson.title} in ${sub.name}!</h2>
-        <p>You completed all ${lesson.qs.length} questions and earned XP.</p>
-        <div class="lesson-finish-actions">
-          <button type="button" class="primary-btn" data-nsub-back>Back to ${sub.name} lessons</button>
-          <button type="button" class="secondary-btn" data-nsub="math">Switch to Math</button>
-        </div>
-      </section>
-    </div>`;
+  // ---------- reading page, then questions ----------
+  function openLesson(id) {
+    const lesson = lessonById(id);
+    if (!lesson) return;
+    const count = Number(state().p[id]) || 0;
+    page(lesson.title, `${LEVELS[lesson.level]} · LEARN FIRST`, esc(lesson.title), lesson.desc,
+      `<section class="card nsub-read"><p>${esc(lesson.read)}</p><h2>Key ideas</h2><dl>${lesson.facts.map(([t, c]) => `<div><dt>${esc(t)}</dt><dd>${esc(c)}</dd></div>`).join('')}</dl><div class="nsub-row nsub-left">${btn(`practice:${id}`, count ? `Continue practice (${count}/${LESSON_LENGTH}) →` : 'Start practice →', true)}${btn('view:library', 'Back to lessons')}</div></section>`);
+  }
+  function startLesson(id) {
+    const lesson = lessonById(id);
+    if (!lesson) return;
+    const done = Math.min(LESSON_LENGTH - 1, Number(state().p[id]) || 0);
+    quiz = { kind: 'lesson', id, title: lesson.title, total: LESSON_LENGTH, done, queue: questionsFor(lesson).slice(done), right: 0, tries: 0 };
+    renderQuestion();
+  }
+  function renderQuestion() {
+    const q = quiz.queue[0], timed = quiz.kind === 'challenge';
+    quiz.choice = null;
+    quiz.answered = false;
+    if (pageTitle) pageTitle.textContent = `${sub().name} · ${quiz.title}`;
+    content.innerHTML = `<div class="page-wrap nsub-page"><div class="nsub-meta">${btn('quit', '← Leave')}${timed ? `<strong id="nsub-clock">${Math.max(0, Math.ceil((quiz.ends - Date.now()) / 1000))}s left</strong><span>Score: ${quiz.right}</span>` : `<span>Question ${quiz.done + 1} of ${quiz.total}</span>`}</div>${timed ? '' : bar(quiz.done / quiz.total * 100)}<section class="card nsub-question"><span class="skill-tag">${sub().icon} ${esc(q.lesson)}</span><h1>${esc(q.q)}</h1><div class="nsub-choices">${q.choices.map((c, i) => `<button type="button" aria-pressed="false" data-nsub-choice="${i}">${esc(cap(c))}</button>`).join('')}</div><div class="nsub-feedback" role="status"></div>${timed ? '' : `<div class="nsub-row">${btn('check', 'Check answer', true)}</div>`}</section></div>`;
+  }
+  function chooseAnswer(index) {
+    if (!quiz || quiz.answered) return;
+    quiz.choice = index;
+    content.querySelectorAll('[data-nsub-choice]').forEach((b, i) => { b.classList.toggle('selected', i === index); b.setAttribute('aria-pressed', String(i === index)); });
+    if (quiz.kind === 'challenge') checkAnswer();
+  }
+  function checkAnswer() {
+    if (!quiz) return;
+    if (quiz.answered) { nextQuestion(); return; }
+    if (quiz.choice === null) { window.showToast?.('Pick an answer first!'); return; }
+    const q = quiz.queue[0], picked = q.choices[quiz.choice], ok = picked === q.a;
+    quiz.answered = true;
+    quiz.tries++;
+    recordAnswer(ok);
+    if (ok) quiz.right++;
+    const mistakes = readMistakes(), others = mistakes.filter(m => m.q !== q.q);
+    if (!ok) saveMistakes([{ q: q.q, choices: q.choices, a: q.a, exp: q.exp, lesson: q.lesson, w: picked }, ...others]);
+    else if (quiz.kind === 'mistakes' && others.length !== mistakes.length) saveMistakes(others);
+
+    if (quiz.kind === 'challenge') {
+      quiz.queue.shift();
+      if (!quiz.queue.length) quiz.queue = mixedQuestions(40);
+      renderQuestion();
+      return;
+    }
+    quiz.queue.shift();
+    if (ok) {
+      quiz.done++;
+      if (quiz.kind === 'lesson') { const s = state(); if (!s.done.includes(quiz.id)) { s.p[quiz.id] = quiz.done; saveState(s); } }
+    } else quiz.queue.push({ ...q, choices: shuffle(q.choices) }); // Missed questions come back at the end.
+    content.querySelectorAll('[data-nsub-choice]').forEach((b, i) => {
+      b.disabled = true;
+      if (q.choices[i] === q.a) b.classList.add('right');
+      else if (i === quiz.choice) b.classList.add('wrong');
+    });
+    const feedback = content.querySelector('.nsub-feedback');
+    feedback.className = `nsub-feedback ${ok ? 'good' : 'bad'}`;
+    feedback.textContent = ok ? `✓ Correct! ${q.exp}` : `Not quite. ${q.exp} You’ll see this one again.`;
+    const next = content.querySelector('[data-nsub-do="check"]');
+    next.textContent = quiz.done >= quiz.total ? 'Finish ✓' : 'Next question →';
+  }
+  function nextQuestion() {
+    if (quiz.done < quiz.total) { renderQuestion(); return; }
+    const finished = quiz;
+    quiz = null;
+    if (finished.kind === 'lesson') {
+      const s = state();
+      if (!s.done.includes(finished.id)) s.done.push(finished.id);
+      delete s.p[finished.id];
+      saveState(s);
+    }
+    if (localStorage.getItem('numoraReduceMotion') !== 'true' && localStorage.getItem('numoraLessonCelebrations') !== 'false') window.launchNumoraConfetti?.();
+    const next = finished.kind === 'lesson' ? nextLesson(state()) : null;
+    showResult('🎉', finished.kind === 'lesson' ? `You finished ${finished.title}!` : 'All done!', `You got ${finished.right} of ${finished.tries} tries right.`, next ? btn(`lesson:${next.id}`, `Next: ${esc(next.title)} →`, true) : btn('view:home', 'Back to my learning', true));
+  }
+  function showResult(icon, title, text, action) {
+    page('Results', 'NICE WORK', esc(title), text, `<section class="card empty-state"><div class="nsub-big">${icon}</div><div class="nsub-row">${action}${btn('view:progress', 'See my progress')}</div></section>`);
+  }
+  function startChallenge() {
+    clearInterval(challengeTimer);
+    const run = quiz = { kind: 'challenge', title: 'Timed challenge', queue: mixedQuestions(40), right: 0, tries: 0, ends: Date.now() + 60000 };
+    renderQuestion();
+    challengeTimer = setInterval(() => {
+      if (quiz !== run) { clearInterval(challengeTimer); return; }
+      const left = Math.ceil((run.ends - Date.now()) / 1000), clock = document.querySelector('#nsub-clock');
+      if (!clock) { quiz = null; return; }
+      if (left > 0) { clock.textContent = `${left}s left`; return; }
+      clearInterval(challengeTimer);
+      quiz = null;
+      const s = state(), record = run.right > s.best;
+      if (record) { s.best = run.right; saveState(s); }
+      showResult('⏱', `Time’s up! You scored ${run.right}.`, record ? 'That’s a new best score!' : `Your best score is ${s.best}.`, btn('go-challenge', 'Try again →', true));
+    }, 250);
+  }
+
+  // ---------- flashcards ----------
+  function renderCard() {
+    if (cards.i >= cards.list.length) {
+      showResult('🗂', 'You went through every card!', `You knew ${cards.known} of ${cards.list.length} cards.`, btn('view:cards', 'Shuffle and go again', true));
+      return;
+    }
+    const [term, clue] = cards.list[cards.i];
+    page('Flashcards', `CARD ${cards.i + 1} OF ${cards.list.length}`, 'Flashcards', 'Say the meaning in your head, then flip the card.', `<button type="button" class="card nsub-flash" data-nsub-do="flip"><small>${cards.flipped ? 'Meaning' : 'Word'} · tap to flip</small><strong>${esc(cards.flipped ? cap(clue) : term)}</strong></button><div class="nsub-row">${btn('card:no', 'Still learning')}${btn('card:yes', 'I knew it ✓', true)}</div>`);
+  }
+
+  // ---------- one hands-on tool per subject ----------
+  const SORTS = {
+    english: { text: 'Pick the part of speech for each word.', cats: ['Noun', 'Verb', 'Adjective'], items: [['teacher', 0], ['mountain', 0], ['happiness', 0], ['pencil', 0], ['write', 1], ['sing', 1], ['explore', 1], ['bring', 1], ['curious', 2], ['enormous', 2], ['sleepy', 2], ['bright', 2]] },
+    geography: { text: 'Pick the continent for each country.', cats: ['Africa', 'Asia', 'Europe', 'South America'], items: [['Kenya', 0], ['Nigeria', 0], ['Morocco', 0], ['Japan', 1], ['India', 1], ['Vietnam', 1], ['France', 2], ['Poland', 2], ['Spain', 2], ['Brazil', 3], ['Peru', 3], ['Chile', 3]] }
+  };
+  const EVENTS = [['The Great Pyramid of Giza is built', -2560], ['The first recorded Olympic Games', -776], ['The Magna Carta is sealed', 1215], ['Columbus reaches the Americas', 1492], ['The U.S. Declaration of Independence', 1776], ['The French Revolution begins', 1789], ['The U.S. Civil War begins', 1861], ['The Wright brothers’ first flight', 1903], ['World War I begins', 1914], ['World War II ends', 1945], ['People first walk on the Moon', 1969], ['The Berlin Wall falls', 1989]];
+  const PAINTS = { Red: '#d92b2b', Yellow: '#f5cf1d', Blue: '#2450c4', White: '#ffffff' };
+  const MIXES = { 'Red+Yellow': ['Orange', '#ee7d1f'], 'Blue+Yellow': ['Green', '#3a9b45'], 'Blue+Red': ['Purple', '#74338f'], 'Red+White': ['Pink', '#f59aae'], 'White+Yellow': ['Pale yellow', '#fbeb9c'], 'Blue+White': ['Light blue', '#93b1ee'] };
+  const STARTER_PAGE = '<h1>My first page</h1>\n<p>I am learning to code!</p>\n<ul>\n  <li>Change this text</li>\n  <li>Add another item</li>\n</ul>\n<style>\n  h1 { color: teal; }\n</style>';
+
+  function startLab() {
+    if (SORTS[subjectId]) lab = { list: shuffle(SORTS[subjectId].items).slice(0, 8), i: 0, right: 0, note: '' };
+    else if (subjectId === 'history') { const picked = shuffle(EVENTS).slice(0, 5); lab = { shown: picked, order: picked.slice().sort((a, b) => a[1] - b[1]), placed: 0, slips: 0, note: '' }; }
+    else if (subjectId === 'art') lab = { a: 'Red', b: 'Yellow' };
+    else lab = {};
+    renderLab();
+  }
+  function renderLab() {
+    const name = LABS[subjectId];
+    let body = '', text = '';
+    if (SORTS[subjectId]) {
+      const set = SORTS[subjectId];
+      text = set.text;
+      body = lab.i >= lab.list.length
+        ? `<h2>You sorted ${lab.right} of ${lab.list.length} correctly!</h2><p role="status">${esc(lab.note)}</p>${btn('view:lab', 'Play again', true)}`
+        : `<small>${lab.i + 1} of ${lab.list.length}</small><div class="nsub-lab-word">${esc(lab.list[lab.i][0])}</div><div class="nsub-row">${set.cats.map((c, i) => btn(`sort:${i}`, c)).join('')}</div><p role="status">${esc(lab.note)}</p>`;
+    } else if (subjectId === 'history') {
+      const year = y => (y < 0 ? `about ${-y} BCE` : y);
+      text = 'Tap the events from earliest to latest.';
+      body = `<ol class="nsub-timeline">${lab.order.slice(0, lab.placed).map(([e, y]) => `<li><strong>${year(y)}</strong> ${esc(e)}</li>`).join('')}</ol>${lab.placed >= lab.order.length ? `<h2>Timeline complete!</h2><p>${lab.slips ? `Wrong taps: ${lab.slips}` : 'A perfect run!'}</p>${btn('view:lab', 'New timeline', true)}` : `<div class="nsub-stack">${lab.shown.filter(e => !lab.order.slice(0, lab.placed).includes(e)).map(e => btn(`event:${EVENTS.indexOf(e)}`, esc(e[0]))).join('')}</div>`}<p role="status">${esc(lab.note)}</p>`;
+    } else if (subjectId === 'art') {
+      const mix = lab.a === lab.b ? [lab.a, PAINTS[lab.a]] : MIXES[[lab.a, lab.b].sort().join('+')];
+      const row = side => `<div><h3>Paint ${side === 'a' ? 1 : 2}</h3><div class="nsub-row">${Object.entries(PAINTS).map(([n, c]) => `<button type="button" class="nsub-paint" aria-pressed="${lab[side] === n}" data-nsub-do="paint:${side}:${n}"><i style="background:${c}"></i>${n}</button>`).join('')}</div></div>`;
+      text = 'Choose two paints and see what they make.';
+      body = `${row('a')}${row('b')}<div class="nsub-mix" style="background:${mix[1]}"></div><h2 role="status">${esc(lab.a)} + ${esc(lab.b)} = ${mix[0]}</h2>`;
+    } else if (subjectId === 'science') {
+      text = 'Slide the temperature and watch water change (at sea level).';
+      body = '<div class="nsub-big" id="nsub-water-icon"></div><h2 id="nsub-water-state" role="status"></h2><p id="nsub-water-text"></p><label class="nsub-field">Temperature<input type="range" id="nsub-temp" min="-30" max="130" value="20"></label>';
+    } else {
+      text = 'Edit the HTML and CSS, and see your page change.';
+      body = `<div class="nsub-code"><label class="nsub-field">Your code<textarea id="nsub-code" rows="13" spellcheck="false">${esc(STARTER_PAGE)}</textarea></label><div class="nsub-field">Your page<iframe id="nsub-preview" title="Your web page" sandbox=""></iframe></div></div>`;
+    }
+    page(name, 'HANDS-ON', name, text, `<section class="card nsub-lab">${body}</section>`);
+    updateLiveLab();
+  }
+  function updateLiveLab() {
+    const temp = document.querySelector('#nsub-temp'), code = document.querySelector('#nsub-code');
+    if (temp) {
+      const t = Number(temp.value), kind = t < 0 ? 0 : t === 0 ? 1 : t < 100 ? 2 : t === 100 ? 3 : 4;
+      const [icon, label, text] = [['🧊', 'Solid (ice)', 'The particles are locked in place and only vibrate.'], ['🧊💧', 'Melting or freezing point', 'Ice and liquid water can exist together here.'], ['💧', 'Liquid (water)', 'The particles stay close but slide past each other.'], ['💧💨', 'Boiling point', 'Liquid water is turning into water vapor.'], ['💨', 'Gas (water vapor)', 'The particles move fast and spread far apart.']][kind];
+      document.querySelector('#nsub-water-icon').textContent = icon;
+      document.querySelector('#nsub-water-state').textContent = `${t}°C (${Math.round(t * 9 / 5 + 32)}°F): ${label}`;
+      document.querySelector('#nsub-water-text').textContent = text;
+    }
+    // The empty sandbox attribute means scripts in the learner's page never run.
+    if (code) document.querySelector('#nsub-preview').srcdoc = code.value;
+  }
+
+  // ---------- switching subjects ----------
+  const nav = document.createElement('nav');
+  nav.className = 'nsub-nav hidden';
+  mathNav.after(nav);
+  const pills = document.createElement('nav');
+  pills.className = 'nsub-bar';
+  pills.setAttribute('aria-label', 'Subjects');
+  pills.innerHTML = [['math', '∑', 'Math'], ...Object.entries(DATA).map(([id, s]) => [id, s.icon, s.name])].map(([id, icon, name]) => `<button type="button" class="nsub-pill" data-nsub="${id}"><span>${icon}</span><span>${esc(name)}</span></button>`).join('');
+  topbar.after(pills);
+
+  function openView(view) {
+    quiz = null;
+    clearInterval(challengeTimer);
+    nav.querySelectorAll('.nav-item').forEach(b => b.classList.toggle('active', b.dataset.nsubDo === `view:${view}`));
+    screens[view]?.();
+  }
+  function markPills() {
+    pills.querySelectorAll('.nsub-pill').forEach(p => { p.classList.toggle('active', p.dataset.nsub === subjectId); p.setAttribute('aria-pressed', String(p.dataset.nsub === subjectId)); });
+  }
+  function switchSubject(id) {
+    const isMath = !DATA[id];
+    subjectId = isMath ? 'math' : id;
+    quiz = null;
+    clearInterval(challengeTimer);
+    mathNav.classList.toggle('hidden', !isMath);
+    nav.classList.toggle('hidden', isMath);
+    markPills();
+    if (isMath) {
+      document.body.style.removeProperty('--violet');
+      document.body.style.removeProperty('--violet-dark');
+      window.homeView?.();
+      document.querySelectorAll('.sidebar .nav-item[data-view]').forEach(b => b.classList.toggle('active', b.dataset.view === 'home'));
+      return;
+    }
+    document.body.style.setProperty('--violet', sub().color);
+    document.body.style.setProperty('--violet-dark', sub().dark);
+    nav.setAttribute('aria-label', `${sub().name} menu`);
+    nav.innerHTML = `<p class="nav-label">${esc(sub().name.toUpperCase())}</p>${VIEWS.map(([v, icon, name]) => `<button type="button" class="nav-item" data-nsub-do="view:${v}"><span>${icon}</span> ${esc(name || LABS[subjectId])}</button>`).join('')}<p class="nav-label">MORE</p><button type="button" class="nav-item" data-nsub="math"><span>∑</span> Back to Math</button>`;
+    openView('home');
+  }
+
+  // Signing in redraws the Math home screen; keep the learner in the subject they chose.
+  const mathHome = window.homeView;
+  if (typeof mathHome === 'function') {
+    window.homeView = function () {
+      if (subjectId === 'math') return mathHome.apply(this, arguments);
+      openView('home');
+    };
+  }
+
+  function runAction(action) {
+    const [name, arg, extra] = action.split(':');
+    if (name === 'view') openView(arg);
+    else if (name === 'level') {
+      const s = state();
+      s.lv = arg;
+      saveState(s);
+      const current = nav.querySelector('.nav-item.active')?.dataset.nsubDo?.split(':')[1] || 'home';
+      openView(current);
+    } else if (name === 'star') {
+      const s = state();
+      s.sv = s.sv.includes(arg) ? s.sv.filter(x => x !== arg) : [...s.sv, arg];
+      saveState(s);
+      const saved = s.sv.includes(arg), star = content.querySelector(`[data-nsub-do="star:${arg}"]`);
+      if (star) { star.textContent = saved ? '★' : '☆'; star.setAttribute('aria-pressed', String(saved)); star.setAttribute('aria-label', `${saved ? 'Remove' : 'Save'} ${lessonById(arg).title}`); }
+      window.showToast?.(saved ? 'Saved for later' : 'Removed from saved skills');
+    } else if (name === 'lesson') { quiz = null; openLesson(arg); }
+    else if (name === 'practice') startLesson(arg);
+    else if (name === 'check') checkAnswer();
+    else if (name === 'quit') openView('home');
+    else if (name === 'mixed') { quiz = { kind: 'mixed', title: 'Mixed quiz', total: Number(arg), done: 0, queue: mixedQuestions(Number(arg)), right: 0, tries: 0 }; renderQuestion(); }
+    else if (name === 'fix-mistakes') {
+      const queue = readMistakes().slice(0, 10).map(m => ({ ...m, choices: shuffle(m.choices) }));
+      if (queue.length) { quiz = { kind: 'mistakes', title: 'Mistake practice', total: queue.length, done: 0, queue, right: 0, tries: 0 }; renderQuestion(); }
+    } else if (name === 'go-challenge') startChallenge();
+    else if (name === 'flip') { cards.flipped = !cards.flipped; renderCard(); content.querySelector('.nsub-flash')?.focus(); }
+    else if (name === 'card') { if (arg === 'yes') cards.known++; cards.i++; cards.flipped = false; renderCard(); }
+    else if (name === 'sort') {
+      const [word, cat] = lab.list[lab.i], cats = SORTS[subjectId].cats, ok = cat === Number(arg);
+      if (ok) lab.right++;
+      lab.note = `${ok ? '✓ Yes!' : 'Not quite.'} ${cap(word)}: ${cats[cat]}.`;
+      lab.i++;
+      renderLab();
+    } else if (name === 'event') {
+      if (lab.order[lab.placed] === EVENTS[Number(arg)]) { lab.placed++; lab.note = '✓ Right!'; } else { lab.slips++; lab.note = 'Something else happened before that. Try again.'; }
+      renderLab();
+    } else if (name === 'paint') { lab[arg] = extra; renderLab(); }
   }
 
   document.addEventListener('click', event => {
     const target = event.target instanceof Element ? event.target : null;
     if (!target) return;
-
-    const subBtn = target.closest('[data-nsub]');
-    if (subBtn) {
-      activeSubjectId = subBtn.dataset.nsub;
-      document.querySelectorAll('.nsub-pill').forEach(p => p.classList.toggle('active', p.dataset.nsub === activeSubjectId));
-      if (activeSubjectId === 'math') {
-        window.homeView?.();
-        return;
-      }
-      const sub = SUBJECTS.find(s => s.id === activeSubjectId);
-      if (sub) renderSubjectHome(sub);
-      return;
-    }
-
-    const lessonCard = target.closest('[data-nsub-lesson]');
-    if (lessonCard) {
-      const sub = SUBJECTS.find(s => s.id === activeSubjectId);
-      if (!sub) return;
-      activeLessonIdx = Number(lessonCard.dataset.nsubLesson) || 0;
-      activeQIdx = 0;
-      renderSubjectQuestion(sub);
-      return;
-    }
-
-    if (target.closest('[data-nsub-back]')) {
-      const sub = SUBJECTS.find(s => s.id === activeSubjectId);
-      if (sub) renderSubjectHome(sub);
-      return;
-    }
-
-    const choiceBtn = target.closest('[data-nsub-choice]');
-    if (choiceBtn) {
-      selectedChoice = choiceBtn.dataset.nsubChoice;
-      document.querySelectorAll('.nsub-choice-btn').forEach(b => b.classList.toggle('selected', b === choiceBtn));
-      return;
-    }
-
-    const checkBtn = target.closest('[data-nsub-check]');
-    if (checkBtn) {
-      const sub = SUBJECTS.find(s => s.id === activeSubjectId);
-      if (!sub) return;
-      const lesson = sub.lessons[activeLessonIdx];
-      const q = lesson.qs[activeQIdx];
-      const fb = document.querySelector('#nsub-feedback');
-      if (!selectedChoice) {
-        window.showToast?.('Pick an answer first!');
-        return;
-      }
-      if (checkBtn.dataset.nsubNext === 'true') {
-        activeQIdx++;
-        if (activeQIdx >= lesson.qs.length) renderSubjectComplete(sub);
-        else renderSubjectQuestion(sub);
-        return;
-      }
-      if (selectedChoice === q.a) {
-        if (fb) {
-          fb.className = 'feedback success';
-          fb.textContent = `✓ Correct! ${q.exp} (+10 XP)`;
-        }
-        if (typeof window.setXpBalance === 'function' && typeof window.getXpBalance === 'function') {
-          window.setXpBalance(window.getXpBalance() + 10, `${sub.name}: ${lesson.title}`);
-          window.syncProfile?.();
-        }
-        checkBtn.textContent = activeQIdx + 1 >= lesson.qs.length ? 'Finish lesson ✓' : 'Next question →';
-        checkBtn.dataset.nsubNext = 'true';
-      } else {
-        if (fb) {
-          fb.className = 'feedback error';
-          fb.textContent = `Not quite — hint: ${q.exp}`;
-        }
-      }
+    const pill = target.closest('[data-nsub]');
+    if (pill) { switchSubject(pill.dataset.nsub); return; }
+    if (subjectId === 'math') return;
+    const choice = target.closest('[data-nsub-choice]');
+    if (choice) { chooseAnswer(Number(choice.dataset.nsubChoice)); return; }
+    const action = target.closest('[data-nsub-do]');
+    if (action) runAction(action.dataset.nsubDo);
+  });
+  content.addEventListener('input', event => {
+    const id = event.target.id;
+    if (id === 'nsub-temp' || id === 'nsub-code') updateLiveLab();
+    else if (id === 'nsub-notes') writeKey(`numoraSubjectNotes_${subjectId}`, event.target.value);
+    else if (id === 'nsub-search') {
+      const term = event.target.value.trim().toLowerCase();
+      let any = false;
+      content.querySelectorAll('.nsub-group').forEach(group => {
+        let shown = false;
+        group.querySelectorAll('.nsub-lesson-card,.nsub-item').forEach(item => {
+          const hit = item.textContent.toLowerCase().includes(term);
+          item.classList.toggle('hidden', !hit);
+          shown = shown || hit;
+        });
+        group.classList.toggle('hidden', !shown);
+        any = any || shown;
+      });
+      document.querySelector('#nsub-none')?.classList.toggle('hidden', any);
     }
   });
-
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ensureSubjectBar);
-  else ensureSubjectBar();
+  markPills();
 })();
