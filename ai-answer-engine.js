@@ -1354,6 +1354,21 @@
     const q = question.trim();
     const low = q.toLowerCase();
 
+    const asksAge = /\b(how old are you|your age|what'?s your age|when were you born)\b/i.test(low);
+    const asksGrandparents = /\b(grandparents?|grandma|grandpa|grandmother|grandfather)\b/i.test(low);
+    const asksParents = /\b(parents?|mom|dad|mother|father|family|your life|about your life)\b/i.test(low);
+    if (asksAge || asksGrandparents || asksParents) {
+      if ((asksAge && (asksParents || asksGrandparents)) || (asksParents && asksGrandparents) || /\b(family|your life|about your life)\b/i.test(low)) {
+        return `Here’s my life and family story! 😊\n\n1. **Age**: I’m **12 years old** (in AI years), living inside the Numora app.\n2. **Parents**: My mom is **Ada** (a super-organized logic and geometry builder) and my dad is **Pascal** (an algebra and fraction-pie baker).\n3. **Grandparents**: **Grandma Hypatia** (a geometry & astronomy storyteller) and **Grandpa Euler** (a classic puzzles & patterns grandmaster).`;
+      }
+      if (asksAge) {
+        return `I’m **12 years old** (in AI years)! Old enough to love algebra, puzzles, and science, and young enough to still get excited about every new question you ask.`;
+      }
+      if (asksGrandparents) {
+        return `My grandparents are **Grandma Hypatia** (she tells awesome stories about geometry, stars, and shapes) and **Grandpa Euler** (a puzzle and pattern grandmaster who taught me all his favorite math tricks)!`;
+      }
+      return `My parents are **Mom Ada** (super organized and loves logic and geometry) and **Dad Pascal** (into algebra and baking fraction pies)!`;
+    }
     if (/\bnumora\b/i.test(low)) {
       const isYesNo = /^(?:hey\b.*?\b(?:you\s+know|are\s+you|do\s+you)|do\s+you|are\s+you|does\s+numora|is\s+numora|can\s+(?:i|you|numora)|will\s+you|you\s+know\s+you(?:'re|\s+are))/i.test(low);
       if (/\b(going\s+to\s+numora|part\s+of\s+numora|in\s+numora|from\s+numora|inside\s+numora|know\s+numora)\b/i.test(low) || (isYesNo && !/\b(xp|streak|mistake|lesson|quiz|timed|game|lab)\b/i.test(low))) {

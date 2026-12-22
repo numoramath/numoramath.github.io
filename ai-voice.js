@@ -226,4 +226,72 @@
       stopVoice();
     }
   }, true);
+
+  // Text-to-Speech: speak the AI's answer out loud
+  function formatForSpeech(text) {
+    return String(text || '')
+      .replace(/\*\*(.+?)\*\*/g, '$1')
+      .replace(/\*(.+?)\*/g, '$1')
+      .replace(/×/g, ' times ')
+      .replace(/÷/g, ' divided by ')
+      .replace(/[−–]/g, ' minus ')
+      .replace(/²/g, ' squared ')
+      .replace(/³/g, ' cubed ')
+      .replace(/√/g, ' square root of ')
+      .replace(/π/g, ' pi ')
+      .replace(/(\d+)\s*\/\s*(\d+)/g, '$1 over $2')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function splitSpeechChunks(text, maxLen = 170) {
+    const parts = text.split(/(?<=[.!?\n])\s+/).filter(Boolean);
+    const chunks = [];
+    for (const part of parts) {
+      if (part.length <= maxLen) {
+        chunks.push(part);
+      } else {
+        const words = part.split(/\s+/);
+        let current = '';
+        for (const w of words) {
+          if ((current + ' ' + w).trim().length > maxLen) {
+            if (current) chunks.push(current.trim());
+            current = w;
+          } else {
+            current = (current + ' ' + w).trim();
+          }
+        }
+        if (current) chunks.push(current.trim());
+      }
+    }
+    return chunks;
+  }
+
+  window.numoraSpeakAnswer = function (text) {
+    if (!('speechSynthesis' in window) || !text) return;
+    try {
+      window.speechSynthesis.cancel();
+      const spoken = formatForSpeech(text);
+      if (!spoken) return;
+      const chunks = splitSpeechChunks(spoken);
+      const lang = window.numoraSettings?.voice_language || 'en-US';
+      let idx = 0;
+      function speakNext() {
+        if (idx >= chunks.length) return;
+        const utterance = new SpeechSynthesisUtterance(chunks[idx++]);
+        utterance.lang = lang;
+        utterance.rate = 1;
+        utterance.pitch = 1;
+        utterance.onend = speakNext;
+        window.speechSynthesis.speak(utterance);
+      }
+      speakNext();
+    } catch {}
+  };
+
+  window.numoraStopSpeaking = function () {
+    if ('speechSynthesis' in window) {
+      try { window.speechSynthesis.cancel(); } catch {}
+    }
+  };
 })();
