@@ -73,7 +73,7 @@
       p: saved.p && typeof saved.p === 'object' ? saved.p : {},
       c: Number(saved.c) || 0, a: Number(saved.a) || 0,
       day: saved.day || '', n: Number(saved.n) || 0, run: Number(saved.run) || 0,
-      best: Number(saved.best) || 0, mt: Number(saved.mt) || 0, tf: Number(saved.tf) || 0,
+      best: Number(saved.best) || 0, mt: Number(saved.mt) || 0, tf: Number(saved.tf) || 0, ht: Number(saved.ht) || 0, ct: Number(saved.ct) || 0,
       row: Number(saved.row) || 0, bg: Array.isArray(saved.bg) ? saved.bg : [], tl: Number(saved.tl) || 0,
       dq: saved.dq && typeof saved.dq === 'object' ? saved.dq : {},
       mw: Array.isArray(saved.mw) ? saved.mw : []
@@ -292,6 +292,7 @@
       ['🔗', 'Match Master', 'Finish a Match up in 60 seconds', s.mt > 0 && s.mt <= 60],
       ['⚖️', 'Fact Checker', 'Get 5 in a row in True or false', s.tf >= 5],
       ['🧩', 'Tool Master', TOOL_GOALS[subjectId]?.[0] || 'Get 7 of 8 in the ' + LABS2[subjectId], s.tl >= (TOOL_GOALS[subjectId]?.[1] || 7)],
+      ['🔎', 'Word Finder', 'Finish a Word search with no help', s.ht > 0], ['✏️', 'Crossword Champ', 'Finish a Crossword with no hints', s.ct > 0],
       ['📅', 'Daily Thinker', 'Get 5 daily questions right', (Number(s.dq.n) || 0) >= 5]
     ].map(([icon, name, how, got]) => [icon, name, how, got || s.bg.includes(name)]);
     s.bg = list.filter(b => b[3]).map(b => b[1]);
@@ -542,6 +543,16 @@
     checkScramble();
   });
 
+  // Best time for a puzzle finished with no help. Returns what to tell the learner.
+  const clockText = seconds => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+  function puzzleTime(key, from, helped) {
+    if (helped) return ' Finish one with no help to set a best time.';
+    const s = state(), seconds = Math.max(1, Math.round((Date.now() - from) / 1000)), best = !s[key] || seconds < s[key];
+    if (best) { s[key] = seconds; badgeList(s); saveState(s); }
+    return ` Time: ${clockText(seconds)}. ${best ? 'That’s your best time! 🏆' : `Your best is ${clockText(s[key])}.`}`;
+  }
+  const bestText = key => (state()[key] ? ` Your best time is ${clockText(state()[key])}.` : '');
+
   // ---------- word search: tap the first letter of a word, then the last ----------
   const HUNT = 9;
   let hunt = null;
@@ -550,7 +561,7 @@
     const facts = pool.filter((f, i) => pool.findIndex(g => g[0].toLowerCase() === f[0].toLowerCase()) === i).slice(0, 6);
     let grid = null;
     while (!grid) grid = placeWords(facts.map(f => f[0].toUpperCase()));
-    hunt = { facts, grid, found: [], cells: [], first: -1, at: 0, shown: false, right: 0, note: 'Tap the first letter of a word, then its last letter.' };
+    hunt = { facts, grid, found: [], cells: [], first: -1, at: 0, shown: false, right: 0, helped: false, from: Date.now(), note: 'Tap the first letter of a word, then its last letter.' };
     renderHunt();
   }
   function placeWords(list) {
@@ -575,7 +586,7 @@
   }
   function renderHunt() {
     const { facts, grid, found, cells, first, note, shown } = hunt, over = found.length === facts.length;
-    page('Word search', 'FIND THE HIDDEN WORDS', 'Word search', 'Read each clue, then find its word. Words go across, down or slanted.',
+    page('Word search', 'FIND THE HIDDEN WORDS', 'Word search', `Read each clue, then find its word. Words go across, down or slanted.${bestText('ht')}`,
       `${levelPicker(state())}<section class="card nsub-hunt"><p role="status">${esc(note)}</p><div class="nsub-hunt-grid" role="group" aria-label="Letters">${grid.map((letter, i) => `<button type="button" class="${cells.includes(i) ? 'found' : ''}${i === first ? ' picked' : ''}" data-nsub-do="hunt:cell:${i}" tabindex="${i === hunt.at ? 0 : -1}" aria-label="${letter}, row ${Math.floor(i / HUNT) + 1}, column ${i % HUNT + 1}${cells.includes(i) ? ', found' : ''}">${letter}</button>`).join('')}</div><div class="nsub-row">${over ? btn('view:hunt', 'Play again →', true) : `${btn('hunt:words', shown ? 'Hide the words' : 'Show the words')}${btn('hunt:reveal', 'Find one for me')}`}</div><ul>${facts.map(([term, clue], i) => `<li class="${found.includes(i) ? 'done' : ''}">${found.includes(i) || shown ? `<strong>${esc(term)}</strong>: ` : ''}${esc(cap(clue))} <small>(${term.length} letters)</small></li>`).join('')}</ul></section>`);
   }
   function huntFound(i, cells, mine) {
@@ -583,12 +594,13 @@
     hunt.cells.push(...cells);
     if (mine) { hunt.right++; recordAnswer(true); }
     noteWord(term, mine);
-    hunt.note = `${mine ? '✓ You found' : 'Here it is:'} ${term}!${wins ? ` All done. You found ${hunt.right} of ${hunt.facts.length} yourself.` : ''}`;
+    hunt.note = `${mine ? '✓ You found' : 'Here it is:'} ${term}!${wins ? ` All done. You found ${hunt.right} of ${hunt.facts.length} yourself.${puzzleTime('ht', hunt.from, hunt.helped)}` : ''}`;
   }
   function huntAct(what, cell) {
     const top = window.scrollY, words = hunt.facts.map(f => f[0].toUpperCase()), left = words.map((w, i) => i).filter(i => !hunt.found.includes(i));
-    if (what === 'words') hunt.shown = !hunt.shown;
+    if (what === 'words') { hunt.shown = !hunt.shown; hunt.helped = true; }
     else if (what === 'reveal' && left.length) {
+      hunt.helped = true;
       const i = left[0];
       for (let from = 0; from < HUNT * HUNT; from++) {
         const cells = [1, HUNT, HUNT + 1].map(step => from + step * (words[i].length - 1)).filter(to => to < HUNT * HUNT).map(to => lineOf(from, to)).find(line => line?.map(c => hunt.grid[c]).join('') === words[i]);
@@ -641,7 +653,7 @@
     words.sort((a, b) => a.down - b.down || a.num - b.num);
     const letters = {};
     words.forEach(w => w.cells.forEach((cell, i) => { letters[cell] = w.text[i]; }));
-    cross = { words, rows, cols, starts, letters, typed: {}, shown: new Set(), wrong: new Set(), at: words[0].cells[0], word: 0, note: 'Tap a clue or a square, then type.' };
+    cross = { words, rows, cols, starts, letters, typed: {}, shown: new Set(), wrong: new Set(), at: words[0].cells[0], word: 0, from: Date.now(), note: 'Tap a clue or a square, then type.' };
     renderCross();
   }
   function crossTry(list) {
@@ -683,7 +695,7 @@
     }
     const clues = down => words.map((w, i) => ({ w, i })).filter(x => x.w.down === down).map(({ w, i }) => `<li><button type="button" class="${w.done ? 'done' : ''}${i === word && !over ? ' on' : ''}" data-nsub-do="cross:clue:${i}"><b>${w.num}</b> ${w.done ? `<strong>${esc(w.term)}</strong>: ` : ''}${esc(cap(w.clue))} <small>(${w.text.length})</small></button></li>`).join('');
     const group = (name, down) => (clues(down) ? `<h2>${name}</h2><ul>${clues(down)}</ul>` : '');
-    page('Crossword', 'FILL IN THE WORDS', 'Crossword', 'Use the clues to fill in the squares.',
+    page('Crossword', 'FILL IN THE WORDS', 'Crossword', `Use the clues to fill in the squares.${bestText('ct')}`,
       `${levelPicker(state())}<section class="card nsub-cross"><p role="status">${esc(note)}</p><div class="nsub-cross-grid" style="--cols:${cols}">${squares}</div><div class="nsub-row">${over ? btn('view:cross', 'New crossword →', true) : `${btn('cross:check', 'Check', true)}${btn('cross:letter', '💡 Show a letter')}`}</div><div class="nsub-cross-clues">${group('Across', 0)}${group('Down', 1)}</div></section>`);
     if (over) content.querySelector('[data-nsub-do="view:cross"]')?.focus({ preventScroll: true });
     else if (cross.active) content.querySelector(`[data-cross="${at}"]`)?.focus({ preventScroll: true });
@@ -699,7 +711,7 @@
       noteWord(w.term, mine);
       cross.note = `✓ ${w.term}!`;
     }
-    if (cross.words.every(w => w.done)) cross.note = '🎉 You finished the crossword!';
+    if (cross.words.every(w => w.done)) cross.note = `🎉 You finished the crossword!${puzzleTime('ct', cross.from, cross.shown.size > 0)}`;
     else if (cross.words[cross.word].done) { cross.word = cross.words.findIndex(w => !w.done); const w = cross.words[cross.word]; cross.at = w.cells.find(cell => cross.typed[cell] !== cross.letters[cell]); }
   }
   function crossAct(what, i) {
