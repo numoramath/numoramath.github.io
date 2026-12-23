@@ -4,7 +4,17 @@
   if (!root || !title) return;
   const KEY = 'numoraSubject_mathWeekly', TOTAL = 12;
   let round = null;
-  const esc = value => escapeHtmlText(value);
+  // First scores from the last 10 weeks, for both weekly mixes. Saved as [[week, score], ...], oldest first.
+  const past = saved => (Array.isArray(saved.h) ? saved.h : saved.w ? [[saved.w, saved.s]] : []).filter(x => Array.isArray(x) && /^\d{4}-\d\d-\d\d$/.test(x[0]) && Number.isFinite(x[1]));
+  window.numoraWeeks = {
+    add: (saved, now, score) => { const list = past(saved); return (list.some(([w]) => w === now) ? list : [...list, [now, score]]).slice(-10); },
+    chart(saved, total) {
+      const list = past(saved);
+      if (!list.length) return '';
+      const label = w => new Date(`${w}T12:00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+      return `<section class="card mw-chart"><h2>Your weekly scores</h2><ul>${list.map(([w, s]) => `<li title="Week of ${label(w)}: ${s} of ${total}"><span>${label(w)}</span><span class="mw-track" aria-hidden="true"><i style="width:${Math.min(100, s / total * 100)}%"></i></span><b>${s}<small> of ${total}</small></b></li>`).join('')}</ul><p>Each date is the Monday that week began.</p></section>`;
+    }
+  };  const esc = value => escapeHtmlText(value);
   const read = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch { return {}; } };
   const week = () => { const d = new Date(); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
   const shuffle = list => { const a = list.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -33,7 +43,7 @@
     round = null;
     const saved = read(), done = saved.w === week();
     page('Weekly mix', `${TOTAL} questions from your ${esc(selectedGrade)} lessons. Your first try each week is the one that counts.`,
-      `<section class="card empty-state"><div class="mw-big">🏁</div><h2>${done ? `This week: ${saved.s} of ${TOTAL}` : 'You haven’t played this week'}</h2><p>${saved.n ? `Best score: ${saved.best} of ${TOTAL} · Weeks played: ${saved.n}` : 'Every question gets one try, so take your time.'}</p><button type="button" class="primary-btn" data-mw="start">${done ? 'Play again for practice →' : 'Start the weekly mix →'}</button></section>`);
+      `<section class="card empty-state"><div class="mw-big">🏁</div><h2>${done ? `This week: ${saved.s} of ${TOTAL}` : 'You haven’t played this week'}</h2><p>${saved.n ? `Best score: ${saved.best} of ${TOTAL} · Weeks played: ${saved.n}` : 'Every question gets one try, so take your time.'}</p><button type="button" class="primary-btn" data-mw="start">${done ? 'Play again for practice →' : 'Start the weekly mix →'}</button></section>${window.numoraWeeks.chart(saved, TOTAL)}`);
   }
   function show() {
     const q = round.list[round.i], a = round.answered;
@@ -61,7 +71,7 @@
   }
   function finish() {
     const saved = read(), first = saved.w !== week(), { right } = round, total = round.list.length;
-    localStorage.setItem(KEY, JSON.stringify({ w: week(), s: first ? right : saved.s, best: Math.max(Number(saved.best) || 0, right), n: (Number(saved.n) || 0) + (first ? 1 : 0) }));
+    localStorage.setItem(KEY, JSON.stringify({ w: week(), s: first ? right : saved.s, best: Math.max(Number(saved.best) || 0, right), n: (Number(saved.n) || 0) + (first ? 1 : 0), h: window.numoraWeeks.add(saved, week(), right) }));
     awardEarnedBadges();
     saveCurrentAccountProgress();
     round = null;

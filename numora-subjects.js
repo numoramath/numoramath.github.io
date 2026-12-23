@@ -153,7 +153,7 @@
   function finishWeekly(right, total) {
     const saved = readJson(WEEKLY_KEY, {}), first = saved.w !== weekKey();
     const best = Math.max(Number(saved.best) || 0, right);
-    writeKey(WEEKLY_KEY, JSON.stringify({ w: weekKey(), s: first ? right : saved.s, best, n: (Number(saved.n) || 0) + (first ? 1 : 0) }));
+    writeKey(WEEKLY_KEY, JSON.stringify({ w: weekKey(), s: first ? right : saved.s, best, n: (Number(saved.n) || 0) + (first ? 1 : 0), h: window.numoraWeeks.add(saved, weekKey(), right) }));
     window.awardEarnedBadges?.();
     showResult(right === total ? '🏆' : '🏁', `Weekly mix: ${right} of ${total}!`, first ? 'That’s your score for this week. A new week starts on Monday.' : `That was for practice. Your score this week is ${saved.s} of ${total}.`, btn('view:weekly', 'See my weekly scores', true));
   }
@@ -190,7 +190,7 @@
         ? `<span class="skill-tag">${esc(LEVELS[s.lv].toUpperCase())} · ${esc(sub().name.toUpperCase())}</span><h2>${esc(next.title)}</h2><p>${esc(next.desc)}</p><p>${count ? `Pick up where you left off · ${count} of ${LESSON_LENGTH} questions` : 'Your next lesson is ready to go.'}</p>${bar(count * 10)}${btn(`lesson:${next.id}`, count ? 'Continue lesson →' : 'Start lesson →', true)}`
         : `<span class="skill-tag">LEVEL COMPLETE</span><h2>You finished ${esc(LEVELS[s.lv])} ${esc(sub().name)}! 🏆</h2><p>Try another level, or keep your skills sharp with a mixed quiz.</p>${btn('view:mixed', 'Take a mixed quiz →', true)} <button type="button" class="secondary-btn" data-certificate="${esc(`Numora ${sub().name}`)}" data-group="${esc(`All ${levelLessons.length} ${LEVELS[s.lv]} lessons`)}" data-why="for finishing every lesson in">🎓 Get your certificate</button>`;
       page('My learning', `NUMORA ${sub().name.toUpperCase()}`, `${sub().icon} Welcome to Numora ${esc(sub().name)}`, sub().tagline,
-        `${levelPicker(s)}<div class="nsub-home"><section class="card nsub-next">${main}</section><section class="card nsub-snap"><h3>Your ${esc(sub().name)} snapshot</h3><dl><div><dt>Answer accuracy</dt><dd>${s.a ? Math.round(s.c / s.a * 100) + '%' : '—'}</dd></div><div><dt>${esc(sub().name)} streak</dt><dd>${streakOf(s)} day${streakOf(s) === 1 ? '' : 's'}</dd></div><div><dt>Correct today</dt><dd>${today} of ${goal}</dd></div><div><dt>Lessons finished</dt><dd>${finished} of ${levelLessons.length}</dd></div></dl></section></div>${dailyCard(s)}
+        `${levelPicker(s)}<div class="nsub-home"><section class="card nsub-next">${main}</section><section class="card nsub-snap"><h3>Your ${esc(sub().name)} snapshot</h3><dl><div><dt>Answer accuracy</dt><dd>${s.a ? Math.round(s.c / s.a * 100) + '%' : '—'}</dd></div><div><dt>${esc(sub().name)} streak</dt><dd>${streakOf(s)} day${streakOf(s) === 1 ? '' : 's'}</dd></div><div><dt>Correct today</dt><dd>${today} of ${goal}</dd></div><div><dt>Lessons finished</dt><dd>${finished} of ${levelLessons.length}</dd></div></dl></section></div>${wordCard(s)}${dailyCard(s)}
         <div class="section-heading"><h2>${esc(LEVELS[s.lv])} lessons</h2>${btn('view:library', 'See all lessons')}</div>${grid(levelLessons, s)}
         <div class="section-heading"><h2>More ways to learn</h2></div><div class="nsub-tools">${['lab', 'lab2', 'match', 'scramble', 'truth', 'cards', 'challenge', 'mixed', 'weekly', 'missed'].map(id => { const v = VIEWS.find(x => x[0] === id); return `<button type="button" class="card" data-nsub-do="view:${id}"><span>${v[1]}</span><strong>${esc(viewName(v))}</strong></button>`; }).join('')}</div>`);
     },
@@ -242,7 +242,7 @@
     weekly() {
       const saved = readJson(WEEKLY_KEY, {}), done = saved.w === weekKey();
       page('Weekly mix', 'EVERY SUBJECT AT ONCE', 'Weekly mix', '12 questions: 2 from each subject, at the level you picked there. Your first try each week is the one that counts.',
-        `<section class="card empty-state"><div class="nsub-big">🏁</div><h2>${done ? `This week: ${saved.s} of 12` : 'You haven’t played this week'}</h2><p>${saved.n ? `Best score: ${saved.best} of 12 · Weeks played: ${saved.n}` : 'Every question gets one try, so take your time.'}</p>${btn('go-weekly', done ? 'Play again for practice →' : 'Start the weekly mix →', true)}</section>`);
+        `<section class="card empty-state"><div class="nsub-big">🏁</div><h2>${done ? `This week: ${saved.s} of 12` : 'You haven’t played this week'}</h2><p>${saved.n ? `Best score: ${saved.best} of 12 · Weeks played: ${saved.n}` : 'Every question gets one try, so take your time.'}</p>${btn('go-weekly', done ? 'Play again for practice →' : 'Start the weekly mix →', true)}</section>${window.numoraWeeks.chart(saved, 12)}`);
     },
     progress() {
       const s = state(), total = allLessons().length;
@@ -305,6 +305,13 @@
     const order = list => [...list].sort((x, y) => mix(seed + x) - mix(seed + y));
     const others = order(lesson.facts.filter(f => f !== fact).map(f => f[0])).slice(0, 3);
     return { term: fact[0], clue: fact[1], choices: order([fact[0], ...others]) };
+  }
+  // A new word each day. It is never the answer to that day's question.
+  function wordCard(s) {
+    const all = lessonsFor(s.lv).flatMap(l => l.facts.map(([term, clue]) => ({ term, clue, lesson: l })));
+    // Goes through the list in big steps, so words don't come back until all were shown.
+    const day = Math.floor(new Date(`${dayKey()}T12:00:00`).getTime() / 864e5), at = day * 7 % all.length, w = all[at].term === daily(s).term ? all[(at + 1) % all.length] : all[at];
+    return `<section class="card nsub-daily nsub-word-day"><div><span class="skill-tag">💡 WORD OF THE DAY</span></div><h2>${esc(w.term)}</h2><p>${esc(cap(w.clue))}.</p>${btn(`lesson:${w.lesson.id}`, `Learn more in ${w.lesson.title} →`)}</section>`;
   }
   function dailyCard(s) {
     const top = `<div><span class="skill-tag">📅 QUESTION OF THE DAY</span></div>`, right = Number(s.dq.n) || 0, total = right ? ` You have ${right} right so far.` : '';

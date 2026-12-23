@@ -150,3 +150,15 @@ body.dark .nsub-feedback.bad,body[data-theme=dark] .nsub-feedback.bad{color:#ff9
 .mw-home h2{margin:0;font-size:18px}
 .mw-home p{margin:4px 0 0;color:var(--muted);line-height:1.4}
 .mw-flag{font-size:30px}
+.nsub-word-day{margin-bottom:0}
+.nsub-word-day h2{margin:12px 0 4px}
+.nsub-word-day p{margin:0 0 14px;line-height:1.5}
+.mw-chart{margin-top:18px;padding:22px}
+.mw-chart h2{margin:0 0 12px;font-size:18px}
+.mw-chart ul{list-style:none;margin:0;padding:0}
+.mw-chart li{display:grid;grid-template-columns:58px 1fr 62px;align-items:center;gap:10px;padding:6px 0;font-size:14px}
+.mw-chart small,.mw-chart p{color:var(--muted);font-weight:400}
+.mw-chart p{margin:10px 0 0;font-size:13px}
+.mw-chart b{text-align:right}
+.mw-track{height:14px;border-bottom:1px solid var(--line)}
+.mw-track i{display:block;height:100%;background:color-mix(in srgb,var(--violet) 50%,var(--ink));border-radius:0 4px 4px 0}
