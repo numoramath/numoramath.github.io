@@ -180,3 +180,20 @@ body.dark .nsub-feedback.bad,body[data-theme=dark] .nsub-feedback.bad{color:#ff9
 .tp-list li{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
 .tp-list li strong{flex:1;font-weight:600;line-height:1.4}
 .tp-list li.done strong{color:var(--muted);text-decoration:line-through}
+/* crossword */
+.nsub-cross{padding:20px}
+.nsub-cross>p{margin:0 0 14px;font-weight:600;min-height:3em;text-align:center}
+.nsub-cross-grid{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:3px;max-width:calc(var(--cols)*46px);margin:0 auto}
+.nsub-cross-grid label{position:relative;display:block;aspect-ratio:1}
+.nsub-cross-grid small{position:absolute;top:2px;left:4px;font-size:10px;font-weight:700;color:var(--ink);pointer-events:none}
+.nsub-cross-grid input{box-sizing:border-box;width:100%;height:100%;padding:6px 0 0;border:1.5px solid var(--muted);border-radius:6px;background:var(--paper);color:var(--ink);font:700 clamp(16px,4.4vw,20px) 'Space Grotesk',sans-serif;text-align:center;text-transform:uppercase}
+.nsub-cross-grid .on input{background:color-mix(in srgb,var(--violet) 16%,var(--paper))}
+.nsub-cross-grid input:focus{outline:3px solid var(--violet);outline-offset:-2px}
+.nsub-cross-grid .shown input{font-style:italic}
+.nsub-cross-grid .wrong input{border-color:#d3523d;background:color-mix(in srgb,#d3523d 18%,var(--paper))}
+.nsub-cross-grid .right input{border-color:#1c9a73;background:color-mix(in srgb,#1c9a73 20%,var(--paper))}
+.nsub-cross-clues h2{margin:20px 0 6px;font-size:17px}
+.nsub-cross-clues ul{list-style:none;margin:0;padding:0}
+.nsub-cross-clues button{width:100%;padding:9px 10px;border:0;border-radius:8px;background:none;color:var(--ink);font:400 15px/1.4 'DM Sans',sans-serif;text-align:left;cursor:pointer}
+.nsub-cross-clues button.on{background:color-mix(in srgb,var(--violet) 13%,var(--paper))}
+.nsub-cross-clues button.done,.nsub-cross-clues small{color:var(--muted)}

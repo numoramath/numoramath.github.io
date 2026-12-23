@@ -14,6 +14,8 @@
   }
   // The plan stays the same all day. Today's choices: a math lesson, a lesson and a daily question
   // from the subjects practiced least, and then missed words or the weekly mix.
+  // Plans finished before the count was saved only show as "won".
+  const finishedPlans = plan => (Number.isFinite(plan.n) ? plan.n : plan.won ? 1 : 0);
   function todayPlan() {
     const today = api.today(), old = read(KEY);
     if (old.d === today && Array.isArray(old.items)) {
@@ -30,7 +32,7 @@
     const missed = [...list].sort((a, b) => b.missed.length - a.missed.length)[0];
     if (missed.missed.length) items.push({ kind: 'missed', id: missed.id, words: missed.missed.slice(0, 15) });
     else if (read('numoraSubject_weekly').w !== monday()) items.push({ kind: 'weekly' });
-    const plan = { d: today, items: items.filter(Boolean), won: false };
+    const plan = { d: today, items: items.filter(Boolean), won: false, n: finishedPlans(old) };
     save(plan);
     return plan;
   }
@@ -59,7 +61,7 @@
   function render() {
     const { plan, rows, left } = check(), count = rows.length;
     title.textContent = 'Today’s plan';
-    root.innerHTML = `<div class="page-wrap"><div class="hero-row"><div><span class="eyebrow">A LITTLE OF EVERYTHING</span><h1>Today’s plan</h1><p>Picked from Math and all your other subjects. A new plan comes every day.</p></div></div>
+    root.innerHTML = `<div class="page-wrap"><div class="hero-row"><div><span class="eyebrow">A LITTLE OF EVERYTHING</span><h1>Today’s plan</h1><p>Picked from Math and all your other subjects. A new plan comes every day.${finishedPlans(plan) ? ` Plans finished: ${finishedPlans(plan)}.` : ''}</p></div></div>
       <section class="card tp-list"><h2>${count - left} of ${count} done</h2><ul>${rows.map((r, i) => `<li class="${r.done ? 'done' : ''}"><span aria-hidden="true">${r.done ? '✅' : r.icon}</span><strong>${esc(r.text)}</strong>${r.done ? '<small>Done</small>' : `<button type="button" class="secondary-btn" data-plan="${i}" aria-label="Start: ${esc(r.text)}">Go →</button>`}</li>`).join('')}</ul>
       <button type="button" class="${left || plan.won ? 'secondary-btn' : 'primary-btn'}" data-plan="prize" ${left || plan.won ? 'disabled' : ''}>${plan.won ? '🎉 Plan finished! See you tomorrow' : left ? `🔒 ${left} more to finish` : `🎁 Get +${BONUS} XP`}</button></section></div>`;
   }
@@ -82,12 +84,14 @@
     const { plan, rows, left } = check();
     if (button.dataset.plan !== 'prize') { rows[Number(button.dataset.plan)]?.go(); return; }
     if (left || plan.won) return;
+    plan.n = finishedPlans(plan) + 1;
     plan.won = true;
     save(plan);
     setXpBalance(getXpBalance() + BONUS, 'Today’s plan');
     saveCurrentAccountProgress();
     if (localStorage.getItem('numoraReduceMotion') !== 'true' && localStorage.getItem('numoraLessonCelebrations') !== 'false') window.launchNumoraConfetti?.();
     showToast(`Plan finished! +${BONUS} XP`);
+    awardEarnedBadges();
     render();
   }, true);
 })();

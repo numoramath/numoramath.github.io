@@ -20,7 +20,7 @@
   const VIEWS = [
     ['home', '⌂', 'My learning'], ['library', '◈', 'Skill library'], ['saved', '☆', 'Saved skills'],
     ['vocab', '▤', 'Vocabulary'], ['cards', '🗂', 'Flashcards'], ['lab', '🧪', ''], ['lab2', '🧩', ''],
-    ['match', '🔗', 'Match up'], ['scramble', '🔤', 'Word scramble'], ['truth', '⚖️', 'True or false'], ['hunt', '🔎', 'Word search'], ['mixed', '✎', 'Mixed quiz'], ['challenge', '⏱', 'Timed challenge'], ['review', '↺', 'Review lessons'],
+    ['match', '🔗', 'Match up'], ['scramble', '🔤', 'Word scramble'], ['truth', '⚖️', 'True or false'], ['hunt', '🔎', 'Word search'], ['cross', '✏️', 'Crossword'], ['mixed', '✎', 'Mixed quiz'], ['challenge', '⏱', 'Timed challenge'], ['review', '↺', 'Review lessons'],
     ['mistakes', '📓', 'Mistake notebook'], ['missed', '🎯', 'Words I missed'], ['weekly', '🏁', 'Weekly mix'], ['progress', '◒', 'Progress'], ['badges', '✹', 'Badges'], ['notes', '📝', 'My notes']
   ];
 
@@ -192,7 +192,7 @@
       page('My learning', `NUMORA ${sub().name.toUpperCase()}`, `${sub().icon} Welcome to Numora ${esc(sub().name)}`, sub().tagline,
         `${levelPicker(s)}<div class="nsub-home"><section class="card nsub-next">${main}</section><section class="card nsub-snap"><h3>Your ${esc(sub().name)} snapshot</h3><dl><div><dt>Answer accuracy</dt><dd>${s.a ? Math.round(s.c / s.a * 100) + '%' : '—'}</dd></div><div><dt>${esc(sub().name)} streak</dt><dd>${streakOf(s)} day${streakOf(s) === 1 ? '' : 's'}</dd></div><div><dt>Correct today</dt><dd>${today} of ${goal}</dd></div><div><dt>Lessons finished</dt><dd>${finished} of ${levelLessons.length}</dd></div></dl></section></div>${wordCard(s)}${dailyCard(s)}
         <div class="section-heading"><h2>${esc(LEVELS[s.lv])} lessons</h2>${btn('view:library', 'See all lessons')}</div>${grid(levelLessons, s)}
-        <div class="section-heading"><h2>More ways to learn</h2></div><div class="nsub-tools">${['lab', 'lab2', 'match', 'scramble', 'truth', 'hunt', 'cards', 'challenge', 'mixed', 'weekly', 'missed'].map(id => { const v = VIEWS.find(x => x[0] === id); return `<button type="button" class="card" data-nsub-do="view:${id}"><span>${v[1]}</span><strong>${esc(viewName(v))}</strong></button>`; }).join('')}</div>`);
+        <div class="section-heading"><h2>More ways to learn</h2></div><div class="nsub-tools">${['lab', 'lab2', 'match', 'scramble', 'truth', 'hunt', 'cross', 'cards', 'challenge', 'mixed', 'weekly', 'missed'].map(id => { const v = VIEWS.find(x => x[0] === id); return `<button type="button" class="card" data-nsub-do="view:${id}"><span>${v[1]}</span><strong>${esc(viewName(v))}</strong></button>`; }).join('')}</div>`);
     },
     library() {
       const s = state();
@@ -235,6 +235,7 @@
         list.length ? `<div class="nsub-row nsub-left">${btn('fix-mistakes', `Practice ${list.length > 10 ? '10 of ' : ''}${list.length} missed question${list.length === 1 ? '' : 's'} →`, true)}</div>${list.map(m => `<article class="card nsub-mistake"><span class="skill-tag">${esc(m.lesson)}</span><h3>${esc(m.q)}</h3><p>You chose <strong>${esc(m.w)}</strong>. The answer is <strong>${esc(m.a)}</strong>.</p></article>`).join('')}` : empty('📓', 'No mistakes to review', 'Questions you miss will be saved here automatically.', btn('view:home', 'Back to my learning', true)));
     },
     hunt() { startHunt(); },
+    cross() { startCross(); },
     missed() {
       const s = state(), found = s.mw.map(findWord).filter(Boolean);
       page('Words I missed', 'ONE MORE TRY', 'Words I missed', 'Words you got wrong in a quiz or a game. Get one right and it leaves the list.',
@@ -623,6 +624,134 @@
     hunt.at = to;
   });
 
+  // ---------- crossword ----------
+  const CROSS = 9;
+  let cross = null;
+  function startCross() {
+    const pool = shuffle(lessonsFor(state().lv).flatMap(l => l.facts).filter(([t]) => /^[A-Za-z]{3,9}$/.test(t)));
+    const facts = pool.filter((f, i) => pool.findIndex(g => g[0].toLowerCase() === f[0].toLowerCase()) === i);
+    let best = null;
+    for (let tries = 0; tries < 60 && (!best || best.words.length < 6); tries++) { const made = crossTry(shuffle(facts)); if (!best || made.words.length > best.words.length) best = made; }
+    // Move the puzzle to the top left corner, then number the words like a real crossword.
+    const { words } = best, top = Math.min(...words.map(w => w.r)), left = Math.min(...words.map(w => w.c));
+    words.forEach(w => { w.r -= top; w.c -= left; w.cells = [...w.text].map((_, i) => `${w.r + (w.down ? i : 0)},${w.c + (w.down ? 0 : i)}`); });
+    const rows = Math.max(...words.map(w => w.r + (w.down ? w.text.length : 1))), cols = Math.max(...words.map(w => w.c + (w.down ? 1 : w.text.length)));
+    const starts = [...new Set([...words].sort((a, b) => a.r - b.r || a.c - b.c).map(w => w.cells[0]))];
+    words.forEach(w => { w.num = starts.indexOf(w.cells[0]) + 1; });
+    words.sort((a, b) => a.down - b.down || a.num - b.num);
+    const letters = {};
+    words.forEach(w => w.cells.forEach((cell, i) => { letters[cell] = w.text[i]; }));
+    cross = { words, rows, cols, starts, letters, typed: {}, shown: new Set(), wrong: new Set(), at: words[0].cells[0], word: 0, note: 'Tap a clue or a square, then type.' };
+    renderCross();
+  }
+  function crossTry(list) {
+    const grid = {}, words = [], at = (r, c) => grid[`${r},${c}`];
+    const put = (fact, r, c, down) => { const text = fact[0].toUpperCase(); [...text].forEach((l, i) => { grid[`${r + (down ? i : 0)},${c + (down ? 0 : i)}`] = l; }); words.push({ term: fact[0], clue: fact[1], text, r, c, down: Number(down) }); };
+    // A word fits when it crosses another one and doesn't touch any other letters.
+    const fits = (text, r, c, down) => {
+      if (r < 0 || c < 0 || (down ? r : c) + text.length > CROSS || (down ? c : r) >= CROSS) return false;
+      const [dr, dc] = down ? [1, 0] : [0, 1];
+      if (at(r - dr, c - dc) || at(r + dr * text.length, c + dc * text.length)) return false;
+      let hits = 0;
+      for (let i = 0; i < text.length; i++) {
+        const y = r + dr * i, x = c + dc * i, here = at(y, x);
+        if (here) { if (here !== text[i]) return false; hits++; } else if (at(y + dc, x + dr) || at(y - dc, x - dr)) return false;
+      }
+      return hits > 0 && hits < text.length;
+    };
+    const first = list.find(f => f[0].length > 5) || list[0];
+    put(first, 4, Math.floor((CROSS - first[0].length) / 2), false);
+    for (const fact of list) {
+      if (words.length === 6) break;
+      if (fact === first) continue;
+      const text = fact[0].toUpperCase(), spots = [];
+      for (let r = 0; r < CROSS; r++) for (let c = 0; c < CROSS; c++) for (const down of [true, false]) if (fits(text, r, c, down)) spots.push([r, c, down]);
+      if (spots.length) put(fact, ...shuffle(spots)[0]);
+    }
+    return { words };
+  }
+  const crossDone = w => w.cells.every(cell => cross.typed[cell] === cross.letters[cell]);
+  function renderCross() {
+    const { words, rows, cols, starts, letters, typed, wrong, at, word, note, shown } = cross, over = words.every(w => w.done), spot = words[word];
+    let squares = '';
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+      const cell = `${r},${c}`;
+      if (!letters[cell]) { squares += '<i></i>'; continue; }
+      const here = words.filter(w => w.cells.includes(cell)), right = here.some(w => w.done), num = starts.indexOf(cell) + 1;
+      const name = here.map(w => `${w.num} ${w.down ? 'down' : 'across'}, letter ${w.cells.indexOf(cell) + 1}`).join('; ');
+      squares += `<label class="${right ? 'right' : wrong.has(cell) ? 'wrong' : ''}${spot.cells.includes(cell) && !over ? ' on' : ''}${shown.has(cell) ? ' shown' : ''}">${num ? `<small aria-hidden="true">${num}</small>` : ''}<input data-cross="${cell}" value="${typed[cell] || ''}" aria-label="${name}" autocomplete="off" autocapitalize="characters" spellcheck="false" ${right || shown.has(cell) ? 'readonly' : ''}></label>`;
+    }
+    const clues = down => words.map((w, i) => ({ w, i })).filter(x => x.w.down === down).map(({ w, i }) => `<li><button type="button" class="${w.done ? 'done' : ''}${i === word && !over ? ' on' : ''}" data-nsub-do="cross:clue:${i}"><b>${w.num}</b> ${w.done ? `<strong>${esc(w.term)}</strong>: ` : ''}${esc(cap(w.clue))} <small>(${w.text.length})</small></button></li>`).join('');
+    const group = (name, down) => (clues(down) ? `<h2>${name}</h2><ul>${clues(down)}</ul>` : '');
+    page('Crossword', 'FILL IN THE WORDS', 'Crossword', 'Use the clues to fill in the squares.',
+      `${levelPicker(state())}<section class="card nsub-cross"><p role="status">${esc(note)}</p><div class="nsub-cross-grid" style="--cols:${cols}">${squares}</div><div class="nsub-row">${over ? btn('view:cross', 'New crossword →', true) : `${btn('cross:check', 'Check', true)}${btn('cross:letter', '💡 Show a letter')}`}</div><div class="nsub-cross-clues">${group('Across', 0)}${group('Down', 1)}</div></section>`);
+    if (over) content.querySelector('[data-nsub-do="view:cross"]')?.focus({ preventScroll: true });
+    else if (cross.active) content.querySelector(`[data-cross="${at}"]`)?.focus({ preventScroll: true });
+  }
+  function drawCross() { const top = window.scrollY; renderCross(); window.scrollTo(0, top); }
+  // Marks finished words. Words the hints filled in completely don't count as answers.
+  function settleCross() {
+    for (const w of cross.words) {
+      if (w.done || !crossDone(w)) continue;
+      w.done = true;
+      const mine = w.cells.some(cell => !cross.shown.has(cell));
+      if (mine) recordAnswer(true);
+      noteWord(w.term, mine);
+      cross.note = `✓ ${w.term}!`;
+    }
+    if (cross.words.every(w => w.done)) cross.note = '🎉 You finished the crossword!';
+    else if (cross.words[cross.word].done) { cross.word = cross.words.findIndex(w => !w.done); const w = cross.words[cross.word]; cross.at = w.cells.find(cell => cross.typed[cell] !== cross.letters[cell]); }
+  }
+  function crossAct(what, i) {
+    const { words, typed, letters } = cross;
+    cross.active = true;
+    if (what === 'clue') { cross.word = i; cross.at = words[i].cells.find(cell => !typed[cell]) || words[i].cells[0]; cross.note = `${words[i].num} ${words[i].down ? 'down' : 'across'}: ${cap(words[i].clue)}`; }
+    else if (what === 'check') {
+      cross.wrong = new Set(Object.keys(typed).filter(cell => typed[cell] && typed[cell] !== letters[cell]));
+      const empty = Object.keys(letters).filter(cell => !typed[cell]).length;
+      cross.note = cross.wrong.size ? `${cross.wrong.size} letter${cross.wrong.size === 1 ? ' is' : 's are'} wrong. They’re marked in red.` : empty === Object.keys(letters).length ? 'Type some letters first!' : 'So far, so good!';
+    } else if (what === 'letter') {
+      const w = words[cross.word], cell = [cross.at, ...w.cells].find(c => w.cells.includes(c) && typed[c] !== letters[c]);
+      if (cell) { typed[cell] = letters[cell]; cross.shown.add(cell); cross.wrong.delete(cell); cross.at = w.cells.find(c => typed[c] !== letters[c]) || cell; cross.note = 'There’s one letter for you.'; settleCross(); }
+    }
+    drawCross();
+  }
+  content.addEventListener('focusin', event => {
+    const cell = event.target.dataset?.cross;
+    if (!cell || !cross || (cell === cross.at && cross.active)) return;
+    cross.active = true;
+    cross.at = cell;
+    if (!cross.words[cross.word].cells.includes(cell)) cross.word = cross.words.findIndex(w => !w.done && w.cells.includes(cell));
+    if (cross.word < 0) cross.word = cross.words.findIndex(w => w.cells.includes(cell));
+    const w = cross.words[cross.word];
+    cross.note = `${w.num} ${w.down ? 'down' : 'across'}: ${cap(w.clue)}`;
+    // Only the colors change here, so the phone keyboard stays open.
+    content.querySelectorAll('[data-cross]').forEach(input => input.parentElement.classList.toggle('on', w.cells.includes(input.dataset.cross)));
+    content.querySelectorAll('.nsub-cross-clues button').forEach(b => b.classList.toggle('on', b.dataset.nsubDo === `cross:clue:${cross.word}`));
+    content.querySelector('.nsub-cross [role=status]').textContent = cross.note;
+  });
+  const crossGo = cell => { const input = cell && content.querySelector(`[data-cross="${cell}"]`); if (input) { cross.at = cell; input.focus({ preventScroll: true }); } };
+  content.addEventListener('input', event => {
+    const cell = event.target.dataset?.cross;
+    if (!cell || !cross) return;
+    const letter = event.target.value.toUpperCase().replace(/[^A-Z]/g, '').slice(-1), w = cross.words[cross.word];
+    event.target.value = letter;
+    cross.typed[cell] = letter;
+    cross.wrong.delete(cell);
+    event.target.parentElement.classList.remove('wrong');
+    if (!letter) return;
+    if (cross.words.some(x => !x.done && crossDone(x))) { settleCross(); drawCross(); return; }
+    crossGo(w.cells.slice(w.cells.indexOf(cell) + 1).find(c => !cross.words.some(x => x.done && x.cells.includes(c)) && !cross.shown.has(c)));
+  });
+  content.addEventListener('keydown', event => {
+    const cell = event.target.dataset?.cross;
+    if (!cell || !cross) return;
+    const w = cross.words[cross.word], [r, c] = cell.split(',').map(Number), move = { ArrowRight: [0, 1], ArrowLeft: [0, -1], ArrowDown: [1, 0], ArrowUp: [-1, 0] }[event.key];
+    if (move) { event.preventDefault(); crossGo([`${r + move[0]},${c + move[1]}`].find(x => cross.letters[x])); }
+    else if (event.key === 'Backspace' && (!event.target.value || event.target.readOnly)) { event.preventDefault(); crossGo(w.cells[w.cells.indexOf(cell) - 1]); }
+    else if (event.key === 'Enter') { event.preventDefault(); crossAct('check'); }
+  });
+
   // ---------- true or false: one miss ends the streak ----------
   let truth = null;
   function startTruth() {
@@ -961,6 +1090,7 @@
     else if (name === 'check') checkAnswer();
     else if (name === 'hint') giveHint();
     else if (name === 'hunt') huntAct(arg, Number(extra));
+    else if (name === 'cross') crossAct(arg, Number(extra));
     else if (name === 'quit') openView('home');
     else if (name === 'mixed') { quiz = { kind: 'mixed', title: 'Mixed quiz', total: Number(arg), done: 0, queue: mixedQuestions(Number(arg)), right: 0, tries: 0 }; renderQuestion(); }
     else if (name === 'fix-mistakes') {
