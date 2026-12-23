@@ -123,3 +123,51 @@ body[data-season="off"] .numora-season-layer {
     display: none;
   }
 }
+
+/* Snow, flowers, sunshine or leaves on top of the first lesson card (season-topper.js) */
+.dashboard-grid.season-room {
+  padding-top: 24px;
+}
+.continue-card.has-topper {
+  overflow: visible;
+}
+.season-topper {
+  position: absolute;
+  top: -47px;
+  left: -7px;
+  z-index: 1;
+  pointer-events: none;
+}
+.season-topper svg {
+  display: block;
+  overflow: visible;
+}
+/* The card can't cut off its own wave any more, so this layer does it. */
+.continue-card.has-topper:after {
+  display: none;
+}
+.season-wave {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 17px;
+  pointer-events: none;
+}
+.season-wave:after {
+  content: '∿';
+  position: absolute;
+  right: 35px;
+  bottom: -30px;
+  font: 190px/1 serif;
+  color: #e5e3ff;
+  transform: rotate(-25deg);
+}
+.season-rays {
+  animation: season-rays-turn 40s linear infinite;
+}
+@keyframes season-rays-turn {
+  to { transform: rotate(360deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .season-rays { animation: none; }
+}
