@@ -5,6 +5,7 @@
 
   const esc = v => String(v ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
   const getXP = () => Number(localStorage.getItem('numoraXP') || 0) || 0;
+  const finishedLessons = () => { try { return JSON.parse(localStorage.getItem('numoraBadgeProgress') || '{}').finishedLessons || []; } catch { return []; } };
   const getGrade = () => localStorage.getItem('numoraGrade') || 'Pre-K';
 
   /* ================= 1–6: TOPBAR & GLOBAL FEATURES ================= */
@@ -356,13 +357,14 @@
         let added = 0;
         for (const n of names) {
           if (added >= 5) break;
+          if (finishedLessons().includes(`${grade}|${n}`)) continue;
           if (window.numoraAddToPracticeQueue?.(grade, n) === 'added') added++;
         }
         window.showToast?.(added ? `Added ${added} lessons to Practice queue.` : 'No new lessons to queue.');
       } else if (act === 'export-grade') {
         const grade = getGrade();
         const names = window.gradeSkillNames?.[grade] || [];
-        const blob = new Blob([`${grade} Math Checklist\n\n` + names.map((n, i) => `${i + 1}. [ ] ${n}`).join('\n')], { type: 'text/plain' });
+        const blob = new Blob([`${grade} Math Checklist\n\n` + names.map((n, i) => `${i + 1}. [${finishedLessons().includes(`${grade}|${n}`) ? 'x' : ' '}] ${n}`).join('\n')], { type: 'text/plain' });
         const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `${grade.toLowerCase().replace(/\s+/g, '-')}-checklist.txt`; a.click();
         URL.revokeObjectURL(a.href);
       } else if (act === 'clear-finished-saved') {
@@ -381,7 +383,9 @@
         if (!txt) return;
         let notes = {};
         try { notes = JSON.parse(localStorage.getItem('numoraLessonNotes') || '{}'); } catch {}
-        notes[`${getGrade()}|General Study Note`] = txt;
+        // Quick notes add up; a new one must not wipe out the last.
+        const noteKey = `${getGrade()}|General Study Note`;
+        notes[noteKey] = notes[noteKey] ? `${notes[noteKey]}\n${txt}` : txt;
         localStorage.setItem('numoraLessonNotes', JSON.stringify(notes));
         window.saveCurrentAccountProgress?.();
         window.showToast?.('Study note saved!');
@@ -406,6 +410,7 @@
     if (gradeChip) {
       localStorage.setItem('numoraGrade', gradeChip.dataset.fpGrade);
       window.selectedGrade = gradeChip.dataset.fpGrade;
+      window.saveCurrentAccountProgress?.();
       window.syncProfile?.();
       window.homeView?.();
       return;

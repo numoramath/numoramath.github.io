@@ -1,6 +1,6 @@
 .fp-topbar-tools { display: flex; align-items: center; gap: 8px; }
 .fp-pill { display: inline-flex; align-items: center; gap: 5px; padding: 7px 11px; border-radius: 10px; border: 1px solid var(--line, #e7ebf0); background: var(--paper, #fff); color: var(--ink, #192433); font-size: 12px; font-weight: 700; cursor: pointer; }
-.fp-xp-pill strong { color: var(--violet, #6356eb); }
+.fp-xp-pill strong { color: var(--violet-text, #6356eb); }
 .fp-icon-pill { width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--line, #e7ebf0); background: var(--paper, #fff); color: var(--ink, #192433); font-size: 15px; cursor: pointer; display: grid; place-items: center; }
 .fp-back-to-top { position: fixed; bottom: 24px; right: 24px; z-index: 30; padding: 10px 14px; border-radius: 999px; border: 1px solid var(--line, #dfe5ef); background: var(--violet, #6356eb); color: #fff; font: 700 12px 'DM Sans', sans-serif; box-shadow: 0 8px 20px rgba(0,0,0,.18); cursor: pointer; }
 .fp-modal-backdrop { position: fixed; inset: 0; background: rgba(20,30,48,.45); display: grid; place-items: center; padding: 20px; z-index: 50; }

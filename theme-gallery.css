@@ -16,7 +16,7 @@ body[data-theme-look][data-theme-look] .sidebar .nav-item.active { background: c
 body[data-theme-look]:not([data-theme="dark"])[data-theme-look] :is(.text-link, .eyebrow, .season-corner summary, .sidebar .nav-item.active) { color: color-mix(in srgb, var(--violet) 62%, var(--ink)); }
 body[data-theme-look][data-theme-look]:not([data-gradient-buttons="true"]) .primary-btn { background: var(--tp-btn); }
 body[data-theme-look][data-theme-look] .primary-btn { color: var(--tp-on, #fff); box-shadow: 0 5px 13px color-mix(in srgb, var(--violet) 28%, transparent); }
-body[data-theme-look][data-theme="dark"][data-theme-look] :is(.text-link, .eyebrow, .season-corner summary, .sidebar .nav-item.active, .good) { color: color-mix(in srgb, var(--violet) 45%, #fff); }
+body[data-theme-look][data-theme="dark"][data-theme-look] :is(.text-link, .eyebrow, .season-corner summary, .sidebar .nav-item.active, .good) { color: color-mix(in srgb, var(--violet) 26%, #fff); }
 /* Words that sit on the background instead of on a card. */
 body[data-theme-look] :is(.hero-row p, .date-label, .home-recommendation-note) { color: color-mix(in srgb, var(--ink) 82%, var(--paper)); }
 body[data-theme-look="chalkboard"] :is(.card, .skill-card, .question-card) { border: 2px dashed rgba(255, 255, 255, .38); }

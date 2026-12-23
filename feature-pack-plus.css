@@ -8,7 +8,7 @@
   font: 700 12px 'DM Sans', sans-serif;
   border: 1px solid color-mix(in srgb, var(--violet, #6356eb) 35%, var(--line));
   background: color-mix(in srgb, var(--violet, #6356eb) 10%, var(--paper));
-  color: var(--violet, #6356eb);
+  color: var(--violet-text, #6356eb);
   cursor: pointer;
 }
 .fpp-topbar-blitz:hover {
@@ -100,7 +100,7 @@ body[data-bg-pattern="grid"]:not([data-theme="dark"]) {
 }
 .fpp-pin-btn.pinned {
   background: color-mix(in srgb, var(--violet, #6356eb) 14%, var(--paper));
-  color: var(--violet, #6356eb);
+  color: var(--violet-text, #6356eb);
   border-color: var(--violet, #6356eb);
 }
 

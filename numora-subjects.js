@@ -19,7 +19,7 @@
   const VIEWS = [
     ['home', '⌂', 'My learning'], ['library', '◈', 'Skill library'], ['saved', '☆', 'Saved skills'],
     ['vocab', '▤', 'Vocabulary'], ['cards', '🗂', 'Flashcards'], ['lab', '🧪', ''],
-    ['mixed', '✎', 'Mixed quiz'], ['challenge', '⏱', 'Timed challenge'], ['review', '↺', 'Review lessons'],
+    ['match', '🔗', 'Match up'], ['scramble', '🔤', 'Word scramble'], ['truth', '⚖️', 'True or false'], ['mixed', '✎', 'Mixed quiz'], ['challenge', '⏱', 'Timed challenge'], ['review', '↺', 'Review lessons'],
     ['mistakes', '📓', 'Mistake notebook'], ['progress', '◒', 'Progress'], ['badges', '✹', 'Badges'], ['notes', '📝', 'My notes']
   ];
 
@@ -72,7 +72,7 @@
       p: saved.p && typeof saved.p === 'object' ? saved.p : {},
       c: Number(saved.c) || 0, a: Number(saved.a) || 0,
       day: saved.day || '', n: Number(saved.n) || 0, run: Number(saved.run) || 0,
-      best: Number(saved.best) || 0
+      best: Number(saved.best) || 0, mt: Number(saved.mt) || 0, tf: Number(saved.tf) || 0
     };
     // Bring over lessons finished in the earlier, shorter version of the subjects.
     const old = readJson('numoraSubjectCompleted', {});
@@ -154,7 +154,7 @@
       page('My learning', `NUMORA ${sub().name.toUpperCase()}`, `${sub().icon} Welcome to Numora ${esc(sub().name)}`, sub().tagline,
         `${levelPicker(s)}<div class="nsub-home"><section class="card nsub-next">${main}</section><section class="card nsub-snap"><h3>Your ${esc(sub().name)} snapshot</h3><dl><div><dt>Answer accuracy</dt><dd>${s.a ? Math.round(s.c / s.a * 100) + '%' : '—'}</dd></div><div><dt>${esc(sub().name)} streak</dt><dd>${streakOf(s)} day${streakOf(s) === 1 ? '' : 's'}</dd></div><div><dt>Correct today</dt><dd>${today} of ${goal}</dd></div><div><dt>Lessons finished</dt><dd>${finished} of ${levelLessons.length}</dd></div></dl></section></div>
         <div class="section-heading"><h2>${esc(LEVELS[s.lv])} lessons</h2>${btn('view:library', 'See all lessons')}</div>${grid(levelLessons, s)}
-        <div class="section-heading"><h2>More ways to learn</h2></div><div class="nsub-tools">${['lab', 'cards', 'challenge', 'mixed'].map(id => { const v = VIEWS.find(x => x[0] === id); return `<button type="button" class="card" data-nsub-do="view:${id}"><span>${v[1]}</span><strong>${esc(v[2] || LABS[subjectId])}</strong></button>`; }).join('')}</div>`);
+        <div class="section-heading"><h2>More ways to learn</h2></div><div class="nsub-tools">${['lab', 'match', 'scramble', 'truth', 'cards', 'challenge', 'mixed'].map(id => { const v = VIEWS.find(x => x[0] === id); return `<button type="button" class="card" data-nsub-do="view:${id}"><span>${v[1]}</span><strong>${esc(v[2] || LABS[subjectId])}</strong></button>`; }).join('')}</div>`);
     },
     library() {
       const s = state();
@@ -175,6 +175,9 @@
       renderCard();
     },
     lab() { startLab(); },
+    match() { startMatch(); },
+    scramble() { startScramble(); },
+    truth() { startTruth(); },
     mixed() {
       const s = state();
       page('Mixed quiz', 'TEST YOURSELF', 'Mixed quiz', 'Questions from every lesson at your level, all shuffled together.', `${levelPicker(s)}<section class="card empty-state"><div class="nsub-big">✎</div><h2>How many questions?</h2><div class="nsub-row">${[5, 10, 20].map(n => btn(`mixed:${n}`, `${n} questions`, n === 10)).join('')}</div></section>`);
@@ -214,7 +217,9 @@
       ['🚀', 'Quick Starter', 'Finish 1 lesson', s.done.length >= 1], ['📚', 'Lesson Learner', 'Finish 6 lessons', s.done.length >= 6],
       ['🌱', 'Elementary Expert', 'Finish every elementary lesson', levelDone('e')], ['🏅', 'Middle School Master', 'Finish every middle school lesson', levelDone('m')],
       ['🎓', 'High School Hero', 'Finish every high school lesson', levelDone('h')], ['🔥', 'On a Roll', 'Reach a 3-day streak', s.run >= 3],
-      ['⚡', 'Speedy Thinker', 'Score 10 in a timed challenge', s.best >= 10], ['🧠', 'Precision', 'Have 90% accuracy after 50 answers', s.a >= 50 && s.c / s.a >= 0.9]
+      ['⚡', 'Speedy Thinker', 'Score 10 in a timed challenge', s.best >= 10], ['🧠', 'Precision', 'Have 90% accuracy after 50 answers', s.a >= 50 && s.c / s.a >= 0.9],
+      ['🔗', 'Match Master', 'Finish a Match up in 30 seconds', s.mt > 0 && s.mt <= 30],
+      ['⚖️', 'Fact Checker', 'Get 10 in a row in True or false', s.tf >= 10]
     ];
   }
 
@@ -293,10 +298,11 @@
     }
     if (localStorage.getItem('numoraReduceMotion') !== 'true' && localStorage.getItem('numoraLessonCelebrations') !== 'false') window.launchNumoraConfetti?.();
     const next = finished.kind === 'lesson' ? nextLesson(state()) : null;
-    showResult('🎉', finished.kind === 'lesson' ? `You finished ${finished.title}!` : 'All done!', `You got ${finished.right} of ${finished.tries} tries right.`, next ? btn(`lesson:${next.id}`, `Next: ${esc(next.title)} →`, true) : btn('view:home', 'Back to my learning', true));
+    showResult('🎉', finished.kind === 'lesson' ? `You finished ${finished.title}!` : 'All done!', `You got ${finished.right} of ${finished.tries} tries right.`, next ? btn(`lesson:${next.id}`, `Next: ${esc(next.title)} →`, true) : btn('view:home', 'Back to my learning', true),
+      finished.kind === 'lesson' ? `<button type="button" class="secondary-btn" data-certificate="${esc(finished.title)}" data-group="${esc(`Numora ${sub().name} · ${LEVELS[finished.id[0]]}`)}">🏆 Get your certificate</button>` : '');
   }
-  function showResult(icon, title, text, action) {
-    page('Results', 'NICE WORK', esc(title), text, `<section class="card empty-state"><div class="nsub-big">${icon}</div><div class="nsub-row">${action}${btn('view:progress', 'See my progress')}</div></section>`);
+  function showResult(icon, title, text, action, more = '') {
+    page('Results', 'NICE WORK', esc(title), text, `<section class="card empty-state"><div class="nsub-big">${icon}</div><div class="nsub-row">${action}${more}${btn('view:progress', 'See my progress')}</div></section>`);
   }
   function startChallenge() {
     clearInterval(challengeTimer);
@@ -323,6 +329,126 @@
     }
     const [term, clue] = cards.list[cards.i];
     page('Flashcards', `CARD ${cards.i + 1} OF ${cards.list.length}`, 'Flashcards', 'Say the meaning in your head, then flip the card.', `<button type="button" class="card nsub-flash" data-nsub-do="flip"><small>${cards.flipped ? 'Meaning' : 'Word'} · tap to flip</small><strong>${esc(cards.flipped ? cap(clue) : term)}</strong></button><div class="nsub-row">${btn('card:no', 'Still learning')}${btn('card:yes', 'I knew it ✓', true)}</div>`);
+  }
+
+  // ---------- match up: tap a word, then its meaning ----------
+  let match = null;
+  function startMatch() {
+    const facts = [];
+    shuffle(lessonsFor(state().lv).flatMap(l => l.facts)).forEach(f => { if (facts.length < 6 && !facts.some(g => g[0] === f[0] || g[1] === f[1])) facts.push(f); });
+    match = { facts, words: shuffle(facts.map((_, i) => i)), clues: shuffle(facts.map((_, i) => i)), found: [], word: -1, clue: -1, slips: 0, start: Date.now(), note: 'Tap a word, then tap what it means.' };
+    renderMatch();
+  }
+  function renderMatch(focus = '') {
+    const s = state(), over = match.found.length === match.facts.length;
+    const tile = (side, i, text) => `<button type="button" class="${match.found.includes(i) ? 'found' : match[side] === i ? 'picked' : ''}" aria-pressed="${match[side] === i}" data-nsub-do="tile:${side}:${i}" ${match.found.includes(i) ? 'disabled' : ''}>${esc(text)}</button>`;
+    const top = window.scrollY;
+    page('Match up', 'WORDS AND MEANINGS', 'Match up', `Match all 6 words with their meanings.${s.mt ? ` Your best time is ${s.mt} seconds.` : ''}`,
+      `${levelPicker(s)}<section class="card nsub-match"><p role="status">${esc(match.note)}</p>${over ? `<div class="nsub-row">${btn('view:match', 'Play again →', true)}${btn('view:vocab', 'See all the words')}</div>` : ''}<div class="nsub-match-board"><div>${match.words.map(i => tile('word', i, match.facts[i][0])).join('')}</div><div>${match.clues.map(i => tile('clue', i, cap(match.facts[i][1]))).join('')}</div></div></section>`);
+    if (focus) { window.scrollTo?.(0, over ? 0 : top); content.querySelector(`[data-nsub-do="${focus}"]:not(:disabled)`)?.focus({ preventScroll: true }); }
+  }
+  function tapTile(side, i) {
+    match[side] = match[side] === i ? -1 : i;
+    const { word, clue, facts } = match;
+    if (word >= 0 && clue >= 0) {
+      const ok = word === clue;
+      match.word = match.clue = -1;
+      recordAnswer(ok);
+      if (ok) { match.found.push(word); match.note = `✓ ${facts[word][0]}: ${facts[word][1]}.`; }
+      else { match.slips++; match.note = `“${facts[word][0]}” doesn’t go with that one. Try again.`; }
+      if (match.found.length === facts.length) {
+        const s = state(), time = Math.max(1, Math.round((Date.now() - match.start) / 1000)), record = !s.mt || time < s.mt;
+        if (record) { s.mt = time; saveState(s); }
+        match.note = `🎉 All matched in ${time} seconds${match.slips ? ` with ${match.slips} wrong ${match.slips === 1 ? 'try' : 'tries'}` : ' with no mistakes'}!${record ? ' That’s your best time.' : ''}`;
+        if (localStorage.getItem('numoraReduceMotion') !== 'true' && localStorage.getItem('numoraLessonCelebrations') !== 'false') window.launchNumoraConfetti?.();
+      }
+    }
+    renderMatch(`tile:${side}:${i}`);
+  }
+
+  // ---------- word scramble: put the letters back in order ----------
+  const ROUND = 8;
+  let scramble = null;
+  const plain = text => String(text).toUpperCase().replace(/[^A-Z]/g, '');
+  function mixLetters(word) {
+    if (new Set(word).size < 2) return word;
+    let mixed = word;
+    while (mixed === word) mixed = shuffle([...word]).join('');
+    return mixed;
+  }
+  function startScramble() {
+    const facts = shuffle(lessonsFor(state().lv).flatMap(l => l.facts).filter(([t]) => /^[A-Za-z]{3,14}$/.test(t))).filter((f, i, all) => all.findIndex(g => g[0] === f[0]) === i).slice(0, ROUND);
+    scramble = { facts, i: 0, right: 0, tries: 0, shown: false, note: '', letters: facts.length ? mixLetters(plain(facts[0][0])) : '' };
+    renderScramble();
+  }
+  function renderScramble() {
+    const { facts, i, letters, shown, note } = scramble, s = state();
+    if (i >= facts.length) { showResult('🔤', 'You finished the scramble!', `You got ${scramble.right} of ${facts.length} words.`, btn('view:scramble', 'Play again →', true)); return; }
+    page('Word scramble', `WORD ${i + 1} OF ${facts.length}`, 'Word scramble', 'Read the clue, then put the letters in order.',
+      `${levelPicker(s)}<form class="card nsub-scramble" data-nsub-scramble><p>${esc(cap(facts[i][1]))}</p><div class="nsub-letters" aria-label="Letters: ${letters.split('').join(' ')}">${[...letters].map(c => `<b>${c}</b>`).join('')}</div><label class="nsub-field">Your word<input id="nsub-word" type="text" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false" ${shown ? 'disabled' : ''}></label><p role="status">${esc(note)}</p><div class="nsub-row">${shown ? btn('scramble:next', 'Next word →', true) : `<button class="primary-btn">Check</button>${btn('scramble:hint', 'First letter')}${btn('scramble:mix', 'Mix again')}${btn('scramble:show', 'Show me')}`}</div></form>`);
+    (shown ? content.querySelector('[data-nsub-do="scramble:next"]') : content.querySelector('#nsub-word'))?.focus({ preventScroll: true });
+  }
+  function checkScramble() {
+    const typed = plain(content.querySelector('#nsub-word')?.value || ''), word = scramble.facts[scramble.i][0];
+    if (scramble.shown) return;
+    if (!typed) { window.showToast?.('Type the word first!'); return; }
+    const ok = typed === plain(word);
+    recordAnswer(ok);
+    if (ok) { scramble.right++; scramble.shown = true; scramble.note = `✓ Yes! ${word}.`; } else scramble.note = `“${typed.toLowerCase()}” isn’t it. Try again.`;
+    renderScramble();
+  }
+  function scrambleAct(what) {
+    const word = scramble.facts[scramble.i][0];
+    if (what === 'hint') scramble.note = `It starts with ${plain(word)[0]}.`;
+    else if (what === 'mix') scramble.letters = mixLetters(plain(word));
+    else if (what === 'show') { scramble.shown = true; scramble.note = `The word is ${word}.`; }
+    else if (what === 'next') { scramble.i++; scramble.shown = false; scramble.note = ''; if (scramble.facts[scramble.i]) scramble.letters = mixLetters(plain(scramble.facts[scramble.i][0])); }
+    renderScramble();
+  }
+  content.addEventListener('submit', event => {
+    if (!event.target.matches('[data-nsub-scramble]')) return;
+    event.preventDefault();
+    checkScramble();
+  });
+
+  // ---------- true or false: one miss ends the streak ----------
+  let truth = null;
+  function startTruth() {
+    truth = { row: 0, card: null, answered: false, note: '' };
+    nextTruth();
+  }
+  function nextTruth() {
+    const lessons = lessonsFor(state().lv), old = truth.card?.term;
+    let lesson, fact;
+    do { lesson = shuffle(lessons)[0]; fact = shuffle(lesson.facts)[0]; } while (fact[0] === old);
+    const real = Math.random() < 0.5, other = shuffle(lesson.facts.filter(f => f[0] !== fact[0] && f[1] !== fact[1]))[0];
+    truth.card = { term: fact[0], clue: real || !other ? fact[1] : other[1], right: fact[1], real: real || !other, lesson: lesson.title };
+    truth.answered = false;
+    truth.note = '';
+    renderTruth();
+  }
+  function renderTruth() {
+    const s = state(), { card, answered, note, row } = truth;
+    page('True or false', `${row} IN A ROW`, 'True or false', `Does the meaning go with the word?${s.tf ? ` Your best is ${s.tf} in a row.` : ''}`,
+      `${levelPicker(s)}<section class="card nsub-scramble"><span class="skill-tag">${esc(card.lesson)}</span><div class="nsub-lab-word">${esc(card.term)}</div><p>${esc(cap(card.clue))}</p><p role="status">${esc(note)}</p><div class="nsub-row">${answered ? btn('truth:next', 'Next one →', true) : `${btn('truth:yes', '✓ True', true)}${btn('truth:no', '✕ False')}`}</div></section>`);
+    if (answered) content.querySelector('[data-nsub-do="truth:next"]')?.focus({ preventScroll: true });
+  }
+  function truthAct(what) {
+    if (what === 'next') { nextTruth(); return; }
+    if (truth.answered) return;
+    const { card } = truth, ok = (what === 'yes') === card.real;
+    truth.answered = true;
+    recordAnswer(ok);
+    if (ok) {
+      truth.row++;
+      const s = state();
+      if (truth.row > s.tf) { s.tf = truth.row; saveState(s); }
+      truth.note = card.real ? '✓ Yes, that’s true!' : `✓ Right, it’s false! ${card.term}: ${card.right}.`;
+    } else {
+      truth.note = `${card.real ? 'It was true.' : `It was false. ${card.term}: ${card.right}.`}${truth.row > 1 ? ` You got ${truth.row} in a row!` : ''}`;
+      truth.row = 0;
+    }
+    renderTruth();
   }
 
   // ---------- one hands-on tool per subject ----------
@@ -402,6 +528,22 @@
   function markPills() {
     pills.querySelectorAll('.nsub-pill').forEach(p => { p.classList.toggle('active', p.dataset.nsub === subjectId); p.setAttribute('aria-pressed', String(p.dataset.nsub === subjectId)); });
   }
+  // Search, shortcuts and links can open a Math page from another subject.
+  // Go back to Math first, so the menu and the page match.
+  window.addEventListener('click', event => {
+    if (subjectId === 'math' || !(event.target instanceof Element) || !event.target.closest('[data-view]')) return;
+    showMath();
+  }, true);
+  function showMath() {
+    subjectId = 'math';
+    quiz = null;
+    clearInterval(challengeTimer);
+    mathNav.classList.remove('hidden');
+    nav.classList.add('hidden');
+    markPills();
+    document.body.style.removeProperty('--violet');
+    document.body.style.removeProperty('--violet-dark');
+  }
   function switchSubject(id) {
     const isMath = !DATA[id];
     subjectId = isMath ? 'math' : id;
@@ -450,6 +592,9 @@
       if (star) { star.textContent = saved ? '★' : '☆'; star.setAttribute('aria-pressed', String(saved)); star.setAttribute('aria-label', `${saved ? 'Remove' : 'Save'} ${lessonById(arg).title}`); }
       window.showToast?.(saved ? 'Saved for later' : 'Removed from saved skills');
     } else if (name === 'lesson') { quiz = null; openLesson(arg); }
+    else if (name === 'tile') tapTile(arg, Number(extra));
+    else if (name === 'scramble') scrambleAct(arg);
+    else if (name === 'truth') truthAct(arg);
     else if (name === 'practice') startLesson(arg);
     else if (name === 'check') checkAnswer();
     else if (name === 'quit') openView('home');
@@ -482,6 +627,20 @@
     if (choice) { chooseAnswer(Number(choice.dataset.nsubChoice)); return; }
     const action = target.closest('[data-nsub-do]');
     if (action) runAction(action.dataset.nsubDo);
+  });
+  // Keyboard: 1 to 4 picks an answer, Enter checks it and goes on.
+  document.addEventListener('keydown', event => {
+    if (subjectId === 'math' || !quiz || event.repeat || event.ctrlKey || event.metaKey || event.altKey || document.querySelector('dialog[open]')) return;
+    if (!content.querySelector('.nsub-question') || event.target.closest?.('input,textarea,select')) return;
+    const choices = content.querySelectorAll('[data-nsub-choice]'), n = Number(event.key);
+    if (n >= 1 && n <= choices.length && !quiz.answered) { event.preventDefault(); chooseAnswer(n - 1); }
+    else if (event.key === 'Enter' && quiz.kind !== 'challenge' && quiz.choice !== null && !event.target.closest?.('[data-nsub-do],[data-nsub],a')) {
+      // Enter on a choice that isn't picked yet should still pick it.
+      const focused = event.target.closest?.('[data-nsub-choice]');
+      if (focused && !quiz.answered && Number(focused.dataset.nsubChoice) !== quiz.choice) return;
+      event.preventDefault();
+      checkAnswer();
+    }
   });
   content.addEventListener('input', event => {
     const id = event.target.id;

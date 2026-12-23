@@ -1,0 +1,229 @@
+// More games for the Game room: Boss battle, Merge up, Mini sudoku and Code breaker.
+(() => {
+  const room = window.numoraGameRoom;
+  if (!room) return;
+  const { rand, shuffle, level, won, render, problem } = room.tools;
+
+  /* ---------- merge up: slide the tiles, equal tiles add together ---------- */
+  let merge;
+  // Slides one line toward its start; each tile joins at most once per move.
+  function squash(line) {
+    const tiles = line.filter(Boolean), out = [];
+    for (let i = 0; i < tiles.length; i++) {
+      if (tiles[i] === tiles[i + 1]) { out.push(tiles[i] * 2); i++; } else out.push(tiles[i]);
+    }
+    return [...out, ...Array(line.length - out.length).fill(0)];
+  }
+  function lines(way) {
+    return [0, 1, 2, 3].map(a => {
+      const cells = [0, 1, 2, 3].map(b => (way === 'left' || way === 'right' ? a * 4 + b : b * 4 + a));
+      return way === 'right' || way === 'down' ? cells.reverse() : cells;
+    });
+  }
+  function slide(cells, way) {
+    const next = [...cells];
+    lines(way).forEach(line => squash(line.map(i => cells[i])).forEach((v, k) => { next[line[k]] = v; }));
+    return next;
+  }
+  const same = (a, b) => a.every((v, i) => v === b[i]);
+  function drop(cells) {
+    const free = cells.map((v, i) => (v ? -1 : i)).filter(i => i >= 0);
+    if (free.length) cells[free[rand(0, free.length - 1)]] = Math.random() < 0.85 ? 2 : 4;
+    return cells;
+  }
+  function newMerge() {
+    const target = [32, 64, 128, 256][level()];
+    merge = { target, cells: drop(drop(Array(16).fill(0))), moves: 0, over: false, note: `Slide the tiles. Two equal tiles add together. Make ${target}!` };
+  }
+  function mergeMove(way) {
+    if (merge.over) return;
+    const next = slide(merge.cells, way);
+    if (same(next, merge.cells)) { merge.note = 'Nothing can slide that way.'; return; }
+    merge.cells = next;
+    merge.moves++;
+    const top = Math.max(...next);
+    if (top >= merge.target) { merge.over = true; merge.note = `🎉 You made ${top} in ${merge.moves} moves!${won('Merge up')}`; return; }
+    drop(next);
+    merge.note = `Biggest tile: ${Math.max(...next)}. Goal: ${merge.target}.`;
+    if (['left', 'right', 'up', 'down'].every(w => same(slide(next, w), next))) { merge.over = true; merge.note = `The board is full. Your biggest tile was ${Math.max(...next)}. Try again!`; }
+  }
+  const mergeHtml = () => `<div class="gr-target">Make <strong>${merge.target}</strong></div>
+    <div class="gr-merge" role="img" aria-label="Tiles by row: ${merge.cells.map(v => v || 'empty').join(', ')}">${merge.cells.map(v => `<span style="--n:${v ? Math.log2(v) : 0}" class="${v ? 'full' : ''}">${v || ''}</span>`).join('')}</div>
+    <p class="gr-note" role="status">${merge.note}</p>
+    <div class="gr-row">${[['left', '←'], ['up', '↑'], ['down', '↓'], ['right', '→']].map(([way, arrow]) => `<button type="button" class="gr-op" data-gr="slide:${way}" aria-label="Slide ${way}" ${merge.over ? 'disabled' : ''}>${arrow}</button>`).join('')}</div>
+    <small>You can use the arrow keys, or swipe on the board.</small>
+    <button type="button" class="${merge.over ? 'primary-btn' : 'secondary-btn'}" data-gr="new">New game</button>`;
+
+  /* ---------- mini sudoku ---------- */
+  let sudoku;
+  const shape = size => (size === 4 ? { w: 2, h: 2 } : { w: 3, h: 2 });
+  function allowed(cells, i, size) {
+    const { w, h } = shape(size), row = Math.floor(i / size), col = i % size, used = new Set();
+    for (let k = 0; k < size; k++) {
+      used.add(cells[row * size + k]).add(cells[k * size + col]);
+      used.add(cells[(Math.floor(row / h) * h + Math.floor(k / w)) * size + Math.floor(col / w) * w + (k % w)]);
+    }
+    return Array.from({ length: size }, (_, n) => n + 1).filter(n => !used.has(n));
+  }
+  // How many ways the board can be finished, counting no further than 2.
+  function ways(cells, size) {
+    let at = -1, best = null;
+    for (let i = 0; i < cells.length; i++) if (!cells[i]) { const can = allowed(cells, i, size); if (!best || can.length < best.length) { best = can; at = i; } }
+    if (at < 0) return 1;
+    let count = 0;
+    for (const n of best) { const next = [...cells]; next[at] = n; count += ways(next, size); if (count > 1) return 2; }
+    return count;
+  }
+  function makeSudoku(size) {
+    const { w, h } = shape(size), names = shuffle(Array.from({ length: size }, (_, i) => i + 1));
+    const mix = (groups, each) => shuffle([...Array(groups).keys()]).flatMap(g => shuffle([...Array(each).keys()]).map(k => g * each + k));
+    const rows = mix(size / h, h), cols = mix(size / w, w);
+    const answer = rows.flatMap(r => cols.map(c => names[((r % h) * w + Math.floor(r / h) + c) % size]));
+    const cells = [...answer];
+    let left = size === 4 ? 9 : 20;
+    for (const i of shuffle([...cells.keys()])) {
+      if (!left) break;
+      const old = cells[i];
+      cells[i] = 0;
+      if (ways(cells, size) === 1) left--; else cells[i] = old;
+    }
+    return { answer, cells };
+  }
+  function newSudoku() {
+    const size = level() < 2 ? 4 : 6, { answer, cells } = makeSudoku(size);
+    sudoku = { size, answer, given: cells.map(Boolean), cells, pick: cells.indexOf(0), over: false, note: `Every row, column and box needs the numbers 1 to ${size}, once each.` };
+  }
+  function clash(i) {
+    const { cells, size } = sudoku, v = cells[i];
+    if (!v) return false;
+    const rest = [...cells];
+    rest[i] = 0;
+    return !allowed(rest, i, size).includes(v);
+  }
+  function fillSudoku(n) {
+    if (sudoku.over || sudoku.pick < 0 || sudoku.given[sudoku.pick]) return;
+    sudoku.cells[sudoku.pick] = n;
+    if (n && clash(sudoku.pick)) { sudoku.note = `There is already a ${n} in that row, column or box.`; return; }
+    const empty = sudoku.cells.filter(v => !v).length;
+    if (empty) { sudoku.note = `${empty} ${empty === 1 ? 'square' : 'squares'} to go.`; return; }
+    if (sudoku.cells.some((_, i) => clash(i))) { sudoku.note = 'The board is full, but the red squares don’t fit yet.'; return; }
+    sudoku.over = true;
+    sudoku.pick = -1;
+    sudoku.note = `🎉 You solved it!${won('Mini sudoku')}`;
+  }
+  function sudokuHtml() {
+    const { size, cells, given, pick, over } = sudoku, { w, h } = shape(size);
+    return `<div class="gr-sudoku" style="--size:${size}">${cells.map((v, i) => {
+      const row = Math.floor(i / size), col = i % size;
+      return `<button type="button" data-gr="square:${i}" class="${given[i] ? 'given' : ''} ${i === pick ? 'on' : ''} ${clash(i) ? 'clash' : ''} ${(col + 1) % w === 0 && col + 1 < size ? 'edge-r' : ''} ${(row + 1) % h === 0 && row + 1 < size ? 'edge-b' : ''}" ${given[i] || over ? 'disabled' : ''} aria-label="Row ${row + 1}, column ${col + 1}, ${v || 'empty'}">${v || ''}</button>`;
+    }).join('')}</div>
+      <p class="gr-note" role="status">${sudoku.note}</p>
+      <div class="gr-row">${Array.from({ length: size }, (_, k) => `<button type="button" class="gr-op" data-gr="put:${k + 1}" ${over ? 'disabled' : ''}>${k + 1}</button>`).join('')}<button type="button" class="gr-op" data-gr="put:0" aria-label="Clear this square" ${over ? 'disabled' : ''}>⌫</button></div>
+      <button type="button" class="${over ? 'primary-btn' : 'secondary-btn'}" data-gr="new">New puzzle</button>`;
+  }
+
+  /* ---------- code breaker ---------- */
+  const TRIES = 8;
+  let code;
+  function newCode() {
+    const size = level() < 2 ? 3 : 4;
+    code = { size, secret: shuffle([1, 2, 3, 4, 5, 6]).slice(0, size), guess: [], rows: [], over: false, note: `Find the secret code: ${size} different numbers from 1 to 6. You get ${TRIES} tries.` };
+  }
+  const score = (guess, secret) => { const exact = guess.filter((n, i) => n === secret[i]).length; return { exact, near: guess.filter(n => secret.includes(n)).length - exact }; };
+  function tryCode() {
+    if (code.over || code.guess.length < code.size) return;
+    const result = score(code.guess, code.secret);
+    code.rows.push({ guess: code.guess, ...result });
+    code.guess = [];
+    if (result.exact === code.size) { code.over = true; code.note = `🎉 You cracked it in ${code.rows.length} ${code.rows.length === 1 ? 'try' : 'tries'}!${won('Code breaker')}`; }
+    else if (code.rows.length >= TRIES) { code.over = true; code.note = `Out of tries. The code was ${code.secret.join(' ')}.`; }
+    else { const left = TRIES - code.rows.length; code.note = `${result.exact} in the right place, ${result.near} in the wrong place. ${left} ${left === 1 ? 'try' : 'tries'} left.`; }
+  }
+  function addDigit(n) { if (!code.over && code.guess.length < code.size && !code.guess.includes(n)) code.guess = [...code.guess, n]; }
+  function codeHtml() {
+    const row = numbers => Array.from({ length: code.size }, (_, i) => `<b>${numbers[i] || ''}</b>`).join('');
+    return `<p class="gr-key">🟢 right number, right place &nbsp; 🟡 right number, wrong place</p>
+      <div class="gr-code">${code.rows.map(r => `<div>${row(r.guess)}<span aria-label="${r.exact} in the right place, ${r.near} in the wrong place">${'🟢'.repeat(r.exact)}${'🟡'.repeat(r.near) || (r.exact ? '' : '✕ none')}</span></div>`).join('')}${code.over ? '' : `<div class="now">${row(code.guess)}<span></span></div>`}</div>
+      <p class="gr-note" role="status">${code.note}</p>
+      <div class="gr-row">${[1, 2, 3, 4, 5, 6].map(n => `<button type="button" class="gr-op" data-gr="digit:${n}" ${code.over || code.guess.includes(n) || code.guess.length === code.size ? 'disabled' : ''}>${n}</button>`).join('')}</div>
+      <div class="gr-row"><button type="button" class="secondary-btn" data-gr="rub" ${code.guess.length ? '' : 'disabled'}>⌫ Erase</button>${code.over ? '' : `<button type="button" class="primary-btn" data-gr="try" ${code.guess.length === code.size ? '' : 'disabled'}>Try it</button>`}<button type="button" class="${code.over ? 'primary-btn' : 'secondary-btn'}" data-gr="new">New code</button></div>`;
+  }
+
+  /* ---------- boss battle: right answers hit the boss, wrong answers cost a heart ---------- */
+  const BOSSES = [['🐸', 'Hoppy the Frog'], ['🦀', 'Captain Pinch'], ['🐲', 'Smokey the Dragon'], ['👾', 'Glitch'], ['🧌', 'Grumble the Troll'], ['🦖', 'Count Rex']];
+  const POWER = 10, HEARTS = 3;
+  let boss;
+  function nextHit() {
+    let text, answer;
+    do { [text, answer] = problem(); } while (boss.text === text);
+    const wrong = new Set();
+    for (const step of shuffle([1, 2, 3, 10, -1, -2, -3, -10])) if (wrong.size < 3 && answer + step >= 0) wrong.add(answer + step);
+    Object.assign(boss, { text, answer, options: shuffle([answer, ...wrong]) });
+  }
+  function newBoss() {
+    const old = boss?.face, [face, name] = shuffle(BOSSES.filter(b => b[0] !== old))[0];
+    boss = { face, name, hp: POWER, hearts: HEARTS, row: 0, over: false, note: `${name} wants to battle! Pick the right answer to hit.` };
+    nextHit();
+  }
+  function hitBoss(value) {
+    if (boss.over) return;
+    if (value === boss.answer) {
+      boss.row++;
+      const big = boss.row % 3 === 0, hit = big ? 2 : 1;
+      boss.hp = Math.max(0, boss.hp - hit);
+      if (!boss.hp) { boss.over = true; boss.note = `🎉 You beat ${boss.name} with ${boss.hearts} ${boss.hearts === 1 ? 'heart' : 'hearts'} left!${won('Boss battle')}`; return; }
+      boss.note = big ? '💥 Three in a row! Double hit!' : `✓ ${boss.text} = ${boss.answer}. Good hit!`;
+    } else {
+      boss.row = 0;
+      boss.hearts--;
+      if (!boss.hearts) { boss.over = true; boss.note = `${boss.text} = ${boss.answer}. ${boss.name} won this time. Try again!`; return; }
+      boss.note = `${boss.text} = ${boss.answer}. ${boss.name} got you! ${boss.hearts} ${boss.hearts === 1 ? 'heart' : 'hearts'} left.`;
+    }
+    nextHit();
+  }
+  const bossHtml = () => `<div class="gr-boss ${boss.over && !boss.hp ? 'beaten' : ''}"><span aria-hidden="true">${boss.over && !boss.hp ? '🏳️' : boss.face}</span><strong>${boss.name}</strong><div class="gr-power" role="img" aria-label="Boss power: ${boss.hp} of ${POWER}"><i style="width:${boss.hp / POWER * 100}%"></i></div></div>
+    <div role="img" aria-label="Your hearts: ${boss.hearts} of ${HEARTS}">${'❤️'.repeat(boss.hearts)}${'🤍'.repeat(HEARTS - boss.hearts)}</div>
+    <p class="gr-note" role="status">${boss.note}</p>
+    ${boss.over ? '' : `<div class="gr-target"><strong>${boss.text} = ?</strong></div><div class="gr-row">${boss.options.map(n => `<button type="button" class="gr-number" data-gr="hit:${n}">${n}</button>`).join('')}</div>`}
+    <button type="button" class="${boss.over ? 'primary-btn' : 'secondary-btn'}" data-gr="new">New boss</button>`;
+
+  room.add('boss', ['🐲', 'Boss battle', 'Answer fast facts to beat the boss.', newBoss, bossHtml, (act, value) => { if (act === 'hit') hitBoss(Number(value)); }]);
+  room.add('merge', ['🔢', 'Merge up', 'Slide equal tiles together to reach the goal.', newMerge, mergeHtml, (act, value) => { if (act === 'slide') mergeMove(value); }]);
+  room.add('sudoku', ['🧮', 'Mini sudoku', 'Fill every row, column and box.', newSudoku, sudokuHtml, (act, value) => {
+    if (act === 'square') sudoku.pick = Number(value);
+    else if (act === 'put') fillSudoku(Number(value));
+  }]);
+  room.add('code', ['🔐', 'Code breaker', 'Use the clues to find the secret code.', newCode, codeHtml, (act, value) => {
+    if (act === 'digit') addDigit(Number(value));
+    else if (act === 'rub') code.guess = code.guess.slice(0, -1);
+    else if (act === 'try') tryCode();
+  }]);
+
+  /* ---------- keys and swipes ---------- */
+  document.addEventListener('keydown', event => {
+    const game = document.querySelector('#app-content .gr-play') && room.current();
+    if (!game || event.ctrlKey || event.metaKey || event.altKey || event.target.closest?.('input,textarea,select,dialog,[contenteditable]') || document.querySelector('dialog[open]')) return;
+    let focus = '';
+    if (game === 'merge' && /^Arrow/.test(event.key) && !merge.over) { focus = `slide:${event.key.slice(5).toLowerCase()}`; mergeMove(event.key.slice(5).toLowerCase()); }
+    else if (game === 'sudoku' && !sudoku.over && /^[1-9]$/.test(event.key) && Number(event.key) <= sudoku.size) { focus = `square:${sudoku.pick}`; fillSudoku(Number(event.key)); }
+    else if (game === 'sudoku' && !sudoku.over && /^(Backspace|Delete)$/.test(event.key)) { focus = `square:${sudoku.pick}`; fillSudoku(0); }
+    else if (game === 'code' && !code.over && /^[1-6]$/.test(event.key)) addDigit(Number(event.key));
+    else if (game === 'code' && !code.over && event.key === 'Backspace') code.guess = code.guess.slice(0, -1);
+    else return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    render(focus);
+  }, true);
+  let from = null;
+  document.addEventListener('pointerdown', event => { from = event.target.closest?.('.gr-merge') ? [event.clientX, event.clientY] : null; });
+  document.addEventListener('pointerup', event => {
+    if (!from) return;
+    const dx = event.clientX - from[0], dy = event.clientY - from[1];
+    from = null;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < 24 || room.current() !== 'merge') return;
+    mergeMove(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : dy > 0 ? 'down' : 'up');
+    render();
+  });
+
+  room.more = { squash, slide, makeSudoku, ways, score, state: () => ({ merge, sudoku, code, boss }) };
+})();

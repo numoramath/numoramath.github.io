@@ -1,0 +1,43 @@
+/* Keeps words easy to read in every theme. Loaded last. */
+/* --violet is the theme color for buttons; --violet-text is a shade of it that can be read as words. */
+body { --card: var(--paper); --surface: var(--paper); --violet-text: color-mix(in srgb, var(--violet) 78%, #000); }
+body[data-theme="dark"] { --violet-text: color-mix(in srgb, var(--violet) 32%, #fff); }
+:root { --muted: #5d6879; }
+
+.avatar, .mini-avatar { color: #7d3d1f; }
+.badge-count { color: #9a4410 !important; }
+.icon-btn, .icon-btn.messages-btn { color: var(--muted); }
+.breadcrumbs, .topbar .header-btn { color: var(--muted); }
+.skill-tag { background: color-mix(in srgb, var(--violet) 12%, var(--paper)); }
+.lesson-preview-button { background: var(--paper); }
+.lesson-preview-button:hover { background: var(--wash); }
+.practice-day.is-practiced { color: #08664e; }
+.fp200-combo { color: #8a4a10; }
+body:not([data-theme="dark"]) .good { color: #0b7259; }
+
+/* These were always white, even in dark themes. */
+.quick-warmup-card, .practice-queue-count, .nav-item em { background: color-mix(in srgb, var(--violet) 14%, var(--paper)); }
+.practice-queue-count, .nav-item em { color: var(--violet-text); }
+body[data-theme="dark"] .sidebar .nav-item { color: var(--muted); }
+body[data-theme="dark"] .good { color: #7be0bf; }
+/* Small words that sit on the page itself, not on a card. */
+.practice-shell > .back, .practice-meta, .practice-meta span, .fact-best-score, .fact-best-score small, .fp30-warmup-tip, .hero-row p, .date-label, .home-recommendation-note { color: color-mix(in srgb, var(--ink) 84%, var(--paper)); }
+body[data-theme="dark"] .sidebar .nav-item:is(.active, :hover) { background: color-mix(in srgb, var(--violet) 26%, var(--paper)); color: var(--ink); }
+body[data-theme="dark"] :is(.badge-card, .scratchpad) { background: var(--paper); }
+body[data-theme="dark"] :is(.weekly-lesson-day, .badge-card.locked) { background: var(--wash); }
+body[data-theme="dark"] .mistake-insight { background: color-mix(in srgb, var(--violet) 14%, var(--paper)); }
+body[data-theme="dark"] .eq-pill:not(.eq2) { color: var(--violet-text); }
+body[data-theme="dark"] :is(.eq-pill.eq2, .factor-badge.prime, .ks-learner-status) { color: #7be0bf; }
+body:not([data-theme="dark"]) :is(.eq-pill.eq2, .factor-badge.prime) { color: #0b7259; }
+.badge-total, .badge-total strong { color: #8a4a10; }
+/* The Help panel keeps its own bright colors, so its words stay dark. */
+body .help-panel .xp-eyebrow { color: #3b0764; }
+body[data-theme="dark"] .help-panel .help-faq-item { background: #ede9fe; color: #241044; }
+.continue-card .lesson-objective, .continue-card p { color: color-mix(in srgb, var(--ink) 80%, var(--paper)); }
+.badge-card.locked span, .weekly-lesson-day-head > span { background: color-mix(in srgb, var(--ink) 9%, var(--paper)); color: color-mix(in srgb, var(--ink) 84%, var(--paper)); }
+body:not([data-theme="dark"]) .eq-pill:not(.eq2) { color: #4238b8; }
+body:not([data-theme="dark"]) .ks-learner-status { color: #08664e; }
+.study-plan-note { color: color-mix(in srgb, var(--ink) 84%, var(--paper)); }
+body[data-theme="dark"][data-theme-look] .help-panel .help-faq-item.help-faq-item { background: #ede9fe; color: #241044; }
+body[data-theme="dark"] .tools-panel { background: var(--paper); }
+.badge-card:not(.locked) span { color: #0b6b53; }

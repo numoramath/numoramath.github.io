@@ -3,7 +3,7 @@
   const title = document.querySelector('#page-title');
   if (!root || !title) return;
 
-  const state = { operation: 'mixed', question: 0, correct: 0, streak: 0, bestStreak: 0, current: null, answered: false, feedback: '', history: [] };
+  const state = { operation: 'mixed', question: 0, correct: 0, streak: 0, bestStreak: 0, current: null, asked: [], answered: false, feedback: '', history: [] };
   const isSpanish = () => localStorage.getItem('numoraLanguage') === 'es';
   const gradeName = () => localStorage.getItem('numoraGrade') || 'Pre-K';
   const gradeRank = () => {
@@ -36,7 +36,12 @@
     ];
   };
   const rand = max => Math.floor(Math.random() * max) + 1;
+  // Tries not to ask the same fact twice in one round.
   function makeQuestion() {
+    for (let tries = 0; tries < 30; tries++) { pickQuestion(); if (!state.asked.includes(state.current.prompt)) break; }
+    state.asked.push(state.current.prompt);
+  }
+  function pickQuestion() {
     const available = operations().filter(item => item.available && item.id !== 'mixed');
     const operation = state.operation === 'mixed' ? available[Math.floor(Math.random() * available.length)].id : state.operation;
     const rank = gradeRank();
@@ -75,9 +80,10 @@
     }
     if (!state.current) makeQuestion();
     root.innerHTML = `<div class="page-wrap fact-drill-page"><div class="hero-row"><div><span class="eyebrow">${es ? 'RONDA DE OPERACIONES' : 'MATH FACTS ROUND'}</span><h1>${es ? 'Sigue practicando' : 'Keep your momentum'}</h1><p>${es ? `Pregunta ${state.question + 1} de 10 · ${gradeName()}` : `Question ${state.question + 1} of 10 · ${gradeName()}`}</p></div><div class="fact-round-score">${state.correct}<small> / ${state.question + (state.answered ? 1 : 0)} ${es ? 'correctas' : 'correct'}</small></div></div><section class="card fact-question-card"><div class="fact-progress" role="progressbar" aria-label="Round progress" aria-valuemin="0" aria-valuemax="10" aria-valuenow="${state.question}"><span style="width:${state.question * 10}%"></span></div><span class="report-kicker">${es ? `RACHA · ${state.streak}` : `STREAK · ${state.streak}`}</span><h2>${state.current.prompt} = ?</h2><label for="fact-answer">${es ? 'Tu respuesta' : 'Your answer'}</label><input id="fact-answer" type="number" inputmode="numeric" autocomplete="off" aria-label="${es ? 'Tu respuesta' : 'Your answer'}" ${state.answered ? 'disabled' : ''}><p class="fact-feedback ${state.feedback.startsWith('✓') ? 'is-correct' : ''}" aria-live="polite">${state.feedback}</p><div class="fact-round-actions">${state.answered ? `<button type="button" class="primary-btn" data-fact-action="next">${es ? 'Siguiente pregunta →' : 'Next question →'}</button>` : `<button type="button" class="primary-btn" data-fact-action="check">${es ? 'Comprobar' : 'Check answer'}</button><button type="button" class="secondary-btn" data-fact-action="skip">${es ? 'Saltar' : 'Skip'}</button>`}</div></section></div>`;
-    if (!state.answered) requestAnimationFrame(() => root.querySelector('#fact-answer')?.focus({ preventScroll: true }));
+    // Once answered, the Next button has focus, so Enter goes straight on.
+    requestAnimationFrame(() => root.querySelector(state.answered ? '[data-fact-action="next"]' : '#fact-answer')?.focus({ preventScroll: true }));
   }
-  function startRound() { state.question = 0; state.correct = 0; state.streak = 0; state.bestStreak = 0; state.current = null; makeQuestion(); renderRound(); }
+  function startRound() { state.question = 0; state.correct = 0; state.streak = 0; state.bestStreak = 0; state.current = null; state.asked = []; makeQuestion(); renderRound(); }
   function advance() {
     state.question++;
     if (state.question === 10) { saveHistory(); renderRound(); return; }

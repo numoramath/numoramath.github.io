@@ -8,6 +8,16 @@
   const gcd = (a, b) => { a = Math.abs(Math.round(a)); b = Math.abs(Math.round(b)); while (b) [a, b] = [b, a % b]; return a || 1; };
   const fact = k => { k = Math.max(0, Math.min(20, Math.floor(k))); let r = 1; for (let i = 2; i <= k; i++) r *= i; return r; };
 
+  // Multiplying step by step keeps these right for n over 20. Very big answers are shown as about.
+  const count = v => (v > Number.MAX_SAFE_INTEGER ? (v === Infinity ? 'too big to show' : `about ${v.toExponential(4)}`) : Math.round(v).toLocaleString());
+  const choose = (a, b) => { let r = 1; for (let i = 1; i <= Math.min(b, a - b, 1000); i++) r = r * (a - Math.min(b, a - b) + i) / i; return count(r); };
+  const arrange = (a, b) => { let r = 1; for (let i = 0; i < Math.min(b, 1000); i++) r *= a - i; return count(r); };
+  // The checklist is daily, so ticks from another day don't count.
+  const today = () => new Date().toDateString();
+  function readChecks() {
+    try { const saved = JSON.parse(localStorage.getItem('numoraDailyChecks') || '{}'); return saved.day === today() && Array.isArray(saved.done) ? saved.done : []; } catch { return []; }
+  }
+
   /* ====== 1–40: 40 MICRO-CALCULATORS & CONVERTERS ====== */
   const microTools = [
     { id: 'sq', cat: 'Arithmetic', name: '1. Square & Cube', a: 'x', b: '', fn: a => `x² = ${a * a}, x³ = ${a ** 3}` },
@@ -17,7 +27,7 @@
     { id: 'simp', cat: 'Finance', name: '5. Simple Interest (t=1yr)', a: 'Principal', b: 'Rate (%)', fn: (a, b) => `Interest: $${(a * (b / 100)).toFixed(2)} · Total: $${(a * (1 + b / 100)).toFixed(2)}` },
     { id: 'comp', cat: 'Finance', name: '6. Compound (2 yrs)', a: 'Principal', b: 'Rate (%)', fn: (a, b) => `Total: $${(a * (1 + b / 100) ** 2).toFixed(2)}` },
     { id: 'dst', cat: 'Arithmetic', name: '7. Distance (d = r×t)', a: 'Speed', b: 'Time', fn: (a, b) => `Distance = ${(a * b).toFixed(2)}` },
-    { id: 'ratio', cat: 'Arithmetic', name: '8. Simplify Ratio a:b', a: 'a', b: 'b', fn: (a, b) => { const g = gcd(a, b); return `${Math.round(a / g)} : ${Math.round(b / g)}`; } },
+    { id: 'ratio', cat: 'Arithmetic', name: '8. Simplify Ratio a:b', a: 'a', b: 'b', fn: (a, b) => { const places = Math.max(...[a, b].map(v => (String(v).split('.')[1] || '').length)), k = 10 ** Math.min(6, places), g = gcd(a * k, b * k); return `${Math.round(a * k / g)} : ${Math.round(b * k / g)}`; } },
     { id: 'prop', cat: 'Algebra', name: '9. Proportion a/b = x/100', a: 'a', b: 'b', fn: (a, b) => b ? `x = ${((a / b) * 100).toFixed(2)}` : 'b ≠ 0' },
     { id: 'unitp', cat: 'Finance', name: '10. Unit Price ($/qty)', a: 'Price ($)', b: 'Qty', fn: (a, b) => b > 0 ? `$${(a / b).toFixed(3)} per unit` : 'Qty > 0' },
     { id: 'mid', cat: 'Algebra', name: '11. Midpoint (0,0)→(x,y)', a: 'x', b: 'y', fn: (a, b) => `(${a / 2}, ${b / 2})` },
@@ -33,12 +43,12 @@
     { id: 'pyth', cat: 'Geometry', name: '21. Hypotenuse √(a²+b²)', a: 'a', b: 'b', fn: (a, b) => `c = ${Math.hypot(a, b).toFixed(3)}` },
     { id: 'ang', cat: 'Geometry', name: '22. Comp. & Supp. Angle', a: 'Angle (°)', b: '', fn: a => `Comp: ${90 - a}° · Supp: ${180 - a}°` },
     { id: 'poly', cat: 'Geometry', name: '23. Polygon Angle Sum', a: 'Sides n', b: '', fn: a => a >= 3 ? `Sum = ${(Math.floor(a) - 2) * 180}°` : 'n ≥ 3' },
-    { id: 'fact', cat: 'Number Theory', name: '24. Factorial (n!)', a: 'n (0–20)', b: '', fn: a => `${Math.floor(a)}! = ${fact(a).toLocaleString()}` },
-    { id: 'ncr', cat: 'Number Theory', name: '25. Combinations nCr', a: 'n', b: 'r', fn: (a, b) => { a = Math.floor(a); b = Math.floor(b); return a >= b && b >= 0 ? `C(${a},${b}) = ${Math.round(fact(a) / (fact(b) * fact(a - b)))}` : '0 ≤ r ≤ n'; } },
-    { id: 'npr', cat: 'Number Theory', name: '26. Permutations nPr', a: 'n', b: 'r', fn: (a, b) => { a = Math.floor(a); b = Math.floor(b); return a >= b && b >= 0 ? `P(${a},${b}) = ${Math.round(fact(a) / fact(a - b))}` : '0 ≤ r ≤ n'; } },
+    { id: 'fact', cat: 'Number Theory', name: '24. Factorial (n!)', a: 'n (0–20)', b: '', fn: a => a < 0 || a > 20 || a % 1 ? 'n is a whole number from 0 to 20' : `${a}! = ${fact(a).toLocaleString()}` },
+    { id: 'ncr', cat: 'Number Theory', name: '25. Combinations nCr', a: 'n', b: 'r', fn: (a, b) => { a = Math.floor(a); b = Math.floor(b); return a >= b && b >= 0 ? `C(${a},${b}) = ${choose(a, b)}` : '0 ≤ r ≤ n'; } },
+    { id: 'npr', cat: 'Number Theory', name: '26. Permutations nPr', a: 'n', b: 'r', fn: (a, b) => { a = Math.floor(a); b = Math.floor(b); return a >= b && b >= 0 ? `P(${a},${b}) = ${arrange(a, b)}` : '0 ≤ r ≤ n'; } },
     { id: 'mod', cat: 'Number Theory', name: '27. Modulo (a mod b)', a: 'a', b: 'b', fn: (a, b) => b ? `${a} mod ${b} = ${((a % b) + Math.abs(b)) % Math.abs(b)}` : 'b ≠ 0' },
     { id: 'div', cat: 'Number Theory', name: '28. Divisibility Check', a: 'Number', b: '', fn: a => { const x = Math.round(a); const ds = [2,3,4,5,6,9,10].filter(d => x % d === 0); return ds.length ? `Divisible by: ${ds.join(', ')}` : 'Not div. by 2,3,4,5,6,9,10'; } },
-    { id: 'prime', cat: 'Number Theory', name: '29. Prime Checker', a: 'n', b: '', fn: a => { const x = Math.floor(a); if (x < 2) return 'Not prime'; for (let d = 2; d * d <= x; d++) if (x % d === 0) return `Composite (÷ ${d})`; return `${x} is Prime!`; } },
+    { id: 'prime', cat: 'Number Theory', name: '29. Prime Checker', a: 'n', b: '', fn: a => { const x = Math.floor(a); if (x < 2) return 'Not prime'; if (x > 1e12) return 'Try a number up to 1,000,000,000,000'; for (let d = 2; d * d <= x; d++) if (x % d === 0) return `Composite (÷ ${d})`; return `${x} is Prime!`; } },
     { id: 'fib', cat: 'Number Theory', name: '30. Fibonacci F(n)', a: 'n (1–40)', b: '', fn: a => { let x = 0, y = 1; const k = Math.max(0, Math.min(40, Math.floor(a))); for (let i = 0; i < k; i++) [x, y] = [y, x + y]; return `F(${k}) = ${x.toLocaleString()}`; } },
     { id: 'bin', cat: 'Conversions', name: '31. Decimal → Binary', a: 'Decimal', b: '', fn: a => Math.floor(a).toString(2) },
     { id: 'hex', cat: 'Conversions', name: '32. Decimal → Hex', a: 'Decimal', b: '', fn: a => Math.floor(a).toString(16).toUpperCase() },
@@ -48,7 +58,7 @@
     { id: 'ftcm', cat: 'Conversions', name: '36. Feet → Centimeters', a: 'Feet', b: '', fn: a => `${(a * 30.48).toFixed(2)} cm` },
     { id: 'hmsec', cat: 'Conversions', name: '37. Hours & Min → Sec', a: 'Hours', b: 'Minutes', fn: (a, b) => `${Math.round(a * 3600 + b * 60).toLocaleString()} sec` },
     { id: 'fdp', cat: 'Conversions', name: '38. Fraction a/b → %', a: 'Num a', b: 'Den b', fn: (a, b) => b ? `${(a / b).toFixed(4)} = ${((a / b) * 100).toFixed(2)}%` : 'b ≠ 0' },
-    { id: 'mix', cat: 'Conversions', name: '39. Improper a/b → Mixed', a: 'Num a', b: 'Den b', fn: (a, b) => b ? `${Math.trunc(a / b)} ${Math.abs(a % b)}/${Math.abs(b)}` : 'b ≠ 0' },
+    { id: 'mix', cat: 'Conversions', name: '39. Improper a/b → Mixed', a: 'Num a', b: 'Den b', fn: (a, b) => { if (!b) return 'b ≠ 0'; if (a % 1 || b % 1) return 'Use whole numbers'; const sign = a / b < 0 ? '-' : '', top = Math.abs(a), bottom = Math.abs(b), whole = Math.floor(top / bottom), rest = top % bottom, g = gcd(rest, bottom); return rest ? `${sign}${whole ? whole + ' ' : ''}${rest / g}/${bottom / g}` : `${sign}${whole}`; } },
     { id: 'sci', cat: 'Conversions', name: '40. Scientific Notation', a: 'Number', b: '', fn: a => a === 0 ? '0' : a.toExponential(3) }
   ];
 
@@ -194,8 +204,7 @@
     const acc = accAttempts ? Math.round((accCorrect / accAttempts) * 100) : 100;
     const xp = Number(localStorage.getItem('numoraXP') || 0);
     const level = Math.floor(xp / 100) + 1;
-    let checks = [];
-    try { checks = JSON.parse(localStorage.getItem('numoraDailyChecks') || '[]'); } catch {}
+    const checks = readChecks();
 
     const baseWidgets = extras.querySelector('.fp-home-widgets');
     const org = document.createElement('section');
@@ -336,8 +345,9 @@
     if (act === 'close-hub') { hubModal.classList.add('hidden'); return; }
     if (act === 'formula-peek') { hubTab = 'formulas'; renderHub(); return; }
     if (act === 'check-mode') {
-      const v = Number(document.querySelector('#fp200-ma')?.value);
-      if (!modeSolved && v === modeAns) {
+      const typed = document.querySelector('#fp200-ma')?.value.trim();
+      if (!typed) { window.showToast?.('Type an answer first!'); return; }
+      if (!modeSolved && Number(typed) === modeAns) {
         modeSolved = true;
         if (typeof window.setXpBalance === 'function') window.setXpBalance(Number(localStorage.getItem('numoraXP') || 0) + 5, '10-Mode challenge');
         window.showToast?.('Correct! +5 XP');
@@ -367,7 +377,7 @@
       return;
     }
     const catBtn = t.closest('[data-fp200-cat]');
-    if (catBtn) { hubCat = catBtn.dataset.fp200Cat; renderHub(); return; }
+    if (catBtn) { hubCat = catBtn.dataset.fp200Cat; if (hubCat !== 'All' && activeTool.cat !== hubCat) activeTool = microTools.find(m => m.cat === hubCat); renderHub(); return; }
     const toolBtn = t.closest('[data-fp200-tool]');
     if (toolBtn) { activeTool = microTools.find(m => m.id === toolBtn.dataset.fp200Tool) || microTools[0]; renderHub(); return; }
     const copyBtn = t.closest('[data-fp200-copy]');
@@ -441,7 +451,7 @@
       } else if (gType === 'lesson') {
         hubModal.classList.add('hidden');
         const grade = localStorage.getItem('numoraGrade') || 'Pre-K';
-        const firstLesson = (window.gradeSkillNames?.[grade] || [])[0] || 'Counting to 10';
+        const firstLesson = (typeof gradeSkillNames === 'object' && gradeSkillNames[grade]?.[0]) || 'Counting to 10';
         window.practiceView?.(firstLesson);
       } else if (gType === 'skill-topic') {
         hubModal.classList.add('hidden');
@@ -482,11 +492,12 @@
     const t = e.target;
     if (t instanceof HTMLInputElement && t.dataset.fp200Chk !== undefined) {
       const idx = Number(t.dataset.fp200Chk);
-      let checks = [];
-      try { checks = JSON.parse(localStorage.getItem('numoraDailyChecks') || '[]'); } catch {}
+      let checks = readChecks();
       if (t.checked && !checks.includes(idx)) checks.push(idx);
       if (!t.checked) checks = checks.filter(x => x !== idx);
-      localStorage.setItem('numoraDailyChecks', JSON.stringify(checks));
+      localStorage.setItem('numoraDailyChecks', JSON.stringify({ day: today(), done: checks }));
+      const counter = t.closest('.fp200-subcard')?.querySelector('.fp-widget-head span');
+      if (counter) counter.textContent = `${checks.length}/10`;
       window.saveCurrentAccountProgress?.();
     }
   });

@@ -48,7 +48,7 @@
 }
 .ks-line-num {
   font: 700 12px 'Space Grotesk', sans-serif;
-  color: var(--violet, #6356eb);
+  color: var(--violet-text, #6356eb);
 }
 .ks-learners-grid {
   display: grid;

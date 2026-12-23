@@ -4,7 +4,7 @@
    Progress is saved by position (e0, e1, ...), so add new lessons at the END of a level. */
 window.NUMORA_SUBJECT_DATA = {
   science: {
-    icon: '🔬', name: 'Science', color: '#0f8a6d', dark: '#0b6b55',
+    icon: '🔬', name: 'Science', color: '#0c7d62', dark: '#0b6b55',
     tagline: 'Explore living things, matter, forces, Earth and space.',
     e: [
       ['States of Matter', 'Solids, liquids, gases and how they change.', 'Everything around you is made of matter. Heating or cooling matter can change it from one state to another, like ice melting into water.', [

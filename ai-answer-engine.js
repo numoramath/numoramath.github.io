@@ -1523,6 +1523,8 @@
   function appHelpAnswer(question) {
     const q = question.toLowerCase();
     if (!/\b(how|where|what|can|change|find|why|help)\b/.test(q)) return null;
+    // Two numbers or more means a math problem, even if it is about stickers or games.
+    if ((q.match(/\d+/g) || []).length > 1) return null;
     const help = [
       [/\b(log ?out|sign ?out)\b/, 'Press **Log out** at the top of Numora. On this page the button says **Sign out**.'],
       [/\b(log|sign)(ged|ned)?[ -]?(in|up)\b|\bmake an account\b/, 'Press **Log in** at the top of Numora and pick a way to log in, like Google or Microsoft. You stay logged in for **30 days** on that device.'],
@@ -1530,7 +1532,7 @@
       [/\b(theme|dark mode)s?\b/, 'Press **Theme studio** in the side menu. You can pick a theme, make your own, or let themes change with the season or holidays.'],
       [/\bstickers?\b/, 'Go to **My learning** and answer the season question of the day. Each season gives you one sticker a day.'],
       [/\b(daily quests?|chest)\b/, 'Your **Daily quests** are on **My learning**. Finish all of them to open the chest and get **30 XP**.'],
-      [/\bgame room\b|\b(tic.?tac.?toe|pair pop|make 24)\b/, 'Open **Game room** in the side menu. You can play Tic-tac-toe, Make 24 and Pair pop. A win gives **5 XP**, up to 10 wins a day.'],
+      [/\bgame room\b|\b(tic.?tac.?toe|pair pop|make 24|merge up|mini sudoku|code breaker|boss battle)\b/, 'Open **Game room** in the side menu. It has 7 games: Boss battle, Tic-tac-toe, Make 24, Pair pop, Merge up, Mini sudoku and Code breaker. A win gives **5 XP**, up to 10 wins a day.'],
       [/\b(get|earn|more)\b.*\bxp\b/, 'Each correct answer gives you **10 XP**. The daily puzzle, daily quests and Game room give XP too. You never lose XP for a wrong answer.'],
       [/\b(change|pick|switch)\b.*\bgrade\b/, 'Open the **Skill library** in Numora and pick your grade.']
     ];

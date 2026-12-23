@@ -4,12 +4,12 @@
 .scratchpad-panel{width:min(680px,100%);padding:22px;border:1px solid var(--line);border-radius:20px;background:var(--paper);box-shadow:0 24px 70px rgba(20,29,44,.28)}
 .scratchpad-panel header,.scratchpad-panel footer{display:flex;align-items:center;justify-content:space-between;gap:14px}
 .scratchpad-panel h2{margin:4px 0 0;font:600 22px 'Space Grotesk',sans-serif}
-.scratchpad-kicker{color:var(--violet);font-size:10px;font-weight:700;letter-spacing:.12em}
+.scratchpad-kicker{color:var(--violet-text,var(--violet));font-size:10px;font-weight:700;letter-spacing:.12em}
 .scratchpad-panel p,.scratchpad-panel footer span{color:var(--muted);font-size:13px;line-height:1.5}
 .scratchpad-close{width:38px;height:38px;border:0;border-radius:11px;background:var(--wash);color:var(--ink);font-size:26px;cursor:pointer}
 .scratchpad-tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0}
 .scratchpad-tools button{min-height:36px;padding:7px 10px;border:1px solid var(--line);border-radius:9px;background:var(--paper);color:var(--ink);font:600 12px 'DM Sans',sans-serif;cursor:pointer}
-.scratchpad-tools button[aria-pressed="true"]{border-color:var(--violet);background:#f0efff;color:var(--violet)}
+.scratchpad-tools button[aria-pressed="true"]{border-color:var(--violet);background:#f0efff;color:var(--violet-text,var(--violet))}
 .scratchpad-tools button:disabled{opacity:.45;cursor:not-allowed}
 .scratchpad-tools button:focus-visible,.scratchpad-close:focus-visible{outline:3px solid #a49af7;outline-offset:2px}
 .scratchpad-swatch{display:block;width:16px;height:16px;border-radius:50%;background:#26324a}

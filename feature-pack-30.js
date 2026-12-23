@@ -5,7 +5,7 @@
   let questionStartAt = Date.now();
   let lessonStartAt = Date.now();
   let lastPromptSeen = '';
-  let halfwayShown = false;
+  let halfwayShown = false, lastQ = 0, lastLesson = '';
 
   const WARMUP_TIPS = [
     'Tip: Read the numbers carefully before typing your answer.',
@@ -133,12 +133,16 @@
     }
 
     // 6. Halfway lesson milestone toast
-    const counterText = meta?.querySelector('span:last-child')?.textContent || '';
+    const counterText = meta?.textContent || '';
     const m = counterText.match(/Question\s+(\d+)\s+of\s+(\d+)/i);
     if (m) {
       const q = Number(m[1]), tot = Number(m[2]);
+      // This runs many times on one screen, so start the clock only once per lesson.
+      const lessonNow = window.currentActiveLesson || meta.textContent.split(' · ')[0];
+      if (q === 1 && (lastQ !== 1 || lessonNow !== lastLesson)) lessonStartAt = Date.now();
+      lastQ = q;
+      lastLesson = lessonNow;
       if (q === 1) {
-        lessonStartAt = Date.now();
         halfwayShown = false;
       } else if (!halfwayShown && tot >= 4 && q === Math.ceil(tot / 2) + 1) {
         halfwayShown = true;
@@ -190,8 +194,9 @@
     const certBtn = document.createElement('button');
     certBtn.type = 'button';
     certBtn.className = 'secondary-btn';
-    certBtn.dataset.fp30PrintCert = '';
-    certBtn.textContent = '🏆 Print certificate';
+    certBtn.dataset.certificate = finish.querySelector('p strong')?.textContent || 'Math lesson';
+    certBtn.dataset.group = `${localStorage.getItem('numoraGrade') || 'Pre-K'} · Math`;
+    certBtn.textContent = '🏆 Get your certificate';
     finish.querySelector('.lesson-finish-actions')?.appendChild(certBtn);
   }
 
@@ -263,7 +268,7 @@
       localStorage.setItem('numoraDefaultLessonLength', n);
       document.querySelectorAll('[data-fp30-len]').forEach(b => b.classList.toggle('active', b === lenBtn));
       window.saveCurrentAccountProgress?.();
-      window.showToast?.(`Lesson length set to ${n} questions.`);
+      window.showToast?.(`Your next lesson will have ${n} questions.`);
       return;
     }
 
@@ -301,11 +306,6 @@
         window.showToast?.('Not quite — try again!');
         input?.focus();
       }
-      return;
-    }
-
-    if (target.closest('[data-fp30-print-cert]')) {
-      window.print?.();
       return;
     }
 

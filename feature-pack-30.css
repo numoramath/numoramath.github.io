@@ -26,7 +26,7 @@
   border-radius: 999px;
   font: 700 11px 'DM Sans', sans-serif;
   background: color-mix(in srgb, var(--violet) 12%, var(--paper));
-  color: var(--violet);
+  color: var(--violet-text,var(--violet));
   margin-bottom: 8px;
 }
 .fp30-warmup-tip {
@@ -113,7 +113,7 @@ body.fp30-focus-dim .topbar:hover {
   border-radius: 999px;
   font: 700 12px 'Space Grotesk', sans-serif;
   background: color-mix(in srgb, var(--violet) 14%, var(--paper));
-  color: var(--violet);
+  color: var(--violet-text,var(--violet));
   border: 1px solid color-mix(in srgb, var(--violet) 30%, transparent);
 }
 .fp30-sidebar-progress {

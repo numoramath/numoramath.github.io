@@ -7,7 +7,7 @@
 .utility-close{float:right;border:0;background:none;color:var(--muted);font-size:24px;cursor:pointer}
 .theme-options{display:flex;gap:10px;margin-top:12px}
 .theme-option{flex:1;border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:10px;padding:12px;font-weight:700;cursor:pointer}
-.theme-option.active{border-color:var(--violet);background:#efeeff;color:var(--violet)}
+.theme-option.active{border-color:var(--violet);background:#efeeff;color:var(--violet-text,var(--violet))}
 .answer-setting{margin-top:22px}
 .setting-check{display:flex;align-items:center;gap:10px;margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:10px;color:var(--ink);font-size:13px;cursor:pointer}
 .setting-check input{width:17px;height:17px;accent-color:var(--violet);cursor:pointer}
@@ -61,7 +61,7 @@ body[data-compact-sidebar="true"] .sidebar .nav-label{margin:10px 0 4px}
 body[data-focus-mode="true"] .sidebar-shortcuts{display:none}
 .settings-data-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
 .settings-data-grid>div{padding:10px;border:1px solid var(--line);border-radius:10px;text-align:center;background:var(--paper)}
-.settings-data-grid strong{display:block;font:700 18px 'Space Grotesk';color:var(--violet)}
+.settings-data-grid strong{display:block;font:700 18px 'Space Grotesk';color:var(--violet-text,var(--violet))}
 .settings-data-grid small{font-size:11px;color:var(--muted)}
 .help-quick-tags{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:-4px 0 12px;font-size:11px;color:#382052}
 .help-quick-tags button{border:1px solid rgba(59,7,100,.22);border-radius:999px;padding:4px 10px;background:rgba(255,255,255,.72);color:#241044;font:600 11px 'DM Sans',sans-serif;cursor:pointer}
@@ -88,7 +88,7 @@ body[data-topbar-blur="true"] .topbar{backdrop-filter:blur(12px);-webkit-backdro
 body[data-topbar-blur="false"] .topbar{backdrop-filter:none;-webkit-backdrop-filter:none}
 body[data-show-top-avatar="false"] .topbar .mini-avatar{display:none}
 body[data-show-profile-grade="false"] #profile-grade{display:none}
-body[data-nav-highlight="border"] .sidebar .nav-item.active{background:transparent;border-left:3px solid var(--violet);border-radius:6px;color:var(--violet)}
+body[data-nav-highlight="border"] .sidebar .nav-item.active{background:transparent;border-left:3px solid var(--violet);border-radius:6px;color:var(--violet-text,var(--violet))}
 body[data-compact-modals="true"] .utility-panel{padding:18px}
 body[data-compact-modals="true"] .answer-setting{padding:10px 12px;margin-bottom:8px}
 body[data-backdrop-dim="light"] .utility-modal,body[data-backdrop-dim="light"] .modal-backdrop{background:rgba(15,23,42,.25)}
@@ -148,7 +148,7 @@ body[data-show-external-games="false"] .sidebar-games-label,body[data-show-exter
 .help-panel .help-item:nth-child(3){border-color:#d97706;border-left-color:#b45309;background:#fcd34d}
 .visitor-stats-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-bottom:18px}
 .visitor-stat-card{padding:24px;display:grid;gap:8px}
-.visitor-stat-card>span{font-size:24px;color:var(--violet)}
+.visitor-stat-card>span{font-size:24px;color:var(--violet-text,var(--violet))}
 .visitor-stat-card strong{font:700 32px 'Space Grotesk';color:var(--ink)}
 .visitor-stat-card small,.visitor-note{color:var(--muted);font-size:12px}
 .visitor-days-card{padding:24px}
@@ -164,7 +164,7 @@ body[data-show-external-games="false"] .sidebar-games-label,body[data-show-exter
 .visitor-day strong{display:block;margin-top:6px;font-size:10px}
 .visitor-day.visited{background:#d8b4fe;color:#3b0764}
 .visitor-note{line-height:1.6;margin-top:16px}
-.xp-eyebrow{display:block;margin:8px 0;color:var(--violet);font-size:10px;font-weight:700;letter-spacing:1px}
+.xp-eyebrow{display:block;margin:8px 0;color:var(--violet-text,var(--violet));font-size:10px;font-weight:700;letter-spacing:1px}
 .xp-balance{display:flex;align-items:baseline;gap:9px;margin:18px 0;padding:18px;border-radius:14px;background:linear-gradient(120deg,#ede9fe,#d9f9f0)}
 .xp-balance strong{font:700 34px 'Space Grotesk';color:#4c1d95}
 .xp-balance span{font-size:13px;font-weight:700;color:#4c1d95}
@@ -210,7 +210,7 @@ body[data-theme="dark"] .card,body[data-theme="dark"] .skill-card,body[data-them
 .avatar-preview-wrap small{margin-top:4px;color:var(--muted);font-size:11px}
 .avatar-section-heading{display:flex;align-items:center;justify-content:space-between;margin:20px 0 9px}
 .avatar-section-heading h3{margin:0;font:600 15px 'Space Grotesk'}
-.avatar-section-heading button,.avatar-item-card button{border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--violet);padding:7px 10px;font:700 11px 'DM Sans',sans-serif;cursor:pointer}
+.avatar-section-heading button,.avatar-item-card button{border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--violet-text,var(--violet));padding:7px 10px;font:700 11px 'DM Sans',sans-serif;cursor:pointer}
 .avatar-section-heading button:disabled,.avatar-item-card button:disabled{opacity:.6;cursor:default}
 .avatar-item-card{display:flex;align-items:center;gap:12px;margin:8px 0;padding:11px;border:1px solid var(--line);border-radius:12px;background:var(--paper)}
 .avatar-item-card>span{font-size:24px}
@@ -223,7 +223,7 @@ body[data-theme="dark"] .card,body[data-theme="dark"] .skill-card,body[data-them
 .avatar-inventory-summary{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:18px 0}
 .avatar-inventory-summary>div{padding:12px 8px;border-radius:11px;background:var(--wash);text-align:center}
 .avatar-inventory-summary strong,.avatar-inventory-summary small{display:block}
-.avatar-inventory-summary strong{font:700 20px 'Space Grotesk';color:var(--violet)}
+.avatar-inventory-summary strong{font:700 20px 'Space Grotesk';color:var(--violet-text,var(--violet))}
 .avatar-inventory-summary small{margin-top:3px;color:var(--muted);font-size:10px}
 .avatar-shop-link{width:100%;margin-top:12px}
 body[data-theme="dark"] .avatar-preview-wrap{background:linear-gradient(120deg,#302b52,#183e41)}
@@ -238,12 +238,12 @@ body[data-theme="dark"] .skill-save-button.saved,body[data-theme="dark"] .skill-
 .read-question-btn{min-width:150px}
 .progress-report-grid{display:grid;grid-template-columns:minmax(220px,.8fr) minmax(0,1.2fr);gap:16px;margin:20px 0}
 .month-progress-card,.week-progress-card{padding:24px}
-.report-kicker{display:block;color:var(--accent,#635bff);font-size:11px;font-weight:700;letter-spacing:.09em;text-transform:uppercase}
+.report-kicker{display:block;color:var(--violet-text,#635bff);font-size:11px;font-weight:700;letter-spacing:.09em;text-transform:uppercase}
 .month-progress-card>strong{display:block;margin-top:12px;font:700 48px/1 'Space Grotesk',sans-serif}
 .month-progress-card h2,.week-card-heading h2,.progress-footer-card h2{margin:7px 0;font-size:19px}
 .month-progress-card p,.week-progress-card>p,.progress-footer-card p{color:var(--muted);line-height:1.55}
 .week-card-heading,.progress-footer-card,.mistake-heading,.mistake-actions{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.week-card-heading>strong{font-size:24px;color:var(--accent,#635bff)}
+.week-card-heading>strong{font-size:24px;color:var(--violet-text,#635bff)}
 .week-card-heading>strong small{font-size:13px;color:var(--muted)}
 .practice-week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;margin:24px 0 12px}
 .practice-day{display:grid;justify-items:center;gap:7px;padding:10px 4px;border:1px solid var(--line);border-radius:12px;color:var(--muted);font-size:12px}
@@ -265,7 +265,7 @@ body[data-theme="dark"] .skill-save-button.saved,body[data-theme="dark"] .skill-
 .lesson-notes textarea:focus{outline:2px solid #a9a0ff;border-color:#8c80ff}
 .lesson-notes small{color:var(--muted);font-size:11px}
 .daily-goal-choices{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin:20px 0}
-.daily-goal-choices .selected-goal{border-color:var(--violet);background:#efeeff;color:var(--violet)}
+.daily-goal-choices .selected-goal{border-color:var(--violet);background:#efeeff;color:var(--violet-text,var(--violet))}
 body[data-theme="dark"] .daily-goal-choices .selected-goal{background:#302b52;color:#c4b5fd}
 .notes-search-label{display:block;margin:0 0 6px;font-size:12px;font-weight:700}
 .notes-search{width:min(100%,520px);padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink);font:14px 'DM Sans',sans-serif}

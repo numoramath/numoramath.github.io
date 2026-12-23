@@ -194,16 +194,16 @@
     if (t.id === 'n200-rw' || t.id === 'n200-rh') {
       const w = Number(document.querySelector('#n200-rw')?.value || 0);
       const h = Number(document.querySelector('#n200-rh')?.value || 0);
-      const el = document.querySelector('#n200-ra'); if (el) el.textContent = String(w * h);
+      const el = document.querySelector('#n200-ra'); if (el) el.textContent = String(Number((w * h).toPrecision(10)));
     }
     if (t.id === 'n200-tb' || t.id === 'n200-th') {
       const b = Number(document.querySelector('#n200-tb')?.value || 0);
       const h = Number(document.querySelector('#n200-th')?.value || 0);
-      const el = document.querySelector('#n200-ta'); if (el) el.textContent = String(0.5 * b * h);
+      const el = document.querySelector('#n200-ta'); if (el) el.textContent = String(Number((0.5 * b * h).toPrecision(10)));
     }
     if (t.id === 'n200-sq') {
       const v = Number(t.value || 0);
-      const sq2 = document.querySelector('#n200-sq2'); if (sq2) sq2.textContent = String(v * v);
+      const sq2 = document.querySelector('#n200-sq2'); if (sq2) sq2.textContent = String(Number((v * v).toPrecision(10)));
       const sqr = document.querySelector('#n200-sqr'); if (sqr) sqr.textContent = v >= 0 ? String(Math.round(Math.sqrt(v) * 100) / 100) : '—';
     }
   });

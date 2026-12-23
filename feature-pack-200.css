@@ -1,5 +1,5 @@
 .fp200-hub-btn { padding: 5px 9px; font-size: 11px; }
-.fp200-hub-btn strong { color: var(--violet, #6356eb); }
+.fp200-hub-btn strong { color: var(--violet-text, #6356eb); }
 .fp200-hub { width: min(640px, 100%); max-height: 78vh; overflow: auto; padding: 18px; }
 .fp200-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
 .fp200-tabs .secondary-btn.active { background: var(--violet, #6356eb); color: #fff; border-color: var(--violet, #6356eb); }
@@ -12,10 +12,10 @@
 .fp200-runner-inputs { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; }
 .fp200-runner-inputs label { display: grid; gap: 5px; font-size: 12px; font-weight: 700; color: var(--muted, #6f7b8c); }
 .fp200-runner-inputs input { padding: 8px 10px; border: 1px solid var(--line, #dfe5ef); border-radius: 9px; background: var(--paper, #fff); color: var(--ink, #192433); font: inherit; }
-.fp200-runner-out { padding: 14px; border-radius: 12px; background: color-mix(in srgb, var(--violet, #6356eb) 10%, var(--paper, #fff)); font: 700 18px 'Space Grotesk', sans-serif; color: var(--violet, #6356eb); overflow-wrap: anywhere; }
+.fp200-runner-out { padding: 14px; border-radius: 12px; background: color-mix(in srgb, var(--violet, #6356eb) 10%, var(--paper, #fff)); font: 700 18px 'Space Grotesk', sans-serif; color: var(--violet-text, #6356eb); overflow-wrap: anywhere; }
 .fp200-formula-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin-top: 12px; max-height: 360px; overflow-y: auto; }
 .fp200-formula-card { padding: 12px; border: 1px solid var(--line, #e7ebf0); border-radius: 11px; display: grid; gap: 6px; font-size: 13px; }
-.fp200-formula-card code { font-size: 12px; color: var(--violet, #6356eb); }
+.fp200-formula-card code { font-size: 12px; color: var(--violet-text, #6356eb); }
 .fp200-directory ul { margin: 10px 0 0; padding-left: 18px; display: grid; gap: 6px; font-size: 13px; }
 .fp200-home-panel { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
 .fp200-mode-pills { display: flex; flex-wrap: wrap; gap: 5px; }

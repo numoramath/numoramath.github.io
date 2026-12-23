@@ -14,7 +14,7 @@
       icon: '🌸',
       particles: ['🌸', '✿', '❀', '🌱'],
       colors: ['#f472b6', '#fb7185', '#f9a8d4', '#34d399'],
-      accent: '#10b981'
+      accent: '#047857'
     },
     summer: {
       label: 'Summer',
@@ -22,7 +22,7 @@
       icon: '☀',
       particles: ['✨', '☀', '✦', '🌟'],
       colors: ['#f59e0b', '#fbbf24', '#38bdf8', '#fde047'],
-      accent: '#d97706'
+      accent: '#b45309'
     },
     fall: {
       label: 'Fall',
@@ -30,7 +30,7 @@
       icon: '🍂',
       particles: ['🍂', '🍁', '🍃', '✦'],
       colors: ['#ea580c', '#d97706', '#dc2626', '#ca8a04'],
-      accent: '#d97706'
+      accent: '#b45309'
     }
   };
 

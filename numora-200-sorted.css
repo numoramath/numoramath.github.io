@@ -85,7 +85,7 @@ body[data-pill-inputs="true"] input[type="number"] {
 }
 .n200-ref-bar button:hover {
   border-color: var(--violet);
-  color: var(--violet);
+  color: var(--violet-text,var(--violet));
 }
 .n200-ref-box {
   margin-top: 8px;
@@ -220,6 +220,6 @@ body[data-pill-inputs="true"] input[type="number"] {
 }
 .sidebar-shortcuts .active {
   background: #fff;
-  color: var(--violet, #5145cc);
+  color: var(--violet-text, #5145cc);
   outline: 2px solid #a9a0ff;
 }

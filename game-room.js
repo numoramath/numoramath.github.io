@@ -15,7 +15,7 @@
 
   function saved() {
     const v = readJson(KEY), today = v.day === localDay();
-    return { day: localDay(), wins: today ? Math.max(0, Number(v.wins) || 0) : 0, chest: String(v.chest || ''), chests: Math.max(0, Number(v.chests) || 0), best: v.best && typeof v.best === 'object' ? v.best : {} };
+    return { day: localDay(), wins: today ? Math.max(0, Number(v.wins) || 0) : 0, chest: String(v.chest || ''), chests: Math.max(0, Number(v.chests) || 0), best: v.best && typeof v.best === 'object' ? v.best : {}, total: v.total && typeof v.total === 'object' ? v.total : {}, run: Math.max(v.chest ? 1 : 0, Number(v.run) || 0) };
   }
   function store(change) {
     localStorage.setItem(KEY, JSON.stringify({ ...saved(), ...change }));
@@ -29,12 +29,23 @@
     return n <= 1 ? 0 : n <= 3 ? 1 : n <= 5 ? 2 : 3;
   }
 
+  const yesterday = () => { const d = new Date(); d.setDate(d.getDate() - 1); return localDay(d); };
+  // Days in a row with an opened chest. Missing a day starts it again.
+  const chestRun = () => { const s = saved(); return s.chest === s.day || s.chest === yesterday() ? s.run : 0; };
+  function trophies() {
+    const s = saved(), counts = Object.values(s.total).map(n => Number(n) || 0), all = counts.reduce((a, b) => a + b, 0), kinds = counts.filter(Boolean).length, games = Object.keys(GAMES).length;
+    return [['First win', 'Win a game', all, 1], ['On a roll', 'Win 10 games', all, 10], ['Game master', 'Win 50 games', all, 50], ['Try them all', `Win all ${games} games`, kinds, games], ['Super fan', 'Win one game 10 times', Math.max(0, ...counts), 10], ['Treasure hunter', 'Open 7 quest chests', s.chests, 7]]
+      .map(([name, text, have, need]) => ({ name, text, have: Math.min(have, need), need, done: have >= need }));
+  }
+
   // Every win counts for the quest; the first ten each day also earn XP.
   function won(game) {
     const wins = saved().wins + 1, paid = wins <= PAID_WINS;
-    store({ wins });
+    const total = saved().total, before = trophies().filter(t => t.done).length;
+    store({ wins, total: { ...total, [game]: (Number(total[game]) || 0) + 1 } });
     if (paid) addXp(WIN_XP, `${game} win`);
     window.showToast?.(paid ? `You won! +${WIN_XP} XP` : 'You won!');
+    if (trophies().filter(t => t.done).length > before) setTimeout(() => window.showToast?.('🏆 New trophy in the Game room!'), 1800);
     return paid ? ` +${WIN_XP} XP` : '';
   }
 
@@ -55,10 +66,20 @@
     for (const mark of ['O', 'X']) for (const i of free) { const next = [...cells]; next[i] = mark; if (winner(next)) return i; }
     return free.includes(4) ? 4 : free[rand(0, free.length - 1)];
   }
-  let ttt;
-  const newTtt = () => { ttt = { cells: Array(9).fill(''), problems: Array.from({ length: 9 }, problem), pick: -1, note: 'Pick a square. Answer it to win the square.', over: false }; };
+  let ttt, friends = false; // friends: two people take turns on one screen, with no XP
+  const newTtt = () => { ttt = { cells: Array(9).fill(''), problems: Array.from({ length: 9 }, problem), pick: -1, turn: 'X', note: friends ? '⭐ goes first. Pick a square!' : 'Pick a square. Answer it to win the square.', over: false }; };
+  const FACE = { X: '⭐', O: '🌙' };
+  function friendTurn(claimed) {
+    const me = ttt.turn, next = me === 'X' ? 'O' : 'X';
+    if (claimed) ttt.cells[ttt.pick] = me;
+    ttt.pick = -1;
+    ttt.turn = next;
+    if (winner(ttt.cells)) { ttt.over = true; ttt.note = `🎉 ${FACE[me]} wins! Good game, ${FACE[next]}.`; }
+    else if (!ttt.cells.includes('')) { ttt.over = true; ttt.note = 'It’s a tie. Good game!'; }
+    else ttt.note += ` ${FACE[next]}, it’s your turn.`;
+  }
   function tttTurn(claimed) {
-    if (claimed) ttt.cells[ttt.pick] = 'X';
+    if (friends) { friendTurn(claimed); return; }    if (claimed) ttt.cells[ttt.pick] = 'X';
     ttt.pick = -1;
     let end = winner(ttt.cells);
     if (!end && ttt.cells.includes('')) { ttt.cells[computerMove(ttt.cells)] = 'O'; end = winner(ttt.cells); }
@@ -67,7 +88,9 @@
   }
   function tttHtml() {
     const line = winner(ttt.cells)?.line || [];
-    return `<div class="gr-board">${ttt.cells.map((c, i) => `<button type="button" class="gr-cell ${c === 'X' ? 'me' : c ? 'them' : ''} ${i === ttt.pick ? 'on' : ''} ${line.includes(i) ? 'win' : ''}" data-gr="cell:${i}" ${c || ttt.over ? 'disabled' : ''} aria-label="${c === 'X' ? 'Your square' : c ? 'Computer’s square' : ttt.problems[i][0]}">${c === 'X' ? '⭐' : c ? '🤖' : ttt.problems[i][0]}</button>`).join('')}</div>
+    const other = friends ? FACE.O : '🤖';
+    return `<div class="gr-row" role="group" aria-label="Who is playing">${[['one', '🤖 Play the computer'], ['two', '👫 Two players']].map(([id, text]) => `<button type="button" class="secondary-btn ${(id === 'two') === friends ? 'on' : ''}" aria-pressed="${(id === 'two') === friends}" data-gr="players:${id}">${text}</button>`).join('')}</div>
+      <div class="gr-board">${ttt.cells.map((c, i) => `<button type="button" class="gr-cell ${c === 'X' ? 'me' : c ? 'them' : ''} ${i === ttt.pick ? 'on' : ''} ${line.includes(i) ? 'win' : ''}" data-gr="cell:${i}" ${c || ttt.over ? 'disabled' : ''} aria-label="${c === 'X' ? 'Your square' : c ? (friends ? 'Moon’s square' : 'Computer’s square') : ttt.problems[i][0]}">${c === 'X' ? '⭐' : c ? other : ttt.problems[i][0]}</button>`).join('')}</div>
       <p class="gr-note" role="status">${ttt.note}</p>
       ${ttt.pick >= 0 ? `<form class="gr-answer" data-gr-form><label for="gr-answer">${ttt.problems[ttt.pick][0]} =</label><input id="gr-answer" type="text" inputmode="numeric" autocomplete="off"><button class="primary-btn">Answer</button></form>` : ''}
       <button type="button" class="secondary-btn" data-gr="new">New game</button>`;
@@ -167,24 +190,29 @@
       { icon: '🧩', text: 'Solve the daily math puzzle', done: Object.entries(puzzles).some(([k, v]) => k.startsWith(`${today}|`) && v?.solved), go: 'data-view="daily-puzzle"' },
       { icon: '🎮', text: 'Win a game in the Game room', done: saved().wins > 0, go: 'data-view="game-room"' }
     ];
+    const learned = Object.keys(localStorage).some(k => k.startsWith('numoraSubject_') && readJson(k).day === today);
+    extra.push({ icon: '🔬', text: 'Get one right in another subject', done: learned, go: 'data-nsub="science"' });
     if (document.body.dataset.season) extra.push({ icon: '📖', text: 'Answer a season question of the day', done: Object.values(book.days || {}).includes(today) || book.day === today, go: 'data-gr="season"' });
-    const skip = extra.length > 2 ? Math.floor(new Date(`${today}T12:00:00`).getTime() / 864e5) % extra.length : -1;
-    return [{ icon: '✏️', text: `Answer 5 math questions (${Math.min(5, answered)} of 5)`, done: answered >= 5, go: 'data-gr="practice"' }, ...extra.filter((_, i) => i !== skip)];
+    // Two of these each day, taking turns.
+    const turn = Math.floor(new Date(`${today}T12:00:00`).getTime() / 864e5);
+    const todays = [extra[turn % extra.length], extra[(turn + 1) % extra.length]];
+    return [{ icon: '✏️', text: `Answer 5 math questions (${Math.min(5, answered)} of 5)`, done: answered >= 5, go: 'data-gr="practice"' }, ...todays];
   }
   function questsHtml() {
     const list = quests(), left = list.filter(q => !q.done).length, s = saved(), opened = s.chest === s.day;
     return `<div class="gr-quest-head"><h2>🗺️ Daily quests</h2><span>${list.length - left} of ${list.length} done</span></div>
       <ul>${list.map(q => `<li class="${q.done ? 'done' : ''}"><span aria-hidden="true">${q.done ? '✅' : q.icon}</span><strong>${q.text}</strong>${q.done ? '<small>Done</small>' : `<button type="button" class="text-link" ${q.go}>Go →</button>`}</li>`).join('')}</ul>
       <button type="button" class="${left || opened ? 'secondary-btn' : 'primary-btn'} gr-chest" data-gr="chest" ${left || opened ? 'disabled' : ''}>${opened ? `🎉 Chest opened! New quests tomorrow` : left ? `🔒 Finish ${left} more to open the chest` : `🎁 Open your chest! +${CHEST_XP} XP`}</button>
-      ${s.chests ? `<small>Chests opened: ${s.chests}</small>` : ''}`;
+      ${s.chests ? `<small>${chestRun() ? `🔥 ${chestRun()} ${chestRun() === 1 ? 'day' : 'days'} in a row. Every 7th day gives 50 extra XP. ` : ''}Chests opened: ${s.chests}</small>` : ''}`;
   }
   function openChest() {
     const s = saved();
     if (s.chest === s.day || quests().some(q => !q.done)) return;
-    store({ chest: s.day, chests: s.chests + 1 });
-    addXp(CHEST_XP, 'Daily quests chest');
+    const run = chestRun() + 1, xp = CHEST_XP + (run % 7 === 0 ? 50 : 0);
+    store({ chest: s.day, chests: s.chests + 1, run });
+    addXp(xp, 'Daily quests chest');
     if (localStorage.getItem('numoraReduceMotion') !== 'true' && localStorage.getItem('numoraLessonCelebrations') !== 'false') window.launchNumoraConfetti?.();
-    window.showToast?.(`Chest opened! +${CHEST_XP} XP`);
+    window.showToast?.(xp > CHEST_XP ? `${run} days in a row! +${xp} XP` : `Chest opened! +${xp} XP`);
   }
   function refreshQuests() {
     const home = root.querySelector('.continue-card');
@@ -207,11 +235,21 @@
     pairs: ['🎈', 'Pair pop', 'Find all the pairs as fast as you can.', newPairs, pairsHtml]
   };
   let game = 'ttt';
+  // A game waits for you when you leave it, unless your grade level or account changes.
+  const started = {};
+  function resume(id) {
+    const who = `${localStorage.getItem('numoraUser') || ''}|${level()}`;
+    game = id;
+    if (id !== 'pairs' && started[id] === who) return;
+    started[id] = who;
+    start(id);
+  }
   function render(focus = '') {
     title.textContent = 'Game room';
     root.innerHTML = `<div class="page-wrap gr-page"><div class="hero-row"><div><span class="eyebrow">PLAY AND LEARN</span><h1>Game room</h1><p>Win a game to earn ${WIN_XP} XP, up to ${PAID_WINS} wins a day. Wins today: ${saved().wins}</p></div></div>
       <div class="gr-tabs" role="group" aria-label="Choose a game">${Object.entries(GAMES).map(([id, [icon, name, text]]) => `<button type="button" class="card ${id === game ? 'on' : ''}" aria-pressed="${id === game}" data-gr="game:${id}"><span>${icon}</span><strong>${id === 'make' && level() === 0 ? 'Make 10' : name}</strong><small>${text}</small></button>`).join('')}</div>
       <section class="card gr-play">${GAMES[game][4]()}</section>
+      <section class="card gr-trophies"><div class="gr-quest-head"><h2>🏆 Trophies</h2><span>${trophies().filter(t => t.done).length} of ${trophies().length}</span></div><ul>${trophies().map(t => `<li class="${t.done ? 'done' : ''}"><span aria-hidden="true">${t.done ? '🏆' : '🔒'}</span><strong>${t.name}</strong><small>${t.text}${t.done ? '' : ` (${t.have} of ${t.need})`}</small></li>`).join('')}</ul></section>
       <section class="card gr-quests"></section></div>`;
     refreshQuests();
     if (focus) root.querySelector(`[data-gr="${focus}"]:not([disabled])`)?.focus({ preventScroll: true });
@@ -226,7 +264,7 @@
     if (nav) {
       event.preventDefault();
       event.stopImmediatePropagation();
-      start(game);
+      resume(game);
       render();
       document.querySelectorAll('.nav-item').forEach(item => item.classList.toggle('active', item.dataset.view === 'game-room'));
       scrollTo({ top: 0 });
@@ -244,14 +282,16 @@
       setTimeout(show, 120);
       return;
     }
-    if (act === 'game') start(value);
+    if (act === 'game') resume(value);
     else if (act === 'new') GAMES[game][3]();
-    else if (act === 'cell') { ttt.pick = Number(value); ttt.note = 'What is the answer?'; }
+    else if (act === 'cell') { ttt.pick = Number(value); ttt.note = friends ? `What is the answer, ${FACE[ttt.turn]}?` : 'What is the answer?'; }
+    else if (act === 'players') { friends = value === 'two'; newTtt(); }
     else if (act === 'num') makeTap(Number(value));
     else if (act === 'op') { if (make.first < 0) make.note = 'Tap a number first.'; else make.op = value; }
     else if (act === 'undo') { make.now = make.past.pop(); make.first = -1; make.op = ''; make.note = 'Went back one step.'; }
     else if (act === 'show') { make.over = true; make.note = `One way: ${make.answer} = ${make.target}`; }
     else if (act === 'tile') pairTap(Number(value));
+    else GAMES[game][5]?.(act, value);
     render(button.dataset.gr);
   }, true);
 
@@ -262,12 +302,13 @@
     const typed = root.querySelector('#gr-answer').value.trim().replace(/[−–]/g, '-');
     if (!/^-?\d+$/.test(typed)) { ttt.note = 'Type a number first.'; render(); return; }
     const [text, answer] = ttt.problems[ttt.pick], right = Number(typed) === answer;
-    ttt.note = right ? `✓ ${text} = ${answer}. That square is yours! Your turn again.` : `${text} = ${answer}. The computer took a turn. Your turn again.`;
+    if (friends) ttt.note = right ? `✓ ${text} = ${answer}.` : `Not quite, ${text} = ${answer}.`;
+    else ttt.note = right ? `✓ ${text} = ${answer}. That square is yours! Your turn again.` : `${text} = ${answer}. The computer took a turn. Your turn again.`;
     if (!right) ttt.problems[ttt.pick] = problem();
     tttTurn(right);
     render();
   });
   refreshQuests();
 
-  window.numoraGameRoom = { solve, winner, computerMove, quests, state: () => ({ ttt, make, pairs }) };
+  window.numoraGameRoom = { add: (id, item) => { GAMES[id] = item; }, current: () => game, trophies, tools: { problem, rand, shuffle, level, won, render }, solve, winner, computerMove, quests, state: () => ({ ttt, make, pairs }) };
 })();
