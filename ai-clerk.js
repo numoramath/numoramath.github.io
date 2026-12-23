@@ -36,6 +36,7 @@
 
   function openClerk(mode) {
     $('#authModal').classList.add('hidden');
+    if (window.numoraNeedsWebsite?.(() => localStorage.setItem('numoraGuestSession', '1'))) { bar.classList.toggle('hidden', !hasDeviceAccounts()); return; }
     const here = location.origin + location.pathname;
     const options = { fallbackRedirectUrl: here, signUpFallbackRedirectUrl: here, signInFallbackRedirectUrl: here };
     try {

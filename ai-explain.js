@@ -24,7 +24,7 @@
     [/carry|regroup|how (do|to|can|would) (i |you |we )?add\b|explain addition|what is addition/, 'Adding with carrying', ['Line up the ones and the tens.', 'Add the ones. If you get 10 or more, write the ones digit and carry 1 to the tens.', 'Add the tens, and don’t forget the 1 you carried.'], '38 + 25: 8 + 5 = 13, write 3 and carry 1. Then 3 + 2 + 1 = 6. **63**', 'quiz me on addition'],
     [/percent.*(change|increase|decrease|more|less)|(increase|decrease).*percent/, 'Percent change', ['Subtract the old number from the new number.', 'Divide by the old number.', 'Multiply by 100.'], 'From 40 to 50: 10 ÷ 40 = 0.25, so it went up **25%**', '10 / 40'],
     [/percent/, 'Finding a percent of a number', ['Percent means “out of 100”.', 'Divide the percent by 100.', 'Multiply by the number.', 'Shortcut: for 10%, divide by 10. For 50%, take half.'], '20% of 60 = 0.20 × 60 = **12**', 'quiz me on percents'],
-    [/round/, 'Rounding numbers', ['Find the place you are rounding to.', 'Look at the digit right after it.', '5 or more: round up. 4 or less: keep it the same.', 'Change the digits after it to zeros.'], '47 to the nearest ten: 7 is 5 or more, so **50**', 'round 368 to the nearest ten'],
+    [/\bround(?:ed|ing|s)?\b/, 'Rounding numbers', ['Find the place you are rounding to.', 'Look at the digit right after it.', '5 or more: round up. 4 or less: keep it the same.', 'Change the digits after it to zeros.'], '47 to the nearest ten: 7 is 5 or more, so **50**', 'round 368 to the nearest ten'],
     [/place value/, 'Place value', ['Where a digit sits tells you what it is worth.', 'From the right: ones, tens, hundreds, thousands.', 'Each place is worth 10 times the one to its right.'], 'In 352, the 3 is worth **300**, the 5 is worth **50** and the 2 is worth **2**', 'round 352 to the nearest hundred'],
     [/factor.*(quadratic|polynomial|trinomial|expression)/, 'Factoring a quadratic', ['Write it as x² + bx + c.', 'Find two numbers that multiply to c and add to b.', 'Put them in (x + ▢)(x + ▢).'], 'x² + 5x + 6: 2 × 3 = 6 and 2 + 3 = 5, so **(x + 2)(x + 3)**', 'solve x^2 + 5x + 6 = 0'],
     [/quadratic/, 'Solving a quadratic equation', ['Move everything to one side, so the other side is 0.', 'Try to factor it. Then make each part equal 0.', 'If it won’t factor, use x = (−b ± √(b² − 4ac)) / 2a.'], 'x² − 5x + 6 = 0 is (x − 2)(x − 3) = 0, so **x = 2 or x = 3**', 'solve x^2 - 7x + 12 = 0'],
@@ -43,7 +43,7 @@
     [/\b(mean|average)\b/, 'Mean, also called the average', ['Add all the numbers.', 'Count how many numbers there are.', 'Divide the total by the count.'], '4, 6 and 8: 18 ÷ 3 = **6**', 'average of 5, 9, 10'],
     [/\bmode\b/, 'Mode', ['The mode is the number that shows up the most.', 'There can be more than one, or none at all.'], '2, 3, 3, 5: the mode is **3**', ''],
     [/probability|chance/, 'Probability', ['Count the ways you can get what you want.', 'Count everything that could happen.', 'Write it as a fraction: wanted / total.'], 'Rolling a 6 on one die: **1/6**', 'simplify 3/6'],
-    [/ratio/, 'Ratios', ['A ratio compares two amounts.', 'Write them in order, with a colon between.', 'You can make it simpler, just like a fraction.'], '4 cats and 6 dogs is 4 : 6, which is **2 : 3**', 'simplify 10/15'],
+    [/\bratios?\b/, 'Ratios', ['A ratio compares two amounts.', 'Write them in order, with a colon between.', 'You can make it simpler, just like a fraction.'], '4 cats and 6 dogs is 4 : 6, which is **2 : 3**', 'simplify 10/15'],
     [/proportion/, 'Proportions', ['A proportion says two ratios are equal.', 'Multiply across the corners.', 'Then divide to find the missing number.'], '2/3 = x/12: 2 × 12 = 24 and 24 ÷ 3 = 8, so **x = 8**', 'solve 3x = 24'],
     [/square roots?/, 'Square roots', ['A square root asks: what number times itself makes this?', 'Learn the easy ones: 4, 9, 16, 25, 36, 49, 64, 81, 100.'], '√49 = **7**, because 7 × 7 = 49', 'square root of 144'],
     [/exponents?|powers? of|squared|cubed/, 'Exponents', ['The small number tells you how many times to multiply.', 'Any number to the power 0 is 1 (except 0 itself).', 'To multiply powers of the same number, add the small numbers.'], '2³ = 2 × 2 × 2 = **8**', '2^5'],
@@ -60,7 +60,9 @@
   function explain(question) {
     const q = String(question || '').trim();
     if (q.length > 120 || !ASKS.test(q) || OTHER.test(q.replace(/\bword problems?\b/i, ''))) return null;
-    const topic = TOPICS.find(([words]) => words.test(q.toLowerCase()));
+    // In "what does erosion mean", the last word is not the topic.
+    const about = q.toLowerCase().replace(/^((?:.*\s)?what (?:does|do) .+?) mean[?.!\s]*$/, '$1');
+    const topic = TOPICS.find(([words]) => words.test(about));
     if (!topic) return null;
     const [, title, steps, example, next] = topic;
     return `**${title}**\n\n${steps.map((s, i) => `${i + 1}. ${s}`).join('\n')}\n\nExample: ${example}${next ? `\n\nTry it: type **${next}**` : ''}`;

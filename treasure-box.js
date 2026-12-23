@@ -199,6 +199,9 @@
   window.openNumoraTreasureModal = openTreasureModal;
   window.finishedCountForNumoraGrade = finishedCountForGrade;
 
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape') document.querySelector('#numora-treasure-modal')?.remove();
+  });
   document.addEventListener('click', event => {
     const target = event.target instanceof Element ? event.target : null;
     if (!target) return;

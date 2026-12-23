@@ -4,7 +4,7 @@
 .utility-panel.settings-panel,.utility-panel.help-panel{max-height:90vh;overflow:auto}
 .utility-panel h2{font:700 25px 'Space Grotesk';margin:0 0 8px}
 .utility-panel p{color:var(--muted);font-size:13px;line-height:1.55;margin:0 0 20px}
-.utility-close{float:right;border:0;background:none;color:var(--muted);font-size:24px;cursor:pointer}
+.utility-close{position:relative;z-index:2;float:right;min-width:40px;min-height:40px;margin:-8px -10px 0 8px;border:0;background:none;color:var(--muted);font-size:24px;cursor:pointer}
 .theme-options{display:flex;gap:10px;margin-top:12px}
 .theme-option{flex:1;border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:10px;padding:12px;font-weight:700;cursor:pointer}
 .theme-option.active{border-color:var(--violet);background:#efeeff;color:var(--violet-text,var(--violet))}

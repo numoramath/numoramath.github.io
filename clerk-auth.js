@@ -26,6 +26,7 @@
   function showAuth(mode = 'signIn', force = false) {
     if (!clerk || (!force && clerk.user)) return;
     modal.classList.add('hidden');
+    if (window.numoraNeedsWebsite?.(() => window.enterNumoraGuestMode?.())) return;
     guestBar.style.display = 'block';
     try {
       const openPanel = mode === 'signUp' ? clerk.openSignUp : clerk.openSignIn;
@@ -154,7 +155,8 @@
     }
 
     // Save active browser progress only when it belongs to this same email.
-    if (localStorage.getItem('numoraActiveEmail')?.trim().toLowerCase() === email) saveCurrentAccountProgress();
+    const samePerson = localStorage.getItem('numoraActiveEmail')?.trim().toLowerCase() === email;
+    if (samePerson) saveCurrentAccountProgress();
     const picked = numoraClerkAccount(user, findNumoraAccount(email));
     const displayName = picked.name;
     appliedClerkUserId = user.id || email;
@@ -177,7 +179,9 @@
     document.querySelector('.login-btn')?.classList.add('hidden');
     document.querySelector('.signup-btn')?.classList.add('hidden');
     if (typeof syncProfile === 'function') syncProfile();
-    if (typeof homeView === 'function') homeView();
+    // Sign-in can finish late on slow internet. Someone who already opened a page or a lesson stays there.
+    const onHome = ['Today', 'Guest', 'My learning'].includes(document.querySelector('#page-title')?.textContent.trim());
+    if (typeof homeView === 'function' && (!samePerson || onHome)) homeView();
     window.applyNumoraLanguage?.();
   }
 

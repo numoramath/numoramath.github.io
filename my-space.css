@@ -144,8 +144,5 @@ body[data-theme="dark"] .auth-modal :is(.eyebrow,#auth-eyebrow,#toggle-password,
 #app-content .page-wrap .card,#app-content .page-wrap label{min-width:0}
 #app-content select{max-width:100%;min-width:0}
 @media(max-width:850px){
-  .percent-grid-card,.prob-spinner-card,.prob-stats-card{max-width:calc(100vw - 95px);overflow-x:auto}
-  .sidebar .profile-chip{justify-content:center}
-  .sidebar .profile-chip .avatar{flex:none}
-  .sidebar .profile-chip>div:not(.avatar){display:none}
+  .percent-grid-card,.prob-spinner-card,.prob-stats-card{max-width:calc(100vw - 32px);overflow-x:auto}
 }

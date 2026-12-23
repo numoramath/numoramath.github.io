@@ -122,3 +122,31 @@ body.dark .nsub-feedback.bad,body[data-theme=dark] .nsub-feedback.bad{color:#ff9
 .nsub-letters{display:flex;flex-wrap:wrap;justify-content:center;gap:7px}
 .nsub-letters b{display:grid;place-items:center;width:40px;height:46px;border:2px solid var(--violet);border-radius:10px;font:700 21px 'Space Grotesk',sans-serif}
 @media(max-width:600px){.nsub-letters b{width:32px;height:38px;font-size:17px}}
+.nsub-lab .nsub-row{margin-top:12px}
+.nsub-sentence{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;min-height:64px;padding:10px;border:2px dashed var(--line);border-radius:14px}
+.nsub-sentence span{color:var(--muted)}
+.nsub-robot{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;width:100%;max-width:330px;margin:0 auto}
+.nsub-robot span{position:relative;display:grid;place-items:center;aspect-ratio:1;border:1px solid var(--line);border-radius:9px;background:var(--wash);font-size:26px}
+.nsub-robot .trail{background:color-mix(in srgb,var(--violet) 24%,var(--paper))}
+.nsub-robot i{position:absolute;right:2px;bottom:1px;font-size:13px;font-style:normal}
+.nsub-program{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:14px 0 0;padding:0;list-style:none;counter-reset:step}
+.nsub-program li{padding:5px 9px;border:1px solid var(--line);border-radius:8px;font-size:13px;counter-increment:step}
+.nsub-program li:not(.none)::before{content:counter(step) ". ";color:var(--muted)}
+.nsub-daily{margin-top:18px;padding:22px}
+.nsub-daily h2{margin:0 0 14px;font-size:19px}
+.nsub-daily p{margin:12px 0 6px}
+.nsub-daily small{color:var(--muted)}
+
+/* Math weekly mix */
+.mw-big{font-size:48px;margin-bottom:8px}
+.mw-card{padding:28px;text-align:center}
+.mw-card h2{margin:16px 0;font-size:24px;overflow-wrap:anywhere}
+.mw-input{display:block;box-sizing:border-box;width:100%;max-width:280px;margin:0 auto;padding:13px;border:2px solid var(--line);border-radius:12px;background:transparent;color:inherit;font:inherit;font-size:18px;text-align:center}
+.mw-note{margin-top:14px;font-weight:700}
+.mw-note p{margin:8px 0 0;font-weight:400;line-height:1.5}
+.mw-row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:18px}
+.mw-home{display:flex;flex-wrap:wrap;align-items:center;gap:14px;margin-top:18px;padding:20px}
+.mw-home div{flex:1 1 200px}
+.mw-home h2{margin:0;font-size:18px}
+.mw-home p{margin:4px 0 0;color:var(--muted);line-height:1.4}
+.mw-flag{font-size:30px}

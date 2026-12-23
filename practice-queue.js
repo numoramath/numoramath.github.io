@@ -52,7 +52,8 @@
     const queue = read();
     const index = queue.findIndex(item => item.grade === grade && item.lesson === lesson);
     if (index >= 0) { queue.splice(index, 1); save(queue); }
-    return queue[0] || null;
+    // Only a lesson from the grade you are in. No match means no button.
+    return queue.find(item => item.grade === grade && (gradeSkillNames[grade] || []).includes(item.lesson)) || null;
   };
   function render() {
     updateCount();

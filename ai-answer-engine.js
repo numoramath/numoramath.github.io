@@ -1498,7 +1498,7 @@
       return `I was built for **Numora** to be a fast, friendly AI helper that actually shows the steps and explains *why* an answer works.`;
     }
     if (/\b(what can you do|what do you do|how can you help)\b/i.test(low)) {
-      return `I can solve arithmetic (even giant numbers!), fractions, percents, linear & quadratic equations, factoring, geometry, unit conversions, and word problems—plus I remember our chat so you can ask things like *“why does it equal that?”* or *“now add 5”*!`;
+      return `I can solve arithmetic (even giant numbers!), fractions, percents, linear & quadratic equations, factoring, geometry, unit conversions, and word problems. I can also quiz you on science, English, history, coding, geography, and art & music—plus I remember our chat so you can ask things like *“why does it equal that?”* or *“now add 5”*!`;
     }
     if (/\b(are you real|are you human|are you a robot|are you an? ai|do you sleep|do you get tired|do you have feelings|are you alive)\b/i.test(low)) {
       return `I’m an AI—no sleep, no coffee breaks, and I never get tired of solving problems! I may not be human, but I’m always here and ready to help you figure things out.`;
@@ -1561,6 +1561,7 @@
     return `I’m not sure about **${topic}** yet, and I don’t want to guess.\n\nHere is what I’m good at:\n\n${numbered([
       'Math: try **3/4 + 1/8**, **solve 2x + 3 = 11** or **25% of 80**.',
       'Word problems: type the whole problem, with its numbers.',
+      'Other subjects: say **quiz me on science**, or ask about a word from a lesson, like **what is a volcano**.',
       'Numora: ask how to log in, change your nickname, get themes or earn XP.'
     ])}\n\nIf it is a math question, try writing it with numbers and signs.`;
   }

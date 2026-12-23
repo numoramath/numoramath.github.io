@@ -1,0 +1,98 @@
+/* Weekly mix for Math: 12 questions from this grade's lessons. The first finished try each week counts. */
+(() => {
+  const root = document.querySelector('#app-content'), title = document.querySelector('#page-title');
+  if (!root || !title) return;
+  const KEY = 'numoraSubject_mathWeekly', TOTAL = 12;
+  let round = null;
+  const esc = value => escapeHtmlText(value);
+  const read = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch { return {}; } };
+  const week = () => { const d = new Date(); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+  const shuffle = list => { const a = list.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+  // Asks each lesson's own question maker, then puts the open lesson back the way it was.
+  function questions() {
+    const lessons = gradeSkillNames[selectedGrade] || gradeSkillNames['Grade 6'], before = window.currentActiveLesson, list = [], seen = new Set();
+    try {
+      for (let pass = 0; pass < 12 && list.length < TOTAL; pass++) for (const lesson of shuffle(lessons)) {
+        if (list.length >= TOTAL) break;
+        window.currentActiveLesson = lesson;
+        window.refreshLessonQuestionVariant?.();
+        const q = window.lessonQuestionData();
+        if (!q?.prompt || seen.has(q.prompt)) continue;
+        seen.add(q.prompt);
+        list.push({ lesson, prompt: String(q.prompt), answer: String(q.answer), why: String(q.explanation || '') });
+      }
+    } finally { window.currentActiveLesson = before; window.refreshLessonQuestionVariant?.(); }
+    return list;
+  }
+  const page = (heading, text, body) => {
+    title.textContent = 'Weekly mix';
+    root.innerHTML = `<div class="page-wrap math-weekly"><div class="hero-row"><div><span class="eyebrow">EVERY LESSON AT ONCE</span><h1>${heading}</h1><p>${text}</p></div></div>${body}</div>`;
+  };
+  function home() {
+    round = null;
+    const saved = read(), done = saved.w === week();
+    page('Weekly mix', `${TOTAL} questions from your ${esc(selectedGrade)} lessons. Your first try each week is the one that counts.`,
+      `<section class="card empty-state"><div class="mw-big">🏁</div><h2>${done ? `This week: ${saved.s} of ${TOTAL}` : 'You haven’t played this week'}</h2><p>${saved.n ? `Best score: ${saved.best} of ${TOTAL} · Weeks played: ${saved.n}` : 'Every question gets one try, so take your time.'}</p><button type="button" class="primary-btn" data-mw="start">${done ? 'Play again for practice →' : 'Start the weekly mix →'}</button></section>`);
+  }
+  function show() {
+    const q = round.list[round.i], a = round.answered;
+    page(`Question ${round.i + 1} of ${round.list.length}`, `Right so far: ${round.right}`,
+      `<form class="card mw-card" data-mw-form><span class="skill-tag">${esc(q.lesson)}</span><h2>${esc(q.prompt)}</h2><input class="mw-input" aria-label="Your answer" placeholder="Answer" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(round.typed)}" ${a ? 'disabled' : ''}><div class="mw-note ${a ? (round.ok ? 'is-right' : 'is-wrong') : ''}" role="status">${a ? `${round.ok ? '✓ Correct! +10 XP' : `Not quite. The answer is ${esc(q.answer)}.`}${q.why ? `<p>${q.why}</p>` : ''}` : ''}</div><div class="mw-row">${a ? `<button type="button" class="primary-btn" data-mw="next">${round.i + 1 < round.list.length ? 'Next question →' : 'See my score →'}</button>` : '<button class="primary-btn">Check answer</button><button type="button" class="secondary-btn" data-mw="home">Leave</button>'}</div></form>`);
+    root.querySelector(a ? '[data-mw="next"]' : '.mw-input').focus({ preventScroll: true });
+  }
+  function check() {
+    const typed = root.querySelector('.mw-input').value.trim(), q = round.list[round.i];
+    if (!typed) { showToast('Type an answer first!'); return; }
+    round.typed = typed;
+    const entered = typed.toLowerCase().replace(/[−–]/g, '-').replace(/^(-?)\$/, '$1').replace(/(\d),(?=\d{3}(?!\d))/g, '$1');
+    round.ok = answerIsRight(entered, q.answer.trim().toLowerCase(), q.prompt);
+    round.answered = true;
+    accuracyAttempts = Number(localStorage.getItem('numoraAccuracyAttempts') || 0) + 1;
+    localStorage.setItem('numoraAccuracyAttempts', String(accuracyAttempts));
+    if (round.ok) {
+      round.right++;
+      accuracyCorrect = Number(localStorage.getItem('numoraAccuracyCorrect') || 0) + 1;
+      localStorage.setItem('numoraAccuracyCorrect', String(accuracyCorrect));
+      setXpBalance(getXpBalance() + 10, 'Weekly mix');
+    }
+    saveCurrentAccountProgress();
+    show();
+  }
+  function finish() {
+    const saved = read(), first = saved.w !== week(), { right } = round, total = round.list.length;
+    localStorage.setItem(KEY, JSON.stringify({ w: week(), s: first ? right : saved.s, best: Math.max(Number(saved.best) || 0, right), n: (Number(saved.n) || 0) + (first ? 1 : 0) }));
+    awardEarnedBadges();
+    saveCurrentAccountProgress();
+    round = null;
+    page(`Weekly mix: ${right} of ${total}!`, first ? 'That’s your score for this week. A new week starts on Monday.' : `That was for practice. Your score this week is ${saved.s} of ${total}.`,
+      `<section class="card empty-state"><div class="mw-big">${right === total ? '🏆' : '🏁'}</div><h2>${right === total ? 'A perfect score!' : 'Nice work!'}</h2><div class="mw-row"><button type="button" class="primary-btn" data-mw="home">See my weekly scores</button><button type="button" class="secondary-btn" data-view="home">Back to my learning</button></div></section>`);
+  }
+  document.addEventListener('click', event => {
+    const target = event.target instanceof Element ? event.target : null, nav = target?.closest('[data-view="math-weekly"]'), button = target?.closest('[data-mw]');
+    if (!nav && !button) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    if (nav) { home(); window.scrollTo(0, 0); document.querySelectorAll('.nav-item').forEach(x => x.classList.toggle('active', x.dataset.view === 'math-weekly')); return; }
+    const act = button.dataset.mw;
+    if (act === 'home') home();
+    else if (act === 'start') { round = { list: questions(), i: 0, right: 0, answered: false, typed: '' }; show(); }
+    else if (act === 'next' && round?.answered) { round.i++; round.answered = false; round.typed = ''; if (round.i < round.list.length) show(); else finish(); }
+  }, true);
+  // A small card on the Math home page.
+  function homeCard() {
+    const learn = root.querySelector('.continue-card');
+    if (!learn || root.querySelector('.mw-home')) return;
+    const saved = read(), done = saved.w === week(), card = document.createElement('section');
+    card.className = 'card mw-home';
+    card.innerHTML = `<span class="mw-flag" aria-hidden="true">🏁</span><div><h2>Weekly mix</h2><p>${done ? `Your score this week: ${saved.s} of ${TOTAL}. A new week starts on Monday.` : `${TOTAL} questions from your ${esc(selectedGrade)} lessons. One score each week!`}</p></div><button type="button" class="${done ? 'secondary-btn' : 'primary-btn'}" data-view="math-weekly">${done ? 'Practice again' : 'Play now →'}</button>`;
+    (root.querySelector('.gr-quests') || root.querySelector('.season-corner') || learn.parentElement).after(card);
+  }
+  new MutationObserver(homeCard).observe(root, { childList: true, subtree: true });
+  homeCard();
+  root.addEventListener('submit', event => {
+    if (!event.target.matches('[data-mw-form]')) return;
+    event.preventDefault();
+    if (round && !round.answered) check();
+  });
+})();

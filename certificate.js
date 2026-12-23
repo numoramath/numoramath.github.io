@@ -1,5 +1,5 @@
 // A certificate for a finished lesson: see it, type the name you want on it, then print it.
-// Open it with numoraCertificate({ lesson, group }).
+// Open it with numoraCertificate({ lesson, group, why }).
 (() => {
   const esc = value => String(value ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
   const STYLES = { gold: ['Gold', '#b8860b', '#fffaf0'], blue: ['Blue', '#2456b8', '#f3f7ff'], green: ['Green', '#1c7a4d', '#f2fbf5'], pink: ['Pink', '#b8326e', '#fff4f9'] };
@@ -8,7 +8,7 @@
   const today = () => new Date().toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
   function sheet(name) {
     const [, color, paper] = STYLES[look];
-    return `<div class="nc" style="--c:${color};--p:${paper}"><div class="nc-in"><small>✦ NUMORA</small><h1>Certificate</h1><p>This certificate goes to</p><strong class="nc-name">${esc(name) || '&nbsp;'}</strong><p>for finishing the lesson</p><strong class="nc-lesson">${esc(info.lesson)}</strong><p>${esc(info.group)}</p><div class="nc-foot"><span>${esc(info.date)}</span><b>🏆</b><span>Great work!</span></div></div></div>`;
+    return `<div class="nc" style="--c:${color};--p:${paper}"><div class="nc-in"><small>✦ NUMORA</small><h1>Certificate</h1><p>This certificate goes to</p><strong class="nc-name">${esc(name) || '&nbsp;'}</strong><p>${esc(info.why)}</p><strong class="nc-lesson">${esc(info.lesson)}</strong><p>${esc(info.group)}</p><div class="nc-foot"><span>${esc(info.date)}</span><b>🏆</b><span>Great work!</span></div></div></div>`;
   }
   const CSS = `.nc{padding:14px;background:var(--p);border:6px double var(--c);color:#26324a;font-family:Georgia,serif;text-align:center;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .nc-in{display:grid;justify-items:center;gap:.5em;padding:1.6em 1em;border:1px solid var(--c)}
@@ -26,6 +26,7 @@
 .nc-box input{padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--wash);color:var(--ink);font:inherit}
 .nc-row{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
 .nc-row+.nc{margin-bottom:14px}
+.nc-grade{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin:18px 0;padding:18px 20px}
 .nc-row button[aria-pressed=true]{outline:3px solid var(--violet);outline-offset:1px}`;
   document.head.appendChild(document.createElement('style')).textContent = CSS + BOX;
 
@@ -37,8 +38,8 @@
     box.querySelector('.nc').outerHTML = sheet(name());
     box.querySelectorAll('[data-nc-look]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.ncLook === look)));
   }
-  window.numoraCertificate = ({ lesson, group }) => {
-    info = { lesson, group, date: today() };
+  window.numoraCertificate = ({ lesson, group, why }) => {
+    info = { lesson, group, why: why || 'for finishing the lesson', date: today() };
     const user = localStorage.getItem('numoraUser') || '';
     box.innerHTML = `<h2>Your certificate</h2><label>Name on the certificate<input type="text" maxlength="40" autocomplete="off" value="${esc(user === 'Guest' ? '' : user)}" placeholder="Type your name"></label>
       <div class="nc-row" role="group" aria-label="Color">${Object.entries(STYLES).map(([id, [label]]) => `<button type="button" class="secondary-btn" data-nc-look="${id}">${label}</button>`).join('')}</div><div class="nc"></div>
@@ -67,6 +68,33 @@
   });
   document.addEventListener('click', event => {
     const button = event.target instanceof Element ? event.target.closest('[data-certificate]') : null;
-    if (button) window.numoraCertificate({ lesson: button.dataset.certificate, group: button.dataset.group || '' });
+    if (button) window.numoraCertificate({ lesson: button.dataset.certificate, group: button.dataset.group || '', why: button.dataset.why || '' });
   });
+
+  // Every lesson in the grade is finished: offer a bigger certificate at home and after the last lesson.
+  function gradeDone() {
+    const grade = localStorage.getItem('numoraGrade') || 'Pre-K', names = window.gradeSkillNames?.[grade] || [];
+    let done = [];
+    try { done = JSON.parse(localStorage.getItem('numoraBadgeProgress') || '{}').finishedLessons || []; } catch { /* nothing saved yet */ }
+    return names.length && names.every(name => done.includes(`${grade}|${name}`)) ? { grade, count: names.length } : null;
+  }
+  const page = document.querySelector('#app-content');
+  function offerGrade() {
+    const finish = page.querySelector('.lesson-finish-card .lesson-finish-actions'), home = page.querySelector('.continue-card');
+    if (!(finish || home) || page.querySelector('[data-grade-certificate]')) return;
+    const all = gradeDone();
+    if (!all) return;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'secondary-btn';
+    Object.assign(button.dataset, { gradeCertificate: '', certificate: `${all.grade} Math`, group: `All ${all.count} lessons`, why: 'for finishing every lesson in' });
+    button.textContent = `🎓 ${all.grade} certificate`;
+    if (finish) { finish.appendChild(button); return; }
+    const card = document.createElement('section');
+    card.className = 'card nc-grade';
+    card.innerHTML = `<strong>🎓 You finished every ${esc(all.grade)} lesson!</strong>`;
+    card.appendChild(button);
+    home.parentElement.after(card);
+  }
+  if (page) { new MutationObserver(offerGrade).observe(page, { childList: true, subtree: true }); offerGrade(); }
 })();

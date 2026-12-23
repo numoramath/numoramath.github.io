@@ -1,0 +1,50 @@
+/* Badges: a long list opens with a button. */
+.badge-later { display: none !important; }
+.badge-show-all { display: block; margin: 22px auto 0; }
+
+/* Phones and small tablets: a slide-out menu, a small top bar and a bar at the bottom. See phone.js. */
+.phone-bar, .phone-shade, .phone-close { display: none; }
+@media (max-width: 850px) {
+  .phone-bar { position: fixed; inset: auto 0 0; z-index: 15; display: grid; grid-template-columns: repeat(5, 1fr); padding: 4px 4px calc(4px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--line); background: var(--paper); }
+  .phone-bar > * { display: grid; justify-items: center; align-content: center; gap: 2px; min-height: 52px; padding: 4px 2px; border: 0; border-radius: 12px; background: none; color: var(--muted); font: 700 12px 'DM Sans', sans-serif; text-decoration: none; cursor: pointer; }
+  .phone-bar span { font-size: 20px; line-height: 1.1; }
+  .phone-bar .on { background: color-mix(in srgb, var(--violet) 14%, var(--paper)); color: var(--ink); }
+  /* Out of the way while typing, so the keyboard has room. */
+  body.phone-typing .phone-bar { display: none; }
+
+  .app-shell { display: block; }
+  .main-content { padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px)); }
+  .app-shell .sidebar { position: fixed; inset: 0 auto 0 0; z-index: 3; width: min(310px, 86vw); height: auto; padding: calc(18px + env(safe-area-inset-top, 0px)) 14px 24px; overflow-y: auto; overscroll-behavior: contain; visibility: hidden; transform: translateX(-100%); transition: transform .2s ease, visibility .2s; }
+  body[data-sidebar-position="right"] .app-shell .sidebar { inset: 0 0 0 auto; transform: translateX(100%); }
+  body:not([data-sidebar-style="dark-rail"]) .app-shell .sidebar { background: var(--paper); }
+  body.phone-menu { overflow: hidden; }
+  body.phone-menu .app-shell { z-index: 18; }
+  body.phone-menu .app-shell .sidebar { visibility: visible; transform: none; transition: transform .2s ease; box-shadow: 0 0 50px rgba(10, 16, 30, .4); }
+  body.phone-menu .phone-shade { position: fixed; inset: 0; z-index: 2; display: block; border: 0; background: rgba(12, 18, 32, .55); }
+  .app-shell .sidebar .nav-item { min-height: 44px; font-size: 15px; }
+  .phone-close { position: absolute; top: 14px; right: 12px; display: block; width: 44px; height: 44px; border: 0; border-radius: 12px; background: none; color: inherit; font-size: 26px; line-height: 1; cursor: pointer; }
+  body[data-sidebar-style="dark-rail"] .phone-close { color: #e2e8f0; }
+
+  .topbar { position: sticky; top: 0; z-index: 2; flex-wrap: wrap; height: auto; min-height: 0; gap: 8px; padding: calc(8px + env(safe-area-inset-top, 0px)) 14px 8px; }
+  .topbar .breadcrumbs { flex: 1; min-width: 0; }
+  .topbar .breadcrumbs > :not(strong) { display: none; }
+  .topbar .breadcrumbs strong { display: block; overflow: hidden; font-size: 17px; text-overflow: ellipsis; white-space: nowrap; }
+  .topbar .top-actions { flex: none; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+  .topbar .top-actions.show-more { flex: 1 0 100%; justify-content: flex-start; }
+  .topbar .top-actions:not(.show-more) .logout-btn { display: none; }
+  .topbar .messages-btn { width: 42px; min-width: 42px; height: 42px; padding: 0; font-size: 0; }
+  .topbar .messages-btn::before { content: "✉"; font-size: 20px; }
+  .topbar :is(.topbar-more, .header-btn) { min-height: 42px; }
+  .page-wrap { padding: 20px 16px; }
+
+  /* Phones zoom in on text boxes with small letters, and then the page looks broken. */
+  :is(#app-content, .utility-modal, .modal-backdrop, dialog) :is(input:not([type=checkbox], [type=radio], [type=range], [type=color]), select, textarea) { font-size: 16px; }
+}
+@media (max-width: 520px) {
+  .practice-shell { padding: 18px 14px; }
+  .hero-row > :not(:first-child) { margin-top: 12px; }
+  .badge-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .badge-grid .badge-card { padding: 16px 10px; }
+}
+@media print { .phone-bar, .phone-shade { display: none !important; } }
+@media (prefers-reduced-motion: reduce) { .app-shell .sidebar { transition: none; } }

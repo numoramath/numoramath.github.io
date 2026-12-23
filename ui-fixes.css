@@ -20,7 +20,6 @@ body[data-theme="dark"] .sidebar-shortcuts button:hover,body[data-theme="dark"] 
 body[data-theme="dark"] .sidebar-games-label{border-top-color:rgba(196,181,253,.2)}
 body[data-theme="dark"] .sidebar-shortcuts a{color:#e6e8f1}
 body[data-theme="dark"] .sidebar-shortcuts a:hover,body[data-theme="dark"] .sidebar-shortcuts a:focus-visible{background:#3d4560;color:#fff}
-@media(max-width:850px){.sidebar-shortcuts{display:none}}
 
 /* Top bar: wrap instead of pushing the page wider than the screen. */
 .topbar{height:auto;min-height:80px;gap:10px 18px;padding-top:12px;padding-bottom:12px}
@@ -32,10 +31,6 @@ body[data-theme="dark"] .sidebar-shortcuts a:hover,body[data-theme="dark"] .side
 .top-actions .streak-pill{white-space:nowrap}
 .top-actions .mini-avatar{width:31px;height:31px}
 .topbar-more{display:none}
-@media(max-width:850px){
-  .topbar{flex-direction:column;align-items:stretch;min-height:0;padding:10px 12px}
-  .top-actions{flex:none;justify-content:flex-start}
-}
 /* Phones to laptops: keep account buttons in view and tuck the extras behind "More". */
 @media(max-width:1500px){
   .topbar-more{display:inline-block;order:1;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink);font:700 12px 'DM Sans',sans-serif;cursor:pointer}

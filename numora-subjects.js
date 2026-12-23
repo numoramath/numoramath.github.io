@@ -11,6 +11,7 @@
   if (!DATA || !content || !topbar || !mathNav) return;
 
   const LEVELS = { e: 'Elementary', m: 'Middle school', h: 'High school & up' };
+  const LEVEL_BADGES = { e: 'Elementary Expert', m: 'Middle School Master', h: 'High School Hero' };
   const LESSON_LENGTH = 10;
   const LABS = {
     science: 'Water lab', english: 'Word sorter', history: 'Timeline builder',
@@ -18,9 +19,9 @@
   };
   const VIEWS = [
     ['home', '⌂', 'My learning'], ['library', '◈', 'Skill library'], ['saved', '☆', 'Saved skills'],
-    ['vocab', '▤', 'Vocabulary'], ['cards', '🗂', 'Flashcards'], ['lab', '🧪', ''],
+    ['vocab', '▤', 'Vocabulary'], ['cards', '🗂', 'Flashcards'], ['lab', '🧪', ''], ['lab2', '🧩', ''],
     ['match', '🔗', 'Match up'], ['scramble', '🔤', 'Word scramble'], ['truth', '⚖️', 'True or false'], ['mixed', '✎', 'Mixed quiz'], ['challenge', '⏱', 'Timed challenge'], ['review', '↺', 'Review lessons'],
-    ['mistakes', '📓', 'Mistake notebook'], ['progress', '◒', 'Progress'], ['badges', '✹', 'Badges'], ['notes', '📝', 'My notes']
+    ['mistakes', '📓', 'Mistake notebook'], ['missed', '🎯', 'Words I missed'], ['weekly', '🏁', 'Weekly mix'], ['progress', '◒', 'Progress'], ['badges', '✹', 'Badges'], ['notes', '📝', 'My notes']
   ];
 
   let subjectId = 'math';
@@ -72,8 +73,13 @@
       p: saved.p && typeof saved.p === 'object' ? saved.p : {},
       c: Number(saved.c) || 0, a: Number(saved.a) || 0,
       day: saved.day || '', n: Number(saved.n) || 0, run: Number(saved.run) || 0,
-      best: Number(saved.best) || 0, mt: Number(saved.mt) || 0, tf: Number(saved.tf) || 0
+      best: Number(saved.best) || 0, mt: Number(saved.mt) || 0, tf: Number(saved.tf) || 0,
+      row: Number(saved.row) || 0, bg: Array.isArray(saved.bg) ? saved.bg : [], tl: Number(saved.tl) || 0,
+      dq: saved.dq && typeof saved.dq === 'object' ? saved.dq : {},
+      mw: Array.isArray(saved.mw) ? saved.mw : []
     };
+    // Each level used to have 4 lessons. Whoever finished them keeps the badge now that there are more.
+    if (!Array.isArray(saved.bg)) Object.entries(LEVEL_BADGES).forEach(([lv, name]) => { if ([0, 1, 2, 3].every(i => s.done.includes(lv + i))) s.bg.push(name); });
     // Bring over lessons finished in the earlier, shorter version of the subjects.
     const old = readJson('numoraSubjectCompleted', {});
     allLessons().forEach(l => { if (old[`${subjectId}|${l.title}`] && !s.done.includes(l.id)) s.done.push(l.id); });
@@ -88,6 +94,7 @@
   function recordAnswer(correct) {
     const s = state();
     s.a++;
+    s.row = correct ? s.row + 1 : 0;
     if (correct) {
       s.c++;
       if (s.day !== dayKey()) {
@@ -97,9 +104,18 @@
       }
       s.n++;
     }
+    badgeList(s); // Remembers badges, even if a streak ends later.
     saveState(s);
     // The Math app turns this exact message into XP, including any XP boost.
     if (correct) window.showToast?.('Question complete · +10 XP');
+  }
+
+  // Words to practice again: a miss adds the word, a right answer takes it off. Newest first.
+  function noteWord(term, ok) {
+    const s = state(), others = s.mw.filter(w => w !== term);
+    if (ok && others.length === s.mw.length) return;
+    s.mw = ok ? others : [term, ...others].slice(0, 15);
+    saveState(s);
   }
 
   // ---------- lessons and questions ----------
@@ -112,13 +128,34 @@
   function questionsFor(lesson) {
     const pick = (index, side) => shuffle([lesson.facts[index][side], ...shuffle(lesson.facts.filter((_, i) => i !== index)).slice(0, 3).map(f => f[side])]);
     const why = ([term, clue]) => `${term}: ${clue}.`;
-    const byClue = lesson.facts.map((f, i) => ({ q: `Which one matches this clue? ${cap(f[1])}`, choices: pick(i, 0), a: f[0], exp: why(f), lesson: lesson.title }));
-    const byTerm = lesson.facts.map((f, i) => ({ q: `Which clue best matches “${f[0]}”?`, choices: pick(i, 1), a: f[1], exp: why(f), lesson: lesson.title }));
+    const byClue = lesson.facts.map((f, i) => ({ q: `Which one matches this clue? ${cap(f[1])}`, choices: pick(i, 0), a: f[0], exp: why(f), lesson: lesson.title, term: f[0] }));
+    const byTerm = lesson.facts.map((f, i) => ({ q: `Which clue best matches “${f[0]}”?`, choices: pick(i, 1), a: f[1], exp: why(f), lesson: lesson.title, term: f[0] }));
     const extra = lesson.extra.map(([q, choices, a, exp]) => ({ q, choices: shuffle(choices), a, exp, lesson: lesson.title }));
     return shuffle([...extra, ...byClue, ...shuffle(byTerm)].slice(0, LESSON_LENGTH));
   }
   function mixedQuestions(count) {
     return shuffle(lessonsFor(state().lv).flatMap(questionsFor)).slice(0, count);
+  }
+
+  // Runs something as if another subject was open, so its progress goes to the right place.
+  function inSubject(id, run) {
+    const now = subjectId;
+    subjectId = id;
+    try { return run(); } finally { subjectId = now; }
+  }
+
+  // ---------- weekly mix: 2 questions from each of the 6 subjects ----------
+  const WEEKLY_KEY = 'numoraSubject_weekly';
+  const weekKey = () => dayKey(-((new Date().getDay() + 6) % 7)); // Monday of this week
+  function weeklyQuestions() {
+    return shuffle(Object.keys(DATA).flatMap(id => inSubject(id, () => mixedQuestions(2).map(q => ({ ...q, from: id, lesson: `${sub().name} · ${q.lesson}` })))));
+  }
+  function finishWeekly(right, total) {
+    const saved = readJson(WEEKLY_KEY, {}), first = saved.w !== weekKey();
+    const best = Math.max(Number(saved.best) || 0, right);
+    writeKey(WEEKLY_KEY, JSON.stringify({ w: weekKey(), s: first ? right : saved.s, best, n: (Number(saved.n) || 0) + (first ? 1 : 0) }));
+    window.awardEarnedBadges?.();
+    showResult(right === total ? '🏆' : '🏁', `Weekly mix: ${right} of ${total}!`, first ? 'That’s your score for this week. A new week starts on Monday.' : `That was for practice. Your score this week is ${saved.s} of ${total}.`, btn('view:weekly', 'See my weekly scores', true));
   }
 
   // ---------- shared page pieces ----------
@@ -140,6 +177,7 @@
     return `<article class="card nsub-lesson-card"><div class="nsub-card-top"><span class="skill-icon">${done ? '✓' : sub().icon}</span><button type="button" class="nsub-star" data-nsub-do="star:${lesson.id}" aria-pressed="${saved}" aria-label="${saved ? 'Remove' : 'Save'} ${esc(lesson.title)}">${saved ? '★' : '☆'}</button><span class="level ${done ? 'finished' : ''}">${done ? '✓ Finished' : count ? `${count}/${LESSON_LENGTH}` : 'Not started'}</span></div><h3>${esc(lesson.title)}</h3><p>${esc(lesson.desc)}</p><small>${LEVELS[lesson.level]}</small>${bar(count * 10)}${btn(`lesson:${lesson.id}`, done ? 'Review lesson →' : count ? 'Continue →' : 'Start lesson →', !done)}</article>`;
   }
   const grid = (lessons, s) => `<div class="nsub-grid">${lessons.map(l => lessonCard(l, s)).join('')}</div>`;
+  const viewName = ([id, , name]) => name || (id === 'lab2' ? LABS2 : LABS)[subjectId];
   const nextLesson = s => lessonsFor(s.lv).find(l => !s.done.includes(l.id));
 
   // ---------- screens ----------
@@ -150,11 +188,11 @@
       const count = next ? Number(s.p[next.id]) || 0 : 0;
       const main = next
         ? `<span class="skill-tag">${esc(LEVELS[s.lv].toUpperCase())} · ${esc(sub().name.toUpperCase())}</span><h2>${esc(next.title)}</h2><p>${esc(next.desc)}</p><p>${count ? `Pick up where you left off · ${count} of ${LESSON_LENGTH} questions` : 'Your next lesson is ready to go.'}</p>${bar(count * 10)}${btn(`lesson:${next.id}`, count ? 'Continue lesson →' : 'Start lesson →', true)}`
-        : `<span class="skill-tag">LEVEL COMPLETE</span><h2>You finished ${esc(LEVELS[s.lv])} ${esc(sub().name)}! 🏆</h2><p>Try another level, or keep your skills sharp with a mixed quiz.</p>${btn('view:mixed', 'Take a mixed quiz →', true)}`;
+        : `<span class="skill-tag">LEVEL COMPLETE</span><h2>You finished ${esc(LEVELS[s.lv])} ${esc(sub().name)}! 🏆</h2><p>Try another level, or keep your skills sharp with a mixed quiz.</p>${btn('view:mixed', 'Take a mixed quiz →', true)} <button type="button" class="secondary-btn" data-certificate="${esc(`Numora ${sub().name}`)}" data-group="${esc(`All ${levelLessons.length} ${LEVELS[s.lv]} lessons`)}" data-why="for finishing every lesson in">🎓 Get your certificate</button>`;
       page('My learning', `NUMORA ${sub().name.toUpperCase()}`, `${sub().icon} Welcome to Numora ${esc(sub().name)}`, sub().tagline,
-        `${levelPicker(s)}<div class="nsub-home"><section class="card nsub-next">${main}</section><section class="card nsub-snap"><h3>Your ${esc(sub().name)} snapshot</h3><dl><div><dt>Answer accuracy</dt><dd>${s.a ? Math.round(s.c / s.a * 100) + '%' : '—'}</dd></div><div><dt>${esc(sub().name)} streak</dt><dd>${streakOf(s)} day${streakOf(s) === 1 ? '' : 's'}</dd></div><div><dt>Correct today</dt><dd>${today} of ${goal}</dd></div><div><dt>Lessons finished</dt><dd>${finished} of ${levelLessons.length}</dd></div></dl></section></div>
+        `${levelPicker(s)}<div class="nsub-home"><section class="card nsub-next">${main}</section><section class="card nsub-snap"><h3>Your ${esc(sub().name)} snapshot</h3><dl><div><dt>Answer accuracy</dt><dd>${s.a ? Math.round(s.c / s.a * 100) + '%' : '—'}</dd></div><div><dt>${esc(sub().name)} streak</dt><dd>${streakOf(s)} day${streakOf(s) === 1 ? '' : 's'}</dd></div><div><dt>Correct today</dt><dd>${today} of ${goal}</dd></div><div><dt>Lessons finished</dt><dd>${finished} of ${levelLessons.length}</dd></div></dl></section></div>${dailyCard(s)}
         <div class="section-heading"><h2>${esc(LEVELS[s.lv])} lessons</h2>${btn('view:library', 'See all lessons')}</div>${grid(levelLessons, s)}
-        <div class="section-heading"><h2>More ways to learn</h2></div><div class="nsub-tools">${['lab', 'match', 'scramble', 'truth', 'cards', 'challenge', 'mixed'].map(id => { const v = VIEWS.find(x => x[0] === id); return `<button type="button" class="card" data-nsub-do="view:${id}"><span>${v[1]}</span><strong>${esc(v[2] || LABS[subjectId])}</strong></button>`; }).join('')}</div>`);
+        <div class="section-heading"><h2>More ways to learn</h2></div><div class="nsub-tools">${['lab', 'lab2', 'match', 'scramble', 'truth', 'cards', 'challenge', 'mixed', 'weekly', 'missed'].map(id => { const v = VIEWS.find(x => x[0] === id); return `<button type="button" class="card" data-nsub-do="view:${id}"><span>${v[1]}</span><strong>${esc(viewName(v))}</strong></button>`; }).join('')}</div>`);
     },
     library() {
       const s = state();
@@ -175,6 +213,7 @@
       renderCard();
     },
     lab() { startLab(); },
+    lab2() { startTool(); },
     match() { startMatch(); },
     scramble() { startScramble(); },
     truth() { startTruth(); },
@@ -195,13 +234,25 @@
       page('Mistake notebook', 'LEARN FROM EACH TRY', 'Mistake notebook', 'Questions you missed. Get one right in practice and it leaves the list.',
         list.length ? `<div class="nsub-row nsub-left">${btn('fix-mistakes', `Practice ${list.length > 10 ? '10 of ' : ''}${list.length} missed question${list.length === 1 ? '' : 's'} →`, true)}</div>${list.map(m => `<article class="card nsub-mistake"><span class="skill-tag">${esc(m.lesson)}</span><h3>${esc(m.q)}</h3><p>You chose <strong>${esc(m.w)}</strong>. The answer is <strong>${esc(m.a)}</strong>.</p></article>`).join('')}` : empty('📓', 'No mistakes to review', 'Questions you miss will be saved here automatically.', btn('view:home', 'Back to my learning', true)));
     },
+    missed() {
+      const s = state(), found = s.mw.map(findWord).filter(Boolean);
+      page('Words I missed', 'ONE MORE TRY', 'Words I missed', 'Words you got wrong in a quiz or a game. Get one right and it leaves the list.',
+        found.length ? `<div class="nsub-row nsub-left">${btn('fix-words', `Practice ${Math.min(10, found.length)} word${found.length === 1 ? '' : 's'} →`, true)}${btn('print-words', '🖨 Print my list')}</div><section class="card nsub-words"><dl>${found.map(({ lesson, fact }) => `<div class="nsub-item"><dt>${esc(fact[0])}</dt><dd>${esc(fact[1])} <small>(${esc(lesson.title)})</small></dd></div>`).join('')}</dl></section>` : empty('🎯', 'No words to practice', 'When you miss a word, it shows up here.', btn('view:home', 'Back to my learning', true)));
+    },
+    weekly() {
+      const saved = readJson(WEEKLY_KEY, {}), done = saved.w === weekKey();
+      page('Weekly mix', 'EVERY SUBJECT AT ONCE', 'Weekly mix', '12 questions: 2 from each subject, at the level you picked there. Your first try each week is the one that counts.',
+        `<section class="card empty-state"><div class="nsub-big">🏁</div><h2>${done ? `This week: ${saved.s} of 12` : 'You haven’t played this week'}</h2><p>${saved.n ? `Best score: ${saved.best} of 12 · Weeks played: ${saved.n}` : 'Every question gets one try, so take your time.'}</p>${btn('go-weekly', done ? 'Play again for practice →' : 'Start the weekly mix →', true)}</section>`);
+    },
     progress() {
       const s = state(), total = allLessons().length;
       page('Progress', 'SMALL STEPS, VISIBLE GROWTH', `${esc(sub().name)} progress`, `${s.done.length} of ${total} lessons finished.`,
         `<div class="nsub-stats">${[['Correct answers', s.c], ['Accuracy', s.a ? Math.round(s.c / s.a * 100) + '%' : '—'], ['Current streak', `${streakOf(s)} day${streakOf(s) === 1 ? '' : 's'}`], ['Best challenge', s.best]].map(([k, v]) => `<div class="card"><strong>${v}</strong><small>${k}</small></div>`).join('')}</div>${Object.entries(LEVELS).map(([id, name]) => { const ls = lessonsFor(id), n = ls.filter(l => s.done.includes(l.id)).length; return `<section class="card nsub-level-progress"><div><h3>${name}</h3><span>${n} of ${ls.length} lessons</span></div>${bar(n / ls.length * 100)}<ul>${ls.map(l => `<li>${s.done.includes(l.id) ? '✓' : '○'} ${esc(l.title)}</li>`).join('')}</ul></section>`; }).join('')}`);
     },
     badges() {
-      const list = badgeList(state()), earned = list.filter(b => b[3]).length;
+      const s = state(), list = badgeList(s);
+      saveState(s);
+      const earned = list.filter(b => b[3]).length;
       page('Badges', 'CELEBRATE MILESTONES', `${esc(sub().name)} badges`, `${earned} of ${list.length} earned.`, `<div class="nsub-badges">${list.map(([icon, name, how, got]) => `<div class="card ${got ? 'earned' : ''}"><span>${got ? icon : '🔒'}</span><strong>${esc(name)}</strong><small>${esc(how)}</small></div>`).join('')}</div>`);
     },
     notes() {
@@ -209,18 +260,69 @@
     }
   };
 
+  // A badge you earned stays earned: s.bg keeps the names.
+  function findWord(term) {
+    for (const lesson of allLessons()) { const fact = lesson.facts.find(f => f[0] === term); if (fact) return { lesson, fact }; }
+    return null;
+  }
+  // Page 1 is the word list to study. Page 2 has only the clues, to write the words from memory.
+  function printWords() {
+    const found = state().mw.map(findWord).filter(Boolean);
+    if (!found.length) return;
+    document.querySelector('#nsub-print')?.remove();
+    const frame = document.createElement('iframe');
+    frame.id = 'nsub-print';
+    frame.title = 'Words to print';
+    frame.style.cssText = 'position:fixed;width:0;height:0;border:0;visibility:hidden';
+    frame.srcdoc = `<!doctype html><meta charset="utf-8"><title>Numora words</title><style>body{font:17px sans-serif;margin:32px;color:#000}h1{font-size:22px}p{margin:0 0 14px;line-height:1.4;break-inside:avoid}.n{break-before:page}</style><h1>${esc(sub().name)}: words to practice</h1>${found.map(({ fact }) => `<p><b>${esc(fact[0])}</b>: ${esc(cap(fact[1]))}</p>`).join('')}<h1 class="n">Now try it: write the word</h1><p>Name: ____________________ Date: ____________</p>${shuffle(found).map(({ fact }, i) => `<p>${i + 1}. ${esc(cap(fact[1]))}<br>______________________</p>`).join('')}`;
+    frame.onload = () => { frame.contentWindow.focus(); frame.contentWindow.print(); };
+    document.body.appendChild(frame);
+  }
   function badgeList(s) {
     const levelDone = id => lessonsFor(id).every(l => s.done.includes(l.id));
-    return [
+    const list = [
       ['✨', 'First Answer', 'Get 1 question right', s.c >= 1], ['🎯', 'Sharp Shooter', 'Get 25 questions right', s.c >= 25],
-      ['💯', 'Century', 'Get 100 questions right', s.c >= 100], ['🌟', 'Subject Star', 'Get 250 questions right', s.c >= 250],
+      ['💯', 'Century', 'Get 100 questions right', s.c >= 100], ['🌟', 'Subject Star', 'Get 150 questions right', s.c >= 150],
       ['🚀', 'Quick Starter', 'Finish 1 lesson', s.done.length >= 1], ['📚', 'Lesson Learner', 'Finish 6 lessons', s.done.length >= 6],
       ['🌱', 'Elementary Expert', 'Finish every elementary lesson', levelDone('e')], ['🏅', 'Middle School Master', 'Finish every middle school lesson', levelDone('m')],
       ['🎓', 'High School Hero', 'Finish every high school lesson', levelDone('h')], ['🔥', 'On a Roll', 'Reach a 3-day streak', s.run >= 3],
-      ['⚡', 'Speedy Thinker', 'Score 10 in a timed challenge', s.best >= 10], ['🧠', 'Precision', 'Have 90% accuracy after 50 answers', s.a >= 50 && s.c / s.a >= 0.9],
-      ['🔗', 'Match Master', 'Finish a Match up in 30 seconds', s.mt > 0 && s.mt <= 30],
-      ['⚖️', 'Fact Checker', 'Get 10 in a row in True or false', s.tf >= 10]
-    ];
+      ['⚡', 'Speedy Thinker', 'Score 8 in a timed challenge', s.best >= 8], ['🧠', 'Precision', 'Get 10 answers right in a row', s.row >= 10],
+      ['🔗', 'Match Master', 'Finish a Match up in 60 seconds', s.mt > 0 && s.mt <= 60],
+      ['⚖️', 'Fact Checker', 'Get 5 in a row in True or false', s.tf >= 5],
+      ['🧩', 'Tool Master', TOOL_GOALS[subjectId]?.[0] || 'Get 7 of 8 in the ' + LABS2[subjectId], s.tl >= (TOOL_GOALS[subjectId]?.[1] || 7)],
+      ['📅', 'Daily Thinker', 'Get 5 daily questions right', (Number(s.dq.n) || 0) >= 5]
+    ].map(([icon, name, how, got]) => [icon, name, how, got || s.bg.includes(name)]);
+    s.bg = list.filter(b => b[3]).map(b => b[1]);
+    return list;
+  }
+
+  // ---------- one question a day: the same for everyone at that level ----------
+  function daily(s) {
+    // Turns text into a number that is always the same for the same text.
+    const mix = text => { let n = 2166136261; for (const c of text) n = Math.imul(n ^ c.charCodeAt(0), 16777619); n ^= n >>> 15; n = Math.imul(n, 2246822507); return (n ^ n >>> 13) >>> 0; };
+    const seed = `${dayKey()}|${subjectId}|${s.lv}|`;
+    const lessons = lessonsFor(s.lv), lesson = lessons[mix(seed) % lessons.length], fact = lesson.facts[mix(`${seed}fact`) % lesson.facts.length];
+    const order = list => [...list].sort((x, y) => mix(seed + x) - mix(seed + y));
+    const others = order(lesson.facts.filter(f => f !== fact).map(f => f[0])).slice(0, 3);
+    return { term: fact[0], clue: fact[1], choices: order([fact[0], ...others]) };
+  }
+  function dailyCard(s) {
+    const top = `<div><span class="skill-tag">📅 QUESTION OF THE DAY</span></div>`, right = Number(s.dq.n) || 0, total = right ? ` You have ${right} right so far.` : '';
+    if (s.dq.d === dayKey()) return `<section class="card nsub-daily">${top}<p role="status"><strong>${s.dq.ok ? '✓ You got it!' : 'Not quite.'}</strong> ${esc(s.dq.t)}: ${esc(s.dq.c)}.</p><small>Come back tomorrow for a new one.${total}</small></section>`;
+    const q = daily(s);
+    return `<section class="card nsub-daily">${top}<p>Which one matches this clue?</p><h2>${esc(cap(q.clue))}</h2><div class="nsub-row nsub-left">${q.choices.map((c, i) => btn(`daily:${i}`, esc(c))).join('')}</div></section>`;
+  }
+  function dailyAct(index) {
+    const s = state();
+    if (s.dq.d === dayKey()) return;
+    const q = daily(s), ok = q.choices[index] === q.term;
+    s.dq = { d: dayKey(), ok: ok ? 1 : 0, t: q.term, c: q.clue, n: (Number(s.dq.n) || 0) + (ok ? 1 : 0) };
+    saveState(s);
+    recordAnswer(ok);
+    noteWord(q.term, ok);
+    const top = window.scrollY;
+    screens.home();
+    window.scrollTo?.(0, top);
   }
 
   // ---------- reading page, then questions ----------
@@ -243,7 +345,7 @@
     quiz.choice = null;
     quiz.answered = false;
     if (pageTitle) pageTitle.textContent = `${sub().name} · ${quiz.title}`;
-    content.innerHTML = `<div class="page-wrap nsub-page"><div class="nsub-meta">${btn('quit', '← Leave')}${timed ? `<strong id="nsub-clock">${Math.max(0, Math.ceil((quiz.ends - Date.now()) / 1000))}s left</strong><span>Score: ${quiz.right}</span>` : `<span>Question ${quiz.done + 1} of ${quiz.total}</span>`}</div>${timed ? '' : bar(quiz.done / quiz.total * 100)}<section class="card nsub-question"><span class="skill-tag">${sub().icon} ${esc(q.lesson)}</span><h1>${esc(q.q)}</h1><div class="nsub-choices">${q.choices.map((c, i) => `<button type="button" aria-pressed="false" data-nsub-choice="${i}">${esc(cap(c))}</button>`).join('')}</div><div class="nsub-feedback" role="status"></div>${timed ? '' : `<div class="nsub-row">${btn('check', 'Check answer', true)}</div>`}</section></div>`;
+    content.innerHTML = `<div class="page-wrap nsub-page"><div class="nsub-meta">${btn('quit', '← Leave')}${timed ? `<strong id="nsub-clock">${Math.max(0, Math.ceil((quiz.ends - Date.now()) / 1000))}s left</strong><span>Score: ${quiz.right}</span>` : `<span>Question ${quiz.done + 1} of ${quiz.total}</span>`}</div>${timed ? '' : bar(quiz.done / quiz.total * 100)}<section class="card nsub-question"><span class="skill-tag">${DATA[q.from || subjectId].icon} ${esc(q.lesson)}</span><h1>${esc(q.q)}</h1><div class="nsub-choices">${q.choices.map((c, i) => `<button type="button" aria-pressed="false" data-nsub-choice="${i}">${esc(cap(c))}</button>`).join('')}</div><div class="nsub-feedback" role="status"></div>${timed ? '' : `<div class="nsub-row">${btn('check', 'Check answer', true)}</div>`}</section></div>`;
   }
   function chooseAnswer(index) {
     if (!quiz || quiz.answered) return;
@@ -258,11 +360,15 @@
     const q = quiz.queue[0], picked = q.choices[quiz.choice], ok = picked === q.a;
     quiz.answered = true;
     quiz.tries++;
-    recordAnswer(ok);
     if (ok) quiz.right++;
-    const mistakes = readMistakes(), others = mistakes.filter(m => m.q !== q.q);
-    if (!ok) saveMistakes([{ q: q.q, choices: q.choices, a: q.a, exp: q.exp, lesson: q.lesson, w: picked }, ...others]);
-    else if (quiz.kind === 'mistakes' && others.length !== mistakes.length) saveMistakes(others);
+    inSubject(q.from || subjectId, () => {
+      recordAnswer(ok);
+      if (q.term) noteWord(q.term, ok);
+      const mistakes = readMistakes(), others = mistakes.filter(m => m.q !== q.q);
+      if (!ok) saveMistakes([{ q: q.q, choices: q.choices, a: q.a, exp: q.exp, lesson: q.from ? q.lesson.split(' · ').slice(1).join(' · ') : q.lesson, term: q.term, w: picked }, ...others]);
+      else if (quiz.kind === 'mistakes' && others.length !== mistakes.length) saveMistakes(others);
+    });
+    const oneTry = quiz.kind === 'weekly';
 
     if (quiz.kind === 'challenge') {
       quiz.queue.shift();
@@ -271,7 +377,7 @@
       return;
     }
     quiz.queue.shift();
-    if (ok) {
+    if (ok || oneTry) {
       quiz.done++;
       if (quiz.kind === 'lesson') { const s = state(); if (!s.done.includes(quiz.id)) { s.p[quiz.id] = quiz.done; saveState(s); } }
     } else quiz.queue.push({ ...q, choices: shuffle(q.choices) }); // Missed questions come back at the end.
@@ -282,7 +388,7 @@
     });
     const feedback = content.querySelector('.nsub-feedback');
     feedback.className = `nsub-feedback ${ok ? 'good' : 'bad'}`;
-    feedback.textContent = ok ? `✓ Correct! ${q.exp}` : `Not quite. ${q.exp} You’ll see this one again.`;
+    feedback.textContent = ok ? `✓ Correct! ${q.exp}` : `Not quite. ${q.exp}${oneTry ? '' : ' You’ll see this one again.'}`;
     const next = content.querySelector('[data-nsub-do="check"]');
     next.textContent = quiz.done >= quiz.total ? 'Finish ✓' : 'Next question →';
   }
@@ -290,6 +396,7 @@
     if (quiz.done < quiz.total) { renderQuestion(); return; }
     const finished = quiz;
     quiz = null;
+    if (finished.kind === 'weekly') { finishWeekly(finished.right, finished.total); return; }
     if (finished.kind === 'lesson') {
       const s = state();
       if (!s.done.includes(finished.id)) s.done.push(finished.id);
@@ -354,6 +461,7 @@
       const ok = word === clue;
       match.word = match.clue = -1;
       recordAnswer(ok);
+      noteWord(facts[word][0], ok);
       if (ok) { match.found.push(word); match.note = `✓ ${facts[word][0]}: ${facts[word][1]}.`; }
       else { match.slips++; match.note = `“${facts[word][0]}” doesn’t go with that one. Try again.`; }
       if (match.found.length === facts.length) {
@@ -394,6 +502,7 @@
     if (!typed) { window.showToast?.('Type the word first!'); return; }
     const ok = typed === plain(word);
     recordAnswer(ok);
+    noteWord(word, ok);
     if (ok) { scramble.right++; scramble.shown = true; scramble.note = `✓ Yes! ${word}.`; } else scramble.note = `“${typed.toLowerCase()}” isn’t it. Try again.`;
     renderScramble();
   }
@@ -401,7 +510,7 @@
     const word = scramble.facts[scramble.i][0];
     if (what === 'hint') scramble.note = `It starts with ${plain(word)[0]}.`;
     else if (what === 'mix') scramble.letters = mixLetters(plain(word));
-    else if (what === 'show') { scramble.shown = true; scramble.note = `The word is ${word}.`; }
+    else if (what === 'show') { noteWord(word, false); scramble.shown = true; scramble.note = `The word is ${word}.`; }
     else if (what === 'next') { scramble.i++; scramble.shown = false; scramble.note = ''; if (scramble.facts[scramble.i]) scramble.letters = mixLetters(plain(scramble.facts[scramble.i][0])); }
     renderScramble();
   }
@@ -439,6 +548,7 @@
     const { card } = truth, ok = (what === 'yes') === card.real;
     truth.answered = true;
     recordAnswer(ok);
+    noteWord(card.term, ok);
     if (ok) {
       truth.row++;
       const s = state();
@@ -456,7 +566,7 @@
     english: { text: 'Pick the part of speech for each word.', cats: ['Noun', 'Verb', 'Adjective'], items: [['teacher', 0], ['mountain', 0], ['happiness', 0], ['pencil', 0], ['write', 1], ['sing', 1], ['explore', 1], ['bring', 1], ['curious', 2], ['enormous', 2], ['sleepy', 2], ['bright', 2]] },
     geography: { text: 'Pick the continent for each country.', cats: ['Africa', 'Asia', 'Europe', 'South America'], items: [['Kenya', 0], ['Nigeria', 0], ['Morocco', 0], ['Japan', 1], ['India', 1], ['Vietnam', 1], ['France', 2], ['Poland', 2], ['Spain', 2], ['Brazil', 3], ['Peru', 3], ['Chile', 3]] }
   };
-  const EVENTS = [['The Great Pyramid of Giza is built', -2560], ['The first recorded Olympic Games', -776], ['The Magna Carta is sealed', 1215], ['Columbus reaches the Americas', 1492], ['The U.S. Declaration of Independence', 1776], ['The French Revolution begins', 1789], ['The U.S. Civil War begins', 1861], ['The Wright brothers’ first flight', 1903], ['World War I begins', 1914], ['World War II ends', 1945], ['People first walk on the Moon', 1969], ['The Berlin Wall falls', 1989]];
+  const EVENTS = [['The Great Pyramid of Giza is built', -2560], ['The first recorded Olympic Games', -776], ['The Magna Carta is sealed', 1215], ['Columbus reaches the Americas', 1492], ['The U.S. Declaration of Independence', 1776], ['The French Revolution begins', 1789], ['The U.S. Civil War begins', 1861], ['The Wright brothers’ first flight', 1903], ['World War I begins', 1914], ['World War II ends', 1945], ['People first walk on the Moon', 1969], ['The Berlin Wall falls', 1989], ['The Roman Republic begins', -509], ['Julius Caesar is killed', -44], ['The Western Roman Empire falls', 476], ['The Battle of Hastings', 1066], ['The Black Death reaches Europe', 1347], ['Constantinople falls to the Ottomans', 1453], ['Magellan’s crew sets off to sail around the world', 1519], ['Jamestown is founded', 1607], ['The Mayflower sails to America', 1620], ['Newton publishes his laws of motion', 1687], ['Haiti becomes independent', 1804], ['The 13th Amendment ends slavery in the U.S.', 1865], ['The first railroad across the U.S. is finished', 1869], ['The Titanic sinks', 1912], ['The 19th Amendment protects U.S. women’s right to vote', 1920], ['Penicillin is discovered', 1928], ['India becomes independent', 1947], ['Sputnik, the first satellite, is launched', 1957], ['Martin Luther King Jr. gives his I Have a Dream speech', 1963], ['The Soviet Union ends', 1991], ['Nelson Mandela becomes president of South Africa', 1994]];
   const PAINTS = { Red: '#d92b2b', Yellow: '#f5cf1d', Blue: '#2450c4', White: '#ffffff' };
   const MIXES = { 'Red+Yellow': ['Orange', '#ee7d1f'], 'Blue+Yellow': ['Green', '#3a9b45'], 'Blue+Red': ['Purple', '#74338f'], 'Red+White': ['Pink', '#f59aae'], 'White+Yellow': ['Pale yellow', '#fbeb9c'], 'Blue+White': ['Light blue', '#93b1ee'] };
   const STARTER_PAGE = '<h1>My first page</h1>\n<p>I am learning to code!</p>\n<ul>\n  <li>Change this text</li>\n  <li>Add another item</li>\n</ul>\n<style>\n  h1 { color: teal; }\n</style>';
@@ -507,6 +617,153 @@
     }
     // The empty sandbox attribute means scripts in the learner's page never run.
     if (code) document.querySelector('#nsub-preview').srcdoc = code.value;
+  }
+
+  // ---------- a second hands-on tool per subject ----------
+  const LABS2 = { science: 'Animal sorter', english: 'Sentence builder', history: 'Which came first?', coding: 'Robot path', geography: 'Capital finder', art: 'Instrument sorter' };
+  // What the Tool Master badge asks for. The other subjects need 7 of 8 in one round.
+  const TOOL_GOALS = { coding: ['Find the shortest robot path 3 times', 3], english: ['Build 5 sentences', 5] };
+  // s.tl is the best round, or how many times it was done for the robot and the sentences.
+  function toolScore(score) {
+    const s = state();
+    s.tl = TOOL_GOALS[subjectId] ? s.tl + 1 : Math.max(s.tl, score);
+    saveState(s);
+  }
+  function toolBest() {
+    const { tl } = state();
+    if (!tl) return '';
+    return subjectId === 'coding' ? ` Shortest paths found: ${tl}.` : subjectId === 'english' ? ` Sentences built: ${tl}.` : ` Your best is ${tl} of 8.`;
+  }
+  const GROUPS = {
+    science: { ask: 'Which group does this animal belong to?', list: { Mammal: ['Dolphin', 'Bat', 'Kangaroo', 'Whale', 'Elephant', 'Otter', 'Platypus', 'Seal'], Bird: ['Penguin', 'Ostrich', 'Eagle', 'Flamingo', 'Owl', 'Hummingbird', 'Duck'], Reptile: ['Snake', 'Turtle', 'Crocodile', 'Lizard', 'Chameleon', 'Komodo dragon'], Fish: ['Shark', 'Seahorse', 'Salmon', 'Eel', 'Stingray', 'Goldfish'], Amphibian: ['Frog', 'Toad', 'Salamander', 'Newt', 'Axolotl'], Insect: ['Ant', 'Butterfly', 'Beetle', 'Bee', 'Dragonfly', 'Ladybug', 'Grasshopper'] } },
+    art: { ask: 'Which family does this instrument belong to?', list: { Strings: ['Violin', 'Cello', 'Harp', 'Guitar', 'Viola', 'Double bass', 'Banjo', 'Ukulele'], Woodwind: ['Flute', 'Clarinet', 'Saxophone', 'Oboe', 'Bassoon', 'Piccolo', 'Recorder'], Brass: ['Trumpet', 'Trombone', 'Tuba', 'French horn', 'Bugle', 'Cornet', 'Euphonium'], Percussion: ['Drum', 'Xylophone', 'Cymbals', 'Tambourine', 'Triangle', 'Maracas', 'Gong', 'Timpani'] } }
+  };
+  const CAPITALS = [['Japan', 'Tokyo'], ['France', 'Paris'], ['Egypt', 'Cairo'], ['Canada', 'Ottawa'], ['Brazil', 'Brasília'], ['Australia', 'Canberra'], ['India', 'New Delhi'], ['Kenya', 'Nairobi'], ['Italy', 'Rome'], ['Spain', 'Madrid'], ['Peru', 'Lima'], ['Germany', 'Berlin'], ['Greece', 'Athens'], ['Norway', 'Oslo'], ['Thailand', 'Bangkok'], ['Argentina', 'Buenos Aires'], ['South Korea', 'Seoul'], ['China', 'Beijing'], ['United Kingdom', 'London'], ['United States', 'Washington, D.C.'], ['Mexico', 'Mexico City'], ['Portugal', 'Lisbon'], ['Ireland', 'Dublin'], ['Sweden', 'Stockholm'], ['Finland', 'Helsinki'], ['Denmark', 'Copenhagen'], ['Poland', 'Warsaw'], ['Austria', 'Vienna'], ['Hungary', 'Budapest'], ['Turkey', 'Ankara'], ['Russia', 'Moscow'], ['Ukraine', 'Kyiv'], ['Iraq', 'Baghdad'], ['Iran', 'Tehran'], ['Saudi Arabia', 'Riyadh'], ['Pakistan', 'Islamabad'], ['Nepal', 'Kathmandu'], ['Vietnam', 'Hanoi'], ['Philippines', 'Manila'], ['New Zealand', 'Wellington'], ['Cuba', 'Havana'], ['Colombia', 'Bogotá'], ['Chile', 'Santiago'], ['Morocco', 'Rabat'], ['Ethiopia', 'Addis Ababa'], ['Ghana', 'Accra']];
+  const SENTENCES = ['My little sister loves to read books.', 'We walked to the park after lunch.', 'Can you help me find my shoes?', 'The sun rises in the east.', 'Birds build nests in the spring.', 'Dad cooked soup because it was cold.', 'She ran home before the rain started.', 'They will visit the museum tomorrow morning.', 'Please close the door when you leave.', 'I have never seen a whale before.', 'Our team won three games yesterday.', 'Where did you put the blue cup?', 'The brown dog slept under the table.', 'Grandma tells us stories about long ago.', 'Why is the sky blue today?', 'He forgot his umbrella on the bus.', 'The baby laughed when the cat jumped.', 'Let us plant tomatoes in the garden.', 'Snow covered the roof of our house.', 'My friend plays the drums very well.', 'Wash your hands before you eat dinner.', 'The library opens at nine in summer.', 'Which book do you like the most?', 'Seven ducks swam across the quiet pond.'];
+  const SIZE = 5, TURNS = [[-1, 0, '⬆️'], [0, 1, '➡️'], [1, 0, '⬇️'], [0, -1, '⬅️']];
+  let tool = null;
+
+  function toolRounds() {
+    if (GROUPS[subjectId]) {
+      const { list, ask } = GROUPS[subjectId], names = Object.keys(list);
+      return shuffle(names.flatMap(group => list[group].map(item => ({ ask, show: item, a: group, choices: names, why: `${item}: ${group}.` })))).slice(0, 8);
+    }
+    if (subjectId === 'geography') return shuffle(CAPITALS).slice(0, 8).map(([land, city]) => ({ ask: 'What is the capital?', show: land, a: city, choices: shuffle([city, ...shuffle(CAPITALS.filter(c => c[1] !== city)).slice(0, 3).map(c => c[1])]), why: `The capital of ${/^(United|Philippines)/.test(land) ? 'the ' : ''}${land} is ${city}.` }));
+    const year = y => (y < 0 ? `about ${-y} BCE` : y);
+    return Array.from({ length: 8 }, () => {
+      const pair = shuffle(EVENTS).slice(0, 2), [first, second] = [...pair].sort((x, y) => x[1] - y[1]);
+      return { ask: 'Tap the one that happened first.', show: '', a: first[0], choices: pair.map(e => e[0]), why: `${first[0]}: ${year(first[1])}. ${second[0]}: ${year(second[1])}.` };
+    });
+  }
+  // The fewest commands from the start to the flag, or 0 if there is no way.
+  function shortest(walls, goal) {
+    const seen = new Set([`${SIZE * (SIZE - 1)}-1`]);
+    let edge = [[SIZE - 1, 0, 1]], count = 0;
+    while (edge.length) {
+      const next = [];
+      for (const [r, c, d] of edge) {
+        if (r * SIZE + c === goal) return count;
+        for (const [nr, nc, nd] of [[r, c, (d + 1) % 4], [r, c, (d + 3) % 4], [r + TURNS[d][0], c + TURNS[d][1], d]]) {
+          const key = `${nr * SIZE + nc}-${nd}`;
+          if (nr < 0 || nc < 0 || nr >= SIZE || nc >= SIZE || walls.includes(nr * SIZE + nc) || seen.has(key)) continue;
+          seen.add(key);
+          next.push([nr, nc, nd]);
+        }
+      }
+      edge = next;
+      count++;
+    }
+    return 0;
+  }
+  function newRobot() {
+    const start = SIZE * (SIZE - 1);
+    let walls, goal, best;
+    do {
+      const cells = shuffle([...Array(SIZE * SIZE).keys()].filter(i => i !== start));
+      goal = cells[0];
+      walls = cells.slice(1, 7);
+      best = shortest(walls, goal);
+    } while (best < 5);
+    return { kind: 'robot', walls, goal, best, code: [], at: start, facing: 1, trail: [], done: false, note: 'Give the robot commands, then press Run. It starts facing right.' };
+  }
+  function runRobot() {
+    let r = SIZE - 1, c = 0, d = 1;
+    tool.trail = [];
+    tool.note = 'The robot stopped before the flag. Add more commands and run it again.';
+    for (const [i, step] of tool.code.entries()) {
+      if (step === 'L') d = (d + 3) % 4;
+      else if (step === 'R') d = (d + 1) % 4;
+      else {
+        const nr = r + TURNS[d][0], nc = c + TURNS[d][1];
+        if (nr < 0 || nc < 0 || nr >= SIZE || nc >= SIZE || tool.walls.includes(nr * SIZE + nc)) { tool.note = `Bump! Command ${i + 1} hit a wall. Fix your code and run it again.`; break; }
+        tool.trail.push(r * SIZE + c);
+        r = nr;
+        c = nc;
+        if (r * SIZE + c === tool.goal) {
+          tool.done = true;
+          recordAnswer(true);
+          if (i + 1 <= tool.best) toolScore();
+          tool.note = `🎉 You reached the flag with ${i + 1} commands! ${i + 1 <= tool.best ? 'That’s the shortest way.' : `The shortest way uses ${tool.best}.`}`;
+          break;
+        }
+      }
+    }
+    tool.at = r * SIZE + c;
+    tool.facing = d;
+  }
+  const newSentence = old => { const text = shuffle(SENTENCES.filter(s => s !== old))[0], words = text.split(' '); let mixed; do mixed = shuffle(words.map((_, i) => i)); while (mixed.every((n, i) => n === i)); return { kind: 'sentence', text, words, mixed, used: [], done: false, note: 'Tap the words in order.' }; };
+  function startTool() {
+    tool = subjectId === 'coding' ? newRobot() : subjectId === 'english' ? newSentence(tool?.text) : { kind: 'pick', list: toolRounds(), i: 0, right: 0, note: '' };
+    renderTool();
+  }
+  function renderTool() {
+    const name = LABS2[subjectId];
+    let body, text;
+    if (tool.kind === 'pick') {
+      const q = tool.list[tool.i];
+      text = tool.list[0].ask;
+      body = q
+        ? `<small>${tool.i + 1} of ${tool.list.length}</small>${q.show ? `<div class="nsub-lab-word">${esc(q.show)}</div>` : ''}<div class="${q.show ? 'nsub-row' : 'nsub-stack'}">${q.choices.map((c, i) => btn(`tool:pick:${i}`, esc(c))).join('')}</div>`
+        : `<h2>You got ${tool.right} of ${tool.list.length}!</h2>${btn('view:lab2', 'Play again', true)}`;
+    } else if (tool.kind === 'sentence') {
+      text = 'Put the words in order to make a sentence.';
+      body = `<div class="nsub-sentence" aria-label="Your sentence">${tool.used.map((n, i) => `<button type="button" class="secondary-btn" data-nsub-do="tool:back:${i}" ${tool.done ? 'disabled' : ''}>${esc(tool.words[n])}</button>`).join('') || '<span>Your sentence goes here.</span>'}</div><div class="nsub-row">${tool.mixed.filter(n => !tool.used.includes(n)).map(n => btn(`tool:word:${n}`, esc(tool.words[n]))).join('')}</div><div class="nsub-row">${tool.done ? btn('view:lab2', 'New sentence', true) : btn('tool:clear', 'Start over')}</div>`;
+    } else {
+      text = 'Write a program that drives the robot to the flag.';
+      const words = { F: 'Forward', L: 'Turn left', R: 'Turn right' };
+      body = `<div class="nsub-robot" role="img" aria-label="Robot at row ${Math.floor(tool.at / SIZE) + 1}, column ${tool.at % SIZE + 1}. Flag at row ${Math.floor(tool.goal / SIZE) + 1}, column ${tool.goal % SIZE + 1}.">${Array.from({ length: SIZE * SIZE }, (_, i) => `<span class="${tool.walls.includes(i) ? 'wall' : tool.trail.includes(i) ? 'trail' : ''}">${i === tool.at ? `🤖<i>${TURNS[tool.facing][2]}</i>` : i === tool.goal ? '🚩' : tool.walls.includes(i) ? '🧱' : ''}</span>`).join('')}</div>
+        <ol class="nsub-program">${tool.code.map(step => `<li>${words[step]}</li>`).join('') || '<li class="none">Your program is empty.</li>'}</ol>
+        ${tool.done ? '' : `<div class="nsub-row">${btn('tool:add:F', '⬆ Forward')}${btn('tool:add:L', '↺ Turn left')}${btn('tool:add:R', '↻ Turn right')}</div>`}
+        <div class="nsub-row">${tool.done ? '' : `${btn('tool:run', '▶ Run', true)}${btn('tool:undo', 'Undo')}${btn('tool:clear', 'Clear')}`}${btn('view:lab2', 'New map', tool.done)}</div>`;
+    }
+    const top = window.scrollY;
+    page(name, 'HANDS-ON', name, text + toolBest(), `<section class="card nsub-lab">${body}<p role="status">${esc(tool.note)}</p></section>`);
+    window.scrollTo?.(0, top);
+  }
+  function toolAct(what, value) {
+    if (tool.kind === 'pick') {
+      const q = tool.list[tool.i], ok = q.choices[Number(value)] === q.a;
+      recordAnswer(ok);
+      if (ok) tool.right++;
+      tool.note = `${ok ? '✓ Yes!' : 'Not quite.'} ${q.why}`;
+      tool.i++;
+      if (tool.i === tool.list.length) toolScore(tool.right);
+    } else if (tool.kind === 'sentence') {
+      if (what === 'word') tool.used.push(Number(value));
+      else if (what === 'back') tool.used.splice(Number(value), 1);
+      else tool.used = [];
+      const full = tool.used.length === tool.words.length;
+      tool.done = full && tool.used.map(n => tool.words[n]).join(' ') === tool.text;
+      if (tool.done) { recordAnswer(true); toolScore(); }
+      tool.note = tool.done ? '🎉 That’s it! Great sentence.' : full ? 'Not quite. Tap a word to take it out, then try again.' : 'Tap the words in order.';
+    } else if (what === 'run') { if (tool.code.length) runRobot(); else tool.note = 'Add some commands first.'; } else {
+      if (what === 'add') { if (tool.code.length < 30) tool.code.push(value); }
+      else if (what === 'undo') tool.code.pop();
+      else tool.code = [];
+      Object.assign(tool, { at: SIZE * (SIZE - 1), facing: 1, trail: [], note: '' });
+    }
+    renderTool();
+    content.querySelector(`[data-nsub-do="tool:${what}${value === undefined ? '' : `:${value}`}"]`)?.focus({ preventScroll: true });
   }
 
   // ---------- switching subjects ----------
@@ -562,7 +819,7 @@
     document.body.style.setProperty('--violet', sub().color);
     document.body.style.setProperty('--violet-dark', sub().dark);
     nav.setAttribute('aria-label', `${sub().name} menu`);
-    nav.innerHTML = `<p class="nav-label">${esc(sub().name.toUpperCase())}</p>${VIEWS.map(([v, icon, name]) => `<button type="button" class="nav-item" data-nsub-do="view:${v}"><span>${icon}</span> ${esc(name || LABS[subjectId])}</button>`).join('')}<p class="nav-label">MORE</p><button type="button" class="nav-item" data-nsub="math"><span>∑</span> Back to Math</button>`;
+    nav.innerHTML = `<p class="nav-label">${esc(sub().name.toUpperCase())}</p>${VIEWS.map(([v, icon, name]) => `<button type="button" class="nav-item" data-nsub-do="view:${v}"><span>${icon}</span> ${esc(viewName([v, icon, name]))}</button>`).join('')}<p class="nav-label">MORE</p><button type="button" class="nav-item" data-nsub="math"><span>∑</span> Back to Math</button>`;
     openView('home');
   }
 
@@ -595,6 +852,8 @@
     else if (name === 'tile') tapTile(arg, Number(extra));
     else if (name === 'scramble') scrambleAct(arg);
     else if (name === 'truth') truthAct(arg);
+    else if (name === 'tool') toolAct(arg, extra);
+    else if (name === 'daily') dailyAct(Number(arg));
     else if (name === 'practice') startLesson(arg);
     else if (name === 'check') checkAnswer();
     else if (name === 'quit') openView('home');
@@ -602,7 +861,12 @@
     else if (name === 'fix-mistakes') {
       const queue = readMistakes().slice(0, 10).map(m => ({ ...m, choices: shuffle(m.choices) }));
       if (queue.length) { quiz = { kind: 'mistakes', title: 'Mistake practice', total: queue.length, done: 0, queue, right: 0, tries: 0 }; renderQuestion(); }
-    } else if (name === 'go-challenge') startChallenge();
+    } else if (name === 'fix-words') {
+      const queue = state().mw.map(findWord).filter(Boolean).slice(0, 10).map(({ lesson, fact }) => questionsFor({ ...lesson, extra: [] }).find(q => q.term === fact[0] && q.a === fact[0])).filter(Boolean);
+      if (queue.length) { quiz = { kind: 'words', title: 'Words I missed', total: queue.length, done: 0, queue: shuffle(queue), right: 0, tries: 0 }; renderQuestion(); }
+    } else if (name === 'print-words') printWords();
+    else if (name === 'go-weekly') { quiz = { kind: 'weekly', title: 'Weekly mix', total: 12, done: 0, queue: weeklyQuestions(), right: 0, tries: 0 }; renderQuestion(); }
+    else if (name === 'go-challenge') startChallenge();
     else if (name === 'flip') { cards.flipped = !cards.flipped; renderCard(); content.querySelector('.nsub-flash')?.focus(); }
     else if (name === 'card') { if (arg === 'yes') cards.known++; cards.i++; cards.flipped = false; renderCard(); }
     else if (name === 'sort') {
