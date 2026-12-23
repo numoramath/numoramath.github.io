@@ -25,6 +25,7 @@
   ];
 
   let subjectId = 'math';
+  let mathGame = '';
   let quiz = null;
   let cards = null;
   let lab = null;
@@ -32,7 +33,8 @@
 
   // ---------- helpers ----------
   const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const sub = () => DATA[subjectId];
+  // Math has its own app, but it shares the word games.
+  const sub = () => DATA[subjectId] || window.NUMORA_MATH_WORDS;
   const cap = text => text.charAt(0).toUpperCase() + text.slice(1);
   function shuffle(list) {
     const copy = list.slice();
@@ -466,6 +468,7 @@
   }
 
   // ---------- match up: tap a word, then its meaning ----------
+  const gameWon = name => window.numoraGameRoom?.tools.won(name) || ''; // A win in the Game room: XP, trophies and the daily quest.
   let match = null;
   function startMatch() {
     const facts = [];
@@ -494,7 +497,7 @@
       if (match.found.length === facts.length) {
         const s = state(), time = Math.max(1, Math.round((Date.now() - match.start) / 1000)), record = !s.mt || time < s.mt;
         if (record) { s.mt = time; saveState(s); }
-        match.note = `🎉 All matched in ${time} seconds${match.slips ? ` with ${match.slips} wrong ${match.slips === 1 ? 'try' : 'tries'}` : ' with no mistakes'}!${record ? ' That’s your best time.' : ''}`;
+        match.note = `🎉 All matched in ${time} seconds${match.slips ? ` with ${match.slips} wrong ${match.slips === 1 ? 'try' : 'tries'}` : ' with no mistakes'}!${gameWon('Match up')}${record ? ' That’s your best time.' : ''}`;
         if (localStorage.getItem('numoraReduceMotion') !== 'true' && localStorage.getItem('numoraLessonCelebrations') !== 'false') window.launchNumoraConfetti?.();
       }
     }
@@ -518,7 +521,8 @@
   }
   function renderScramble() {
     const { facts, i, letters, shown, note } = scramble, s = state();
-    if (i >= facts.length) { showResult('🔤', 'You finished the scramble!', `You got ${scramble.right} of ${facts.length} words.`, btn('view:scramble', 'Play again →', true)); return; }
+    const xp = i >= facts.length && scramble.right === facts.length ? gameWon('Word scramble') : '';
+    if (i >= facts.length) { showResult('🔤', 'You finished the scramble!', `You got ${scramble.right} of ${facts.length} words.${xp}`, btn('view:scramble', 'Play again →', true)); return; }
     page('Word scramble', `WORD ${i + 1} OF ${facts.length}`, 'Word scramble', 'Read the clue, then put the letters in order.',
       `${levelPicker(s)}<form class="card nsub-scramble" data-nsub-scramble><p>${esc(cap(facts[i][1]))}</p><div class="nsub-letters" aria-label="Letters: ${letters.split('').join(' ')}">${[...letters].map(c => `<b>${c}</b>`).join('')}</div><label class="nsub-field">Your word<input id="nsub-word" type="text" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false" ${shown ? 'disabled' : ''}></label><p role="status">${esc(note)}</p><div class="nsub-row">${shown ? btn('scramble:next', 'Next word →', true) : `<button class="primary-btn">Check</button>${btn('scramble:hint', 'First letter')}${btn('scramble:mix', 'Mix again')}${btn('scramble:show', 'Show me')}`}</div></form>`);
     (shown ? content.querySelector('[data-nsub-do="scramble:next"]') : content.querySelector('#nsub-word'))?.focus({ preventScroll: true });
@@ -847,6 +851,7 @@
       const s = state();
       if (truth.row > s.tf) { s.tf = truth.row; saveState(s); }
       truth.note = card.real ? '✓ Yes, that’s true!' : `✓ Right, it’s false! ${card.term}: ${card.right}.`;
+      if (truth.row === 5) truth.note += ` 🎉 5 in a row!${gameWon('True or false')}`;
     } else {
       truth.note = `${card.real ? 'It was true.' : `It was false. ${card.term}: ${card.right}.`}${truth.row > 1 ? ` You got ${truth.row} in a row!` : ''}`;
       truth.row = 0;
@@ -1072,6 +1077,12 @@
   function openView(view) {
     quiz = null;
     clearInterval(challengeTimer);
+    if (subjectId === 'math') {
+      const isGame = GAME_VIEWS.some(v => v[0] === view), page = { vocab: 'vocabulary', progress: 'reports' }[view] || 'home';
+      if (!isGame) { document.querySelector(`.sidebar .nav-item[data-view="${page}"]`)?.click(); return; }
+      mathGame = view;
+      mathNav.querySelectorAll('.nav-item').forEach(b => b.classList.toggle('active', b.dataset.nsubDo === `view:${view}`));
+    }
     nav.querySelectorAll('.nav-item').forEach(b => b.classList.toggle('active', b.dataset.nsubDo === `view:${view}`));
     screens[view]?.();
   }
@@ -1132,7 +1143,7 @@
       const s = state();
       s.lv = arg;
       saveState(s);
-      const current = nav.querySelector('.nav-item.active')?.dataset.nsubDo?.split(':')[1] || 'home';
+      const current = subjectId === 'math' ? mathGame : nav.querySelector('.nav-item.active')?.dataset.nsubDo?.split(':')[1] || 'home';
       openView(current);
     } else if (name === 'star') {
       const s = state();
@@ -1183,7 +1194,6 @@
     if (!target) return;
     const pill = target.closest('[data-nsub]');
     if (pill) { switchSubject(pill.dataset.nsub); return; }
-    if (subjectId === 'math') return;
     const choice = target.closest('[data-nsub-choice]');
     if (choice) { chooseAnswer(Number(choice.dataset.nsubChoice)); return; }
     const action = target.closest('[data-nsub-do]');
@@ -1224,11 +1234,14 @@
     }
   });
   markPills();
+  mathNav.querySelector('[data-view="game-room"]')?.insertAdjacentHTML('afterend', GAME_VIEWS.map(([id, icon, name]) => `<button type="button" class="nav-item" data-nsub-do="view:${id}"><span>${icon}</span> ${name}</button>`).join(''));
   // For Today’s plan (today-plan.js), which mixes every subject.
   window.numoraSubjects = {
     ids: Object.keys(DATA),
     info: id => inSubject(id, () => { const s = state(); return { name: sub().name, icon: sub().icon, state: s, next: nextLesson(s), missed: s.mw.filter(findWord), daily: s.dq.d === dayKey() }; }),
     today: () => dayKey(),
-    open(id, action) { switchSubject(id); runAction(action); window.scrollTo(0, 0); }
+    // The two hands-on activities in each subject: [subject, page, name].
+    labs: () => Object.keys(DATA).flatMap(id => [[id, 'lab', LABS[id]], [id, 'lab2', LABS2[id]]]),
+    open(id, action) { if (id === 'math') showMath(); else switchSubject(id); runAction(action); window.scrollTo(0, 0); }
   };
 })();

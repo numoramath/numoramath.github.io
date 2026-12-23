@@ -197,7 +197,7 @@
       { icon: '🧩', text: 'Solve the daily math puzzle', done: Object.entries(puzzles).some(([k, v]) => k.startsWith(`${today}|`) && v?.solved), go: 'data-view="daily-puzzle"' },
       { icon: '🎮', text: 'Win a game in the Game room', done: saved().wins > 0, go: 'data-view="game-room"' }
     ];
-    const learned = Object.keys(localStorage).some(k => k.startsWith('numoraSubject_') && readJson(k).day === today);
+    const learned = Object.keys(localStorage).some(k => k.startsWith('numoraSubject_') && k !== 'numoraSubject_math' && readJson(k).day === today);
     extra.push({ icon: '🔬', text: 'Get one right in another subject', done: learned, go: 'data-nsub="science"' });
     if (document.body.dataset.season) extra.push({ icon: '📖', text: 'Answer a season question of the day', done: Object.values(book.days || {}).includes(today) || book.day === today, go: 'data-gr="season"' });
     // Two of these each day, taking turns.
@@ -241,16 +241,17 @@
     make: ['🃏', 'Make 24', 'Use all the numbers to hit the target.', newMake, makeHtml],
     pairs: ['🎈', 'Pair pop', 'Find all the pairs as fast as you can.', newPairs, pairsHtml]
   };
-  // Word games live in the other subjects, so these cards ask which subject to play.
-  const WORD_GAMES = { hunt: ['🔎', 'Word search', 'Read the clues and find the hidden words.'], cross: ['✏️', 'Crossword', 'Use the clues to fill in the squares.'], memo: ['💭', 'Word memory', 'Match each word to its meaning.'] };
+  // Word games work with every subject's words, so these cards ask which subject to play.
+  const WORD_GAMES = { match: ['🔗', 'Match up', 'Match words with their meanings.'], scramble: ['🔤', 'Word scramble', 'Put the letters back in order.'], truth: ['⚖️', 'True or false', 'Does the meaning go with the word?'], hunt: ['🔎', 'Word search', 'Read the clues and find the hidden words.'], cross: ['✏️', 'Crossword', 'Use the clues to fill in the squares.'], memo: ['💭', 'Word memory', 'Match each word to its meaning.'] };
   let wordGame = '';
-  // Best times are kept with each subject: ht for word search, ct for crossword.
-  const BEST_TIME = { hunt: 'ht', cross: 'ct', memo: 'me' };
+  // Best scores are kept with each subject under these short names.
+  const HOW_TO_WIN = { match: 'Match every pair to win!', scramble: 'Get all 8 words to win!', truth: 'Get 5 in a row to win!', memo: 'Find every pair to win!' };
+  const BEST_TIME = { match: 'mt', truth: 'tf', hunt: 'ht', cross: 'ct', memo: 'me' };
   const clockText = seconds => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
-  const bestText = best => (!best ? 'Not won yet' : wordGame === 'memo' ? `Best ${best} turns` : `Best ${clockText(best)}`);
+  const bestText = best => (wordGame === 'scramble' ? '8 words' : !best ? 'Not won yet' : wordGame === 'truth' ? `Best ${best} in a row` : wordGame === 'memo' ? `Best ${best} turns` : `Best ${clockText(best)}`);
   function wordHtml() {
     const [icon, name] = WORD_GAMES[wordGame], { ids, info } = window.numoraSubjects;
-    return `<h2>${icon} ${name}</h2><p class="gr-note" role="status">Pick a subject to play. ${wordGame === 'memo' ? 'Find every pair to win!' : 'Finish with no help to win!'}</p><div class="gr-row gr-subjects">${ids.map(id => `<button type="button" class="primary-btn" data-gr="play:${id}">${info(id).icon} ${info(id).name}<small>${bestText(info(id).state[BEST_TIME[wordGame]])}</small></button>`).join('')}</div>`;
+    return `<h2>${icon} ${name}</h2><p class="gr-note" role="status">Pick a subject to play. ${HOW_TO_WIN[wordGame] || 'Finish with no help to win!'}</p><div class="gr-row gr-subjects">${['math', ...ids].map(id => `<button type="button" class="primary-btn" data-gr="play:${id}">${info(id).icon} ${info(id).name}<small>${bestText(info(id).state[BEST_TIME[wordGame]])}</small></button>`).join('')}</div>`;
   }
   let game = 'ttt';
   // A game waits for you when you leave it, unless your grade level or account changes.
@@ -269,6 +270,7 @@
       <section class="card gr-day"><span aria-hidden="true">${dayIcon}</span><div><strong>⭐ Game of the day: ${dayName === 'Make 24' && level() === 0 ? 'Make 10' : dayName}</strong><small>${dayDone ? 'You won it today! A new one comes tomorrow.' : `Win it today for ${DAY_XP} extra XP.`}</small></div>${dayDone ? '<b>✅</b>' : `<button type="button" class="primary-btn" data-gr="${dayId}" aria-label="Play ${dayName}">Play →</button>`}</section>
       <div class="gr-tabs" role="group" aria-label="Choose a game">${Object.entries(GAMES).map(([id, [icon, name, text]]) => `<button type="button" class="card ${id === game && !wordGame ? 'on' : ''}" aria-pressed="${id === game && !wordGame}" data-gr="game:${id}"><span>${icon}</span><strong>${id === 'make' && level() === 0 ? 'Make 10' : name}</strong><small>${text}</small></button>`).join('')}${Object.entries(window.numoraSubjects ? WORD_GAMES : {}).map(([id, [icon, name, text]]) => `<button type="button" class="card ${id === wordGame ? 'on' : ''}" aria-pressed="${id === wordGame}" data-gr="word:${id}"><span>${icon}</span><strong>${name}</strong><small>${text}</small></button>`).join('')}</div>
       <section class="card gr-play">${wordGame ? wordHtml() : GAMES[game][4]()}</section>
+      ${window.numoraSubjects ? `<section class="gr-more"><h2>🎒 Games from the other subjects</h2><div class="gr-tabs">${window.numoraSubjects.labs().map(([id, view, name]) => `<button type="button" class="card" data-gr="lab:${id}-${view}"><span>${window.numoraSubjects.info(id).icon}</span><strong>${name}</strong><small>${window.numoraSubjects.info(id).name}</small></button>`).join('')}</div></section>` : ''}
       <section class="card gr-trophies"><div class="gr-quest-head"><h2>🏆 Trophies</h2><span>${trophies().filter(t => t.done).length} of ${trophies().length}</span></div><ul>${trophies().map(t => `<li class="${t.done ? 'done' : ''}"><span aria-hidden="true">${t.done ? '🏆' : '🔒'}</span><strong>${t.name}</strong><small>${t.text}${t.done ? '' : ` (${t.have} of ${t.need})`}</small></li>`).join('')}</ul></section>
       <section class="card gr-quests"></section></div>`;
     refreshQuests();
@@ -303,6 +305,7 @@
       setTimeout(show, 120);
       return;
     }
+    if (act === 'lab') { const [id, view] = value.split('-'); window.numoraSubjects.open(id, `view:${view}`); return; }
     if (act === 'play') { window.numoraSubjects.open(value, `view:${wordGame}`); return; }
     if (act === 'word') { wordGame = value; render(button.dataset.gr); root.querySelector('.gr-play').scrollIntoView({ block: 'nearest' }); return; }
     if (act === 'game') { wordGame = ''; resume(value); }
