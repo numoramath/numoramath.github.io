@@ -17,6 +17,8 @@
     { id: 'slate', label: 'Slate', labelEs: 'Pizarra', color: '#475569' }
   ];
 
+  window.numoraAccentColors = Object.fromEntries(accentOptions.map(a => [a.id, a.color]));
+
   const isEs = () => localStorage.getItem('numoraLanguage') === 'es';
   const esc = v => String(v ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 
@@ -110,7 +112,7 @@
     { k:'numoraCompactModals', cat:'appearance', type:'check', label:'9. Compact dialog spacing', def:'false' },
     { k:'numoraBackdropDim', cat:'appearance', type:'select', label:'10. Modal backdrop darkness', opts:[['medium','Medium'],['light','Light'],['dark','Dark']] },
     { k:'numoraSeasonalTheme', cat:'appearance', type:'select', label:'Seasonal theme & effects', opts:[['auto','Auto (Current season)'],['winter','Winter (Snowflakes)'],['spring','Spring (Blossoms)'],['summer','Summer (Sunshine)'],['fall','Fall (Autumn leaves)'],['off','Off']] },
-    { k:'numoraThemePreset', cat:'appearance', type:'select', label:'Theme preset studio', opts:[['default','Classic Numora'],['ocean-breeze','Ocean Breeze'],['sunset-glow','Sunset Glow'],['forest-mint','Forest Mint'],['candy-pop','Candy Pop'],['lavender-dream','Lavender Dream'],['paper-sepia','Warm Paper'],['midnight-neon','Midnight Neon'],['retro-arcade','Retro Arcade'],['galaxy-space','Galaxy Space'],['cyber-gold','Cyber Gold'],['arctic-frost','Arctic Frost']] },
+    { k:'numoraThemePreset', cat:'appearance', type:'select', label:'Theme preset studio', opts:[['default','Classic Numora'],['ocean-breeze','Ocean Breeze'],['sunset-glow','Sunset Glow'],['forest-mint','Forest Mint'],['candy-pop','Candy Pop'],['lavender-dream','Lavender Dream'],['paper-sepia','Warm Paper'],['midnight-neon','Midnight Neon'],['retro-arcade','Retro Arcade'],['galaxy-space','Galaxy Space'],['cyber-gold','Cyber Gold'],['arctic-frost','Arctic Frost'],['popsicle-party','Popsicle Party'],['rainbow-day','Rainbow Day'],['honey-bee','Honey Bee'],['dino-land','Dino Land'],['cherry-blossom','Cherry Blossom'],['under-the-sea','Under the Sea'],['lava-volcano','Lava Volcano'],['northern-lights','Northern Lights'],['chalkboard','Chalkboard'],['blueprint','Blueprint']] },
     { k:'numoraCardGlow', cat:'appearance', type:'check', label:'Neon card border glow', def:'false' },
     { k:'numoraAnimatedBg', cat:'appearance', type:'check', label:'Animated shifting background', def:'false' },
     { k:'numoraBgPattern', cat:'appearance', type:'select', label:'Background pattern overlay', opts:[['none','None'],['dots','Polka dots'],['grid','Math grid']] },

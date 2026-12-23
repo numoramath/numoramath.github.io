@@ -11,7 +11,17 @@
     { id: 'retro-arcade', label: 'Retro Arcade', icon: '🕹', accent: 'emerald', dark: true },
     { id: 'galaxy-space', label: 'Galaxy Space', icon: '🌌', accent: 'indigo', dark: true },
     { id: 'cyber-gold', label: 'Cyber Gold', icon: '🪙', accent: 'gold', dark: true },
-    { id: 'arctic-frost', label: 'Arctic Frost', icon: '🧊', accent: 'sky', dark: false }
+    { id: 'arctic-frost', label: 'Arctic Frost', icon: '🧊', accent: 'sky', dark: false },
+    { id: 'popsicle-party', label: 'Popsicle Party', icon: '🍦', accent: 'rose', dark: false },
+    { id: 'rainbow-day', label: 'Rainbow Day', icon: '🌈', accent: 'plum', dark: false },
+    { id: 'honey-bee', label: 'Honey Bee', icon: '🐝', accent: 'amber', dark: false },
+    { id: 'dino-land', label: 'Dino Land', icon: '🦖', accent: 'teal', dark: false },
+    { id: 'cherry-blossom', label: 'Cherry Blossom', icon: '🌸', accent: 'magenta', dark: false },
+    { id: 'under-the-sea', label: 'Under the Sea', icon: '🐠', accent: 'sky', dark: true },
+    { id: 'lava-volcano', label: 'Lava Volcano', icon: '🌋', accent: 'coral', dark: true },
+    { id: 'northern-lights', label: 'Northern Lights', icon: '🌠', accent: 'teal', dark: true },
+    { id: 'chalkboard', label: 'Chalkboard', icon: '🍎', accent: 'amber', dark: true },
+    { id: 'blueprint', label: 'Blueprint', icon: '📐', accent: 'coral', dark: true }
   ];
 
   function ensureOrbs() {
@@ -34,11 +44,11 @@
 
   function ensureSidebarThemeButton() {
     const bottom = document.querySelector('.sidebar-bottom');
-    if (!bottom || bottom.querySelector('[data-open-theme-studio]')) return;
+    if (!bottom || bottom.querySelector('[data-open-theme-gallery]')) return;
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'nav-item muted';
-    btn.dataset.openThemeStudio = 'true';
+    btn.dataset.openThemeGallery = 'true';
     btn.innerHTML = '<span>🎨</span> Theme studio';
     const settingsBtn = bottom.querySelector('[data-action="settings"]');
     if (settingsBtn) settingsBtn.before(btn);
@@ -60,23 +70,24 @@
     ensureOrbs();
     ensureTopbarThemeButton();
     ensureSidebarThemeButton();
+    window.numoraThemeLook?.();
   }
 
-  function selectThemePreset(id) {
+  function selectThemePreset(id, options = {}) {
     const preset = PRESETS.find(p => p.id === id) || PRESETS[0];
     localStorage.setItem('numoraThemePreset', preset.id);
-    if (preset.id !== 'default') {
-      localStorage.setItem('numoraAccentColor', preset.accent);
-      window.applyTheme?.(preset.dark ? 'dark' : 'light');
-      document.body.dataset.accentColor = preset.accent;
-    }
+    // Classic, and themes people make, have no saved button color.
+    if (preset.accent && preset.id !== 'default') localStorage.setItem('numoraAccentColor', preset.accent);
+    else localStorage.removeItem('numoraAccentColor');
+    window.applyTheme?.(preset.dark ? 'dark' : 'light');
     window.numoraApplyAllVisualSettings?.();
     applyThemeStudio();
+    window.numoraThemePicked?.(preset.id, options);
     const sel = document.querySelector('select[data-extra-setting="numoraThemePreset"]');
     if (sel) sel.value = preset.id;
     window.saveCurrentAccountProgress?.();
     window.refreshSettingsCodeDisplay?.();
-    window.showToast?.(`Theme: ${preset.icon} ${preset.label}`);
+    if (!options.auto) window.showToast?.(`Theme: ${preset.icon} ${preset.label}`);
   }
 
   function closeThemeMenu() {
@@ -94,8 +105,8 @@
     const menu = document.createElement('div');
     menu.className = 'numora-theme-menu';
     menu.setAttribute('role', 'menu');
-    menu.innerHTML = `<div class="numora-theme-menu-title">Theme Presets</div>` +
-      PRESETS.map(p => `<button type="button" role="menuitem" class="${current === p.id ? 'active' : ''}" data-pick-theme-preset="${p.id}"><span>${p.icon} ${p.label}</span>${current === p.id ? '<span>✓</span>' : ''}</button>`).join('') +
+    menu.innerHTML = `<button type="button" data-open-theme-gallery="true"><span>🖼 See all themes</span></button><div class="numora-theme-menu-title">Theme Presets</div>` +
+      PRESETS.map(p => `<button type="button" role="menuitem" class="${current === p.id ? 'active' : ''}" data-pick-theme-preset="${p.id}"><span>${p.icon} ${p.label.replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`)}</span>${current === p.id ? '<span>✓</span>' : ''}</button>`).join('') +
       `<hr style="border:0;border-top:1px solid var(--line);margin:4px 0"><button type="button" data-fp30-random-theme="true"><span>🎲 Randomize theme</span></button><button type="button" data-open-theme-studio="true"><span>⚙ Customize all themes…</span></button>`;
     document.body.appendChild(menu);
     const rect = btn.getBoundingClientRect();

@@ -63,7 +63,7 @@ body[data-theme-preset="paper-sepia"]:not([data-theme="dark"]) {
   --paper: #fbf6ec;
   --wash: #efe5d3;
 }
-body[data-theme-preset="midnight-neon"] {
+body[data-theme="dark"][data-theme-preset="midnight-neon"] {
   background: linear-gradient(135deg, #090d1f 0%, #111936 60%, #0b132b 100%);
   --paper: #131c38;
   --wash: #1b264a;
@@ -71,13 +71,13 @@ body[data-theme-preset="midnight-neon"] {
   --muted: #94a3b8;
   --line: #28365e;
 }
-body[data-theme-preset="midnight-neon"] .card,
-body[data-theme-preset="midnight-neon"] .skill-card,
-body[data-theme-preset="midnight-neon"] .question-card {
+body[data-theme="dark"][data-theme-preset="midnight-neon"] .card,
+body[data-theme="dark"][data-theme-preset="midnight-neon"] .skill-card,
+body[data-theme="dark"][data-theme-preset="midnight-neon"] .question-card {
   border-color: rgba(56, 189, 248, 0.35);
   box-shadow: 0 0 20px rgba(56, 189, 248, 0.12);
 }
-body[data-theme-preset="retro-arcade"] {
+body[data-theme="dark"][data-theme-preset="retro-arcade"] {
   background: #141824;
   --paper: #1d2333;
   --wash: #272f45;
@@ -85,13 +85,13 @@ body[data-theme-preset="retro-arcade"] {
   --muted: #9ca3af;
   --line: #374151;
 }
-body[data-theme-preset="retro-arcade"] .card,
-body[data-theme-preset="retro-arcade"] .skill-card,
-body[data-theme-preset="retro-arcade"] .question-card {
+body[data-theme="dark"][data-theme-preset="retro-arcade"] .card,
+body[data-theme="dark"][data-theme-preset="retro-arcade"] .skill-card,
+body[data-theme="dark"][data-theme-preset="retro-arcade"] .question-card {
   border-radius: 6px;
   border: 2px solid #22c55e;
 }
-body[data-theme-preset="galaxy-space"] {
+body[data-theme="dark"][data-theme-preset="galaxy-space"] {
   background: radial-gradient(circle at 20% 20%, #312e81 0%, #1e1b4b 45%, #0f172a 100%);
   --paper: rgba(30, 27, 75, 0.88);
   --wash: rgba(49, 46, 129, 0.65);

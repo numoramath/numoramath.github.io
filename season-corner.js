@@ -4,7 +4,7 @@
   const content = document.querySelector('#app-content');
   if (!content) return;
 
-  const KEY = 'numoraSeasonBook'; // { got: { winter: 2, ... }, day: 'YYYY-MM-DD' of the last sticker, won: 'winter' }
+  const KEY = 'numoraSeasonBook'; // { got: { winter: 2, ... }, days: { winter: day last answered, ... }, full: seasons answered when already complete }
   const ORDER = ['winter', 'spring', 'summer', 'fall'];
   const SEASONS = {
     winter: {
@@ -40,9 +40,9 @@
   function book() {
     let v = {};
     try { v = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch {}
-    const got = {};
-    ORDER.forEach(s => { got[s] = Math.min(SEASONS[s].stickers.length, Math.max(0, Math.floor(Number(v.got?.[s]) || 0))); });
-    return { got, day: String(v.day || ''), won: SEASONS[v.won] ? v.won : '' };
+    const got = {}, days = {}; // day and won come from the first version, which gave one sticker a day in all
+    ORDER.forEach(s => { got[s] = Math.min(SEASONS[s].stickers.length, Math.max(0, Math.floor(Number(v.got?.[s]) || 0))); days[s] = String(v.days?.[s] || (v.won === s && v.day) || ''); });
+    return { got, days, full: Array.isArray(v.full) ? v.full.filter(s => SEASONS[s]) : [] };
   }
 
   /* ---------- countdown: the same start dates as seasonal-theme.js ---------- */
@@ -56,7 +56,7 @@
   /* ---------- question of the day: the same all day, and made for the learner's grade ---------- */
   function question(s, g, day) {
     let seed = 7;
-    for (const c of `${day}|${g}`) seed = (seed * 31 + c.charCodeAt(0)) >>> 0;
+    for (const c of `${day}|${g}|${s}`) seed = (seed * 31 + c.charCodeAt(0)) >>> 0;
     const n = (min, max) => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return min + Math.floor(seed / 4294967296 * (max - min + 1)); };
     const { one, things, items, pack } = SEASONS[s], level = g === 'Pre-K' ? -1 : g === 'Kindergarten' ? 0 : g === 'College' ? 13 : Number(g.replace(/\D/g, '')) || 0;
     if (level <= 0) { const a = level < 0 ? n(2, 6) : n(5, 10); return { q: `How many ${things} do you see?`, show: one.repeat(a), a, hint: 'Point to each one as you count.', why: `There are ${a} ${things}.` }; }
@@ -79,9 +79,9 @@
 
   function questionHtml(s, b) {
     const set = SEASONS[s];
-    if (b.day === today()) {
-      const [icon, name] = b.won && b.got[b.won] ? SEASONS[b.won].stickers[b.got[b.won] - 1] : ['🌟', ''];
-      return `<div class="sc-won"><span aria-hidden="true">${icon}</span><p role="status"><strong>Correct!${name ? ` You won the ${name} sticker.` : ' Great work.'}</strong> Come back tomorrow for a new question.</p></div>`;
+    if (b.days[s] === today()) {
+      const [icon, name] = b.got[s] && !b.full.includes(s) ? set.stickers[b.got[s] - 1] : ['🌟', ''];
+      return `<div class="sc-won"><span aria-hidden="true">${icon}</span><p role="status"><strong>Correct!${name ? ` You won the ${name} sticker.` : ' Great work.'}</strong> ${ORDER.some(x => b.days[x] !== today() && b.got[x] < SEASONS[x].stickers.length) ? 'Pick another season at the top to win its sticker too!' : 'Come back tomorrow for new questions.'}</p></div>`;
     }
     const item = question(s, grade(), today());
     return `<p>${item.q}</p>${item.show ? `<p class="sc-count" aria-label="${set.things} to count">${item.show}</p>` : ''}
@@ -125,13 +125,13 @@
     if (!form) return;
     event.preventDefault();
     const s = season(), b = book(), note = form.nextElementSibling, text = form.querySelector('input').value.replace(/[\s,$]/g, '');
-    if (!s || b.day === today()) { show(); return; }
+    if (!s || b.days[s] === today()) { show(); return; }
     if (!/^-?\d+(\.\d+)?$/.test(text)) { note.textContent = 'Type a number first.'; return; }
     const item = question(s, grade(), today());
     if (Number(text) !== item.a) { note.textContent = `Not yet. Hint: ${item.hint}`; form.querySelector('input').select(); return; }
     const isNew = b.got[s] < SEASONS[s].stickers.length;
     if (isNew) b.got[s]++;
-    localStorage.setItem(KEY, JSON.stringify({ got: b.got, day: today(), won: isNew ? s : '' }));
+    localStorage.setItem(KEY, JSON.stringify({ got: b.got, days: { ...b.days, [s]: today() }, full: isNew ? b.full : [...new Set([...b.full, s])] }));
     window.saveCurrentAccountProgress?.();
     show();
     content.querySelector('.sc-won')?.insertAdjacentHTML('beforeend', `<p class="sc-note">${item.why}</p>`);
