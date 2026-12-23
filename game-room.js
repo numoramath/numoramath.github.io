@@ -33,8 +33,8 @@
   // Days in a row with an opened chest. Missing a day starts it again.
   const chestRun = () => { const s = saved(); return s.chest === s.day || s.chest === yesterday() ? s.run : 0; };
   function trophies() {
-    const s = saved(), counts = Object.values(s.total).map(n => Number(n) || 0), all = counts.reduce((a, b) => a + b, 0), kinds = counts.filter(Boolean).length, games = Object.keys(GAMES).length;
-    return [['First win', 'Win a game', all, 1], ['On a roll', 'Win 10 games', all, 10], ['Game master', 'Win 50 games', all, 50], ['Try them all', `Win all ${games} games`, kinds, games], ['Super fan', 'Win one game 10 times', Math.max(0, ...counts), 10], ['Treasure hunter', 'Open 7 quest chests', s.chests, 7]]
+    const s = saved(), counts = Object.values(s.total).map(n => Number(n) || 0), all = counts.reduce((a, b) => a + b, 0), kinds = counts.filter(Boolean).length, words = Object.values(WORD_GAMES).reduce((sum, [, name]) => sum + (Number(s.total[name]) || 0), 0);
+    return [['First win', 'Win a game', all, 1], ['On a roll', 'Win 10 games', all, 10], ['Game master', 'Win 50 games', all, 50], ['Try them all', 'Win 7 different games', kinds, 7], ['Word wizard', 'Win 10 word games', words, 10], ['Great memory', 'Win Memory match 5 times', Number(s.total['Memory match']) || 0, 5], ['Super fan', 'Win one game 10 times', Math.max(0, ...counts), 10], ['Treasure hunter', 'Open 7 quest chests', s.chests, 7]]
       .map(([name, text, have, need]) => ({ name, text, have: Math.min(have, need), need, done: have >= need }));
   }
 
@@ -237,9 +237,12 @@
   // Word games live in the other subjects, so these cards ask which subject to play.
   const WORD_GAMES = { hunt: ['🔎', 'Word search', 'Read the clues and find the hidden words.'], cross: ['✏️', 'Crossword', 'Use the clues to fill in the squares.'] };
   let wordGame = '';
+  // Best times are kept with each subject: ht for word search, ct for crossword.
+  const BEST_TIME = { hunt: 'ht', cross: 'ct' };
+  const clockText = seconds => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
   function wordHtml() {
     const [icon, name] = WORD_GAMES[wordGame], { ids, info } = window.numoraSubjects;
-    return `<h2>${icon} ${name}</h2><p class="gr-note" role="status">Pick a subject to play:</p><div class="gr-row">${ids.map(id => `<button type="button" class="primary-btn" data-gr="play:${id}">${info(id).icon} ${info(id).name}</button>`).join('')}</div>`;
+    return `<h2>${icon} ${name}</h2><p class="gr-note" role="status">Pick a subject to play. Finish with no help to win!</p><div class="gr-row gr-subjects">${ids.map(id => `<button type="button" class="primary-btn" data-gr="play:${id}">${info(id).icon} ${info(id).name}<small>${info(id).state[BEST_TIME[wordGame]] ? `Best ${clockText(info(id).state[BEST_TIME[wordGame]])}` : 'Not won yet'}</small></button>`).join('')}</div>`;
   }
   let game = 'ttt';
   // A game waits for you when you leave it, unless your grade level or account changes.
@@ -320,5 +323,5 @@
   });
   refreshQuests();
 
-  window.numoraGameRoom = { add: (id, item) => { GAMES[id] = item; }, current: () => game, trophies, tools: { problem, rand, shuffle, level, won, render }, solve, winner, computerMove, quests, state: () => ({ ttt, make, pairs }) };
+  window.numoraGameRoom = { add: (id, item) => { GAMES[id] = item; }, current: () => wordGame || game, trophies, tools: { problem, rand, shuffle, level, won, render, best: key => Number(saved().best[key]) || 0, setBest: (key, value) => store({ best: { ...saved().best, [key]: value } }) }, solve, winner, computerMove, quests, state: () => ({ ttt, make, pairs }) };
 })();

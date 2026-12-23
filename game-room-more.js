@@ -1,8 +1,8 @@
-// More games for the Game room: Boss battle, Merge up, Mini sudoku and Code breaker.
+// More games for the Game room: Boss battle, Merge up, Mini sudoku, Code breaker and Memory match.
 (() => {
   const room = window.numoraGameRoom;
   if (!room) return;
-  const { rand, shuffle, level, won, render, problem } = room.tools;
+  const { rand, shuffle, level, won, render, problem, best, setBest } = room.tools;
 
   /* ---------- merge up: slide the tiles, equal tiles add together ---------- */
   let merge;
@@ -199,6 +199,39 @@
     else if (act === 'try') tryCode();
   }]);
 
+  /* ---------- memory match: turn over a problem and its answer ---------- */
+  const PAIRS = 6;
+  let memory;
+  function newMemory() {
+    const found = new Map();
+    while (found.size < PAIRS) { const [text, answer] = problem(); if (!found.has(answer)) found.set(answer, text); }
+    memory = { key: `memory-${level()}`, cards: shuffle([...found].flatMap(([id, text]) => [{ id, text }, { id, text: String(id) }])), open: [], turns: 0, over: false, note: 'Find each problem and its answer. Tap a card to turn it over.' };
+  }
+  function flipCard(i) {
+    const { cards } = memory;
+    // Two cards that don’t match stay open until the next tap.
+    if (memory.open.length === 2) memory.open = [];
+    if (memory.over || cards[i].found || memory.open.includes(i)) return;
+    memory.open.push(i);
+    if (memory.open.length === 1) { memory.note = `${cards[i].text}. Now find its match.`; return; }
+    memory.turns++;
+    const [a, b] = memory.open.map(n => cards[n]);
+    if (a.id !== b.id) { memory.note = `${a.text} and ${b.text} don’t match. Try to remember them!`; return; }
+    a.found = b.found = true;
+    memory.open = [];
+    memory.note = `✓ ${a.text.length > b.text.length ? `${a.text} = ${b.text}` : `${b.text} = ${a.text}`}`;
+    if (cards.some(card => !card.found)) return;
+    memory.over = true;
+    const old = best(memory.key), record = !old || memory.turns < old;
+    if (record) setBest(memory.key, memory.turns);
+    memory.note = `🎉 You found every pair in ${memory.turns} turns!${record && old ? ' New best!' : ''}${won('Memory match')}`;
+  }
+  const memoryHtml = () => `<div class="gr-target"><span>Turns: <b>${memory.turns}</b>${best(memory.key) ? ` · Best ${best(memory.key)}` : ''}</span></div>
+    <div class="gr-tiles gr-memory">${memory.cards.map((card, i) => { const up = card.found || memory.open.includes(i); return `<button type="button" class="gr-tile ${card.found ? 'found' : up ? 'on' : ''}" data-gr="flip:${i}" aria-label="Card ${i + 1}: ${up ? card.text : 'face down'}" ${card.found ? 'disabled' : ''}>${up ? card.text : '❔'}</button>`; }).join('')}</div>
+    <p class="gr-note" role="status">${memory.note}</p>
+    <button type="button" class="${memory.over ? 'primary-btn' : 'secondary-btn'}" data-gr="new">${memory.over ? 'Play again' : 'New cards'}</button>`;
+  room.add('memory', ['🧠', 'Memory match', 'Match each problem to its answer.', newMemory, memoryHtml, (act, value) => { if (act === 'flip') flipCard(Number(value)); }]);
+
   /* ---------- keys and swipes ---------- */
   document.addEventListener('keydown', event => {
     const game = document.querySelector('#app-content .gr-play') && room.current();
@@ -225,5 +258,5 @@
     render();
   });
 
-  room.more = { squash, slide, makeSudoku, ways, score, state: () => ({ merge, sudoku, code, boss }) };
+  room.more = { squash, slide, makeSudoku, ways, score, state: () => ({ merge, sudoku, code, boss, memory }) };
 })();

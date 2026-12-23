@@ -549,10 +549,12 @@
   // Best time for a puzzle finished with no help. Returns what to tell the learner.
   const clockText = seconds => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
   function puzzleTime(key, from, helped) {
-    if (helped) return ' Finish one with no help to set a best time.';
+    if (helped) return ' Finish one with no help to win XP and set a best time.';
     const s = state(), seconds = Math.max(1, Math.round((Date.now() - from) / 1000)), best = !s[key] || seconds < s[key];
     if (best) { s[key] = seconds; badgeList(s); saveState(s); }
-    return ` Time: ${clockText(seconds)}. ${best ? 'That’s your best time! 🏆' : `Your best is ${clockText(s[key])}.`}`;
+    // A win here counts in the Game room too: XP, trophies and the daily quest.
+    const xp = window.numoraGameRoom?.tools.won(key === 'ht' ? 'Word search' : 'Crossword') || '';
+    return `${xp} Time: ${clockText(seconds)}. ${best ? 'That’s your best time! 🏆' : `Your best is ${clockText(s[key])}.`}`;
   }
   const bestText = key => (state()[key] ? ` Your best time is ${clockText(state()[key])}.` : '');
 
