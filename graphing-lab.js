@@ -81,7 +81,7 @@
     const tableRows = [-2, -1, 0, 1, 2].map(x => `<tr><td>${x}</td><td>${Number((state.m1 * x + state.b1).toFixed(2))}</td></tr>`).join('');
     const pointChips = state.points.map((p, i) => `<button type="button" class="graph-point-chip" data-graph-remove="${i}">(${p.x}, ${p.y}) ×</button>`).join('');
 
-    root.innerHTML = `<div class="page-wrap graph-lab-page">
+    numoraPaint(root, `<div class="page-wrap graph-lab-page">
       <div class="hero-row">
         <div>
           <span class="eyebrow">${isEs ? 'ÁLGEBRA VISUAL' : 'VISUAL ALGEBRA'}</span>
@@ -124,8 +124,8 @@
           <hr class="graph-divider" />
           <h3>${isEs ? 'Graficar un punto (x, y)' : 'Plot a point (x, y)'}</h3>
           <div class="graph-point-form">
-            <label>x <input type="number" min="-10" max="10" step="1" value="${state.px}" id="graph-px" /></label>
-            <label>y <input type="number" min="-10" max="10" step="1" value="${state.py}" id="graph-py" /></label>
+            <label>x <input type="number" min="-10" max="10" step="1" value="${esc(state.px)}" id="graph-px" /></label>
+            <label>y <input type="number" min="-10" max="10" step="1" value="${esc(state.py)}" id="graph-py" /></label>
             <button type="button" class="primary-btn" data-graph-action="add-point">${isEs ? 'Añadir' : 'Plot'}</button>
           </div>
           <div class="graph-point-chips">${pointChips || `<small>${isEs ? 'Sin puntos aún.' : 'No plotted points.'}</small>`}</div>
@@ -135,7 +135,7 @@
           </table>
         </section>
       </div>
-    </div>`;
+    </div>`);
   }
 
   document.addEventListener('click', event => {
@@ -174,7 +174,8 @@
     if (target.dataset.graphRange) {
       state[target.dataset.graphRange] = Number(target.value);
       render();
-    }
+    } else if (target.id === 'graph-px') state.px = target.value;
+    else if (target.id === 'graph-py') state.py = target.value;
   });
 
   document.addEventListener('change', event => {

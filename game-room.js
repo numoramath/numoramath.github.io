@@ -1,0 +1,273 @@
+// The Game room (tic-tac-toe, Make 24, Pair pop) and the daily quests card.
+// Saved in numoraGameRoom: { day, wins: games won that day, chest: day the last chest was opened,
+//                            chests: how many in all, best: { 'pairs-10': seconds } }
+(() => {
+  const root = document.querySelector('#app-content');
+  const title = document.querySelector('#page-title');
+  if (!root || !title) return;
+
+  const KEY = 'numoraGameRoom';
+  const WIN_XP = 5, PAID_WINS = 10, CHEST_XP = 30;
+  const rand = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+  const shuffle = list => { const a = [...list]; for (let i = a.length - 1; i > 0; i--) { const j = rand(0, i); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const localDay = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const readJson = key => { try { const v = JSON.parse(localStorage.getItem(key) || '{}'); return v && typeof v === 'object' ? v : {}; } catch { return {}; } };
+
+  function saved() {
+    const v = readJson(KEY), today = v.day === localDay();
+    return { day: localDay(), wins: today ? Math.max(0, Number(v.wins) || 0) : 0, chest: String(v.chest || ''), chests: Math.max(0, Number(v.chests) || 0), best: v.best && typeof v.best === 'object' ? v.best : {} };
+  }
+  function store(change) {
+    localStorage.setItem(KEY, JSON.stringify({ ...saved(), ...change }));
+    window.saveCurrentAccountProgress?.();
+  }
+  function addXp(amount, reason) { if (typeof setXpBalance === 'function') setXpBalance(getXpBalance() + amount, reason); }
+
+  // 0 = Pre-K to Grade 1, 1 = Grades 2 and 3, 2 = Grades 4 and 5, 3 = Grade 6 and up
+  function level() {
+    const grade = localStorage.getItem('numoraGrade') || 'Pre-K', n = Number(grade.match(/\d+/)?.[0] || (grade === 'College' ? 13 : 0));
+    return n <= 1 ? 0 : n <= 3 ? 1 : n <= 5 ? 2 : 3;
+  }
+
+  // Every win counts for the quest; the first ten each day also earn XP.
+  function won(game) {
+    const wins = saved().wins + 1, paid = wins <= PAID_WINS;
+    store({ wins });
+    if (paid) addXp(WIN_XP, `${game} win`);
+    window.showToast?.(paid ? `You won! +${WIN_XP} XP` : 'You won!');
+    return paid ? ` +${WIN_XP} XP` : '';
+  }
+
+  /* ---------- tic-tac-toe ---------- */
+  const LINES = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]];
+  function problem() {
+    const l = level();
+    if (l === 0) { const a = rand(1, 5), b = rand(1, 5); return [`${a} + ${b}`, a + b]; }
+    if (l === 1) { const a = rand(4, 12), b = rand(2, 8); return Math.random() < 0.5 ? [`${a} + ${b}`, a + b] : [`${a + b} − ${b}`, a]; }
+    const a = rand(l === 2 ? 2 : 6, l === 2 ? 9 : 15), b = rand(l === 2 ? 2 : 3, l === 2 ? 9 : 12);
+    return l === 2 || Math.random() < 0.5 ? [`${a} × ${b}`, a * b] : [`${a * b} ÷ ${b}`, a];
+  }
+  const winner = cells => { for (const line of LINES) if (cells[line[0]] && line.every(i => cells[i] === cells[line[0]])) return { who: cells[line[0]], line }; return null; };
+  function computerMove(cells) {
+    const free = cells.map((c, i) => (c ? -1 : i)).filter(i => i >= 0);
+    // Sometimes it just guesses, so it can be beaten.
+    if (Math.random() < (level() === 0 ? 0.6 : 0.45)) return free[rand(0, free.length - 1)];
+    for (const mark of ['O', 'X']) for (const i of free) { const next = [...cells]; next[i] = mark; if (winner(next)) return i; }
+    return free.includes(4) ? 4 : free[rand(0, free.length - 1)];
+  }
+  let ttt;
+  const newTtt = () => { ttt = { cells: Array(9).fill(''), problems: Array.from({ length: 9 }, problem), pick: -1, note: 'Pick a square. Answer it to win the square.', over: false }; };
+  function tttTurn(claimed) {
+    if (claimed) ttt.cells[ttt.pick] = 'X';
+    ttt.pick = -1;
+    let end = winner(ttt.cells);
+    if (!end && ttt.cells.includes('')) { ttt.cells[computerMove(ttt.cells)] = 'O'; end = winner(ttt.cells); }
+    if (end) { ttt.over = true; ttt.note = end.who === 'X' ? `🎉 Three in a row! You win.${won('Tic-tac-toe')}` : 'The computer got three in a row. Try again!'; }
+    else if (!ttt.cells.includes('')) { ttt.over = true; ttt.note = 'It’s a tie. Good game!'; }
+  }
+  function tttHtml() {
+    const line = winner(ttt.cells)?.line || [];
+    return `<div class="gr-board">${ttt.cells.map((c, i) => `<button type="button" class="gr-cell ${c === 'X' ? 'me' : c ? 'them' : ''} ${i === ttt.pick ? 'on' : ''} ${line.includes(i) ? 'win' : ''}" data-gr="cell:${i}" ${c || ttt.over ? 'disabled' : ''} aria-label="${c === 'X' ? 'Your square' : c ? 'Computer’s square' : ttt.problems[i][0]}">${c === 'X' ? '⭐' : c ? '🤖' : ttt.problems[i][0]}</button>`).join('')}</div>
+      <p class="gr-note" role="status">${ttt.note}</p>
+      ${ttt.pick >= 0 ? `<form class="gr-answer" data-gr-form><label for="gr-answer">${ttt.problems[ttt.pick][0]} =</label><input id="gr-answer" type="text" inputmode="numeric" autocomplete="off"><button class="primary-btn">Answer</button></form>` : ''}
+      <button type="button" class="secondary-btn" data-gr="new">New game</button>`;
+  }
+
+  /* ---------- make 24 ---------- */
+  const OPS = { '+': (a, b) => a + b, '−': (a, b) => (a >= b ? a - b : NaN), '×': (a, b) => a * b, '÷': (a, b) => (b && a % b === 0 ? a / b : NaN) };
+  // Whole numbers only, so every step is something a learner can do by hand.
+  function solve(items, target) {
+    if (items.length === 1) return items[0].v === target ? items[0].t : '';
+    for (let i = 0; i < items.length; i++) for (let j = 0; j < items.length; j++) {
+      if (i === j) continue;
+      for (const [op, run] of Object.entries(OPS)) {
+        const v = run(items[i].v, items[j].v);
+        if (!Number.isFinite(v)) continue;
+        const found = solve([...items.filter((_, k) => k !== i && k !== j), { v, t: `(${items[i].t} ${op} ${items[j].t})` }], target);
+        if (found) return found;
+      }
+    }
+    return '';
+  }
+  let make;
+  function newMake() {
+    const little = level() === 0, target = little ? 10 : 24;
+    let numbers, answer;
+    do { numbers = Array.from({ length: little ? 3 : 4 }, () => rand(1, 9)); answer = solve(numbers.map(v => ({ v, t: String(v) })), target); } while (!answer);
+    make = { target, start: numbers, now: numbers, past: [], first: -1, op: '', answer: answer.replace(/^\((.*)\)$/, '$1'), note: `Use every number once to make ${target}. Tap a number, then a sign, then another number.`, over: false };
+  }
+  function makeTap(i) {
+    if (make.first < 0 || !make.op) { make.first = make.first === i ? -1 : i; return; }
+    if (i === make.first) { make.first = -1; make.op = ''; return; }
+    const a = make.now[make.first], b = make.now[i], v = OPS[make.op](a, b);
+    if (!Number.isFinite(v)) { make.note = make.op === '÷' ? `${a} ÷ ${b} is not a whole number. Try another way.` : `${a} − ${b} goes below zero. Try it the other way around.`; make.op = ''; return; }
+    make.past.push(make.now);
+    make.note = `${a} ${make.op} ${b} = ${v}`;
+    make.now = [...make.now.filter((_, k) => k !== i && k !== make.first), v];
+    make.op = '';
+    make.first = make.now.length > 1 ? make.now.length - 1 : -1;
+    if (make.now.length > 1) return;
+    if (v === make.target) { make.over = true; make.note = `🎉 You made ${make.target}!${won('Make 24')}`; }
+    else make.note = `That makes ${v}, not ${make.target}. Press Undo and try again.`;
+  }
+  function makeHtml() {
+    return `<div class="gr-target">Make <strong>${make.target}</strong></div>
+      <div class="gr-row">${make.now.map((n, i) => `<button type="button" class="gr-number ${i === make.first ? 'on' : ''}" aria-pressed="${i === make.first}" data-gr="num:${i}" ${make.over ? 'disabled' : ''}>${n}</button>`).join('')}</div>
+      <div class="gr-row">${Object.keys(OPS).map(op => `<button type="button" class="gr-op ${op === make.op ? 'on' : ''}" aria-pressed="${op === make.op}" data-gr="op:${op}" ${make.over ? 'disabled' : ''}>${op}</button>`).join('')}</div>
+      <p class="gr-note" role="status">${make.note}</p>
+      <div class="gr-row"><button type="button" class="secondary-btn" data-gr="undo" ${make.past.length && !make.over ? '' : 'disabled'}>↩ Undo</button><button type="button" class="secondary-btn" data-gr="show" ${make.over ? 'disabled' : ''}>Show me</button><button type="button" class="primary-btn" data-gr="new">New numbers</button></div>`;
+  }
+
+  /* ---------- pair pop ---------- */
+  let pairs, clock = 0;
+  function newPairs() {
+    const target = [10, 20, 50, 100][level()];
+    const list = Array.from({ length: 8 }, () => { const a = rand(1, target - 1); return [a, target - a]; }).flat();
+    pairs = { target, tiles: shuffle(list).map(n => ({ n, gone: false })), pick: -1, start: 0, time: 0, note: `Tap two numbers that add up to ${target}.`, over: false };
+    clearInterval(clock);
+  }
+  const bestKey = () => `pairs-${pairs.target}`;
+  function pairTap(i) {
+    if (!pairs.start) {
+      pairs.start = Date.now();
+      const run = pairs;
+      clock = setInterval(() => {
+        const box = root.querySelector('.gr-time');
+        if (!box || pairs !== run || run.over) { clearInterval(clock); return; }
+        box.textContent = `${Math.floor((Date.now() - run.start) / 1000)}s`;
+      }, 250);
+    }
+    if (pairs.pick < 0) { pairs.pick = i; return; }
+    if (pairs.pick === i) { pairs.pick = -1; return; }
+    const a = pairs.tiles[pairs.pick], b = pairs.tiles[i], sum = a.n + b.n;
+    pairs.pick = -1;
+    if (sum !== pairs.target) { pairs.note = `${a.n} + ${b.n} = ${sum}. You need ${pairs.target}.`; return; }
+    a.gone = b.gone = true;
+    pairs.note = `✓ ${a.n} + ${b.n} = ${pairs.target}`;
+    if (pairs.tiles.some(t => !t.gone)) return;
+    pairs.over = true;
+    pairs.time = Math.max(1, Math.round((Date.now() - pairs.start) / 1000));
+    const old = Number(saved().best[bestKey()]) || 0, record = !old || pairs.time < old;
+    if (record) store({ best: { ...saved().best, [bestKey()]: pairs.time } });
+    pairs.note = `🎉 All cleared in ${pairs.time} seconds!${record && old ? ' New best time!' : ''}${won('Pair pop')}`;
+  }
+  function pairsHtml() {
+    const best = Number(saved().best[bestKey()]) || 0, seconds = pairs.over ? pairs.time : pairs.start ? Math.floor((Date.now() - pairs.start) / 1000) : 0;
+    return `<div class="gr-target">Make <strong>${pairs.target}</strong><span>⏱ <b class="gr-time">${seconds}s</b>${best ? ` · Best ${best}s` : ''}</span></div>
+      <div class="gr-tiles">${pairs.tiles.map((t, i) => `<button type="button" class="gr-tile ${t.gone ? 'gone' : ''} ${i === pairs.pick ? 'on' : ''}" data-gr="tile:${i}" ${t.gone ? 'disabled' : ''}>${t.gone ? '' : t.n}</button>`).join('')}</div>
+      <p class="gr-note" role="status">${pairs.note}</p>
+      <button type="button" class="${pairs.over ? 'primary-btn' : 'secondary-btn'}" data-gr="new">${pairs.over ? 'Play again' : 'New numbers'}</button>`;
+  }
+
+  /* ---------- daily quests ---------- */
+  function quests() {
+    const today = localDay(), book = readJson('numoraSeasonBook'), puzzles = readJson('numoraDailyPuzzleState');
+    const answered = localStorage.getItem('numoraTodayDate') === todayKey ? Number(localStorage.getItem('numoraTodayCompleted')) || 0 : 0;
+    const extra = [
+      { icon: '🧩', text: 'Solve the daily math puzzle', done: Object.entries(puzzles).some(([k, v]) => k.startsWith(`${today}|`) && v?.solved), go: 'data-view="daily-puzzle"' },
+      { icon: '🎮', text: 'Win a game in the Game room', done: saved().wins > 0, go: 'data-view="game-room"' }
+    ];
+    if (document.body.dataset.season) extra.push({ icon: '📖', text: 'Answer a season question of the day', done: Object.values(book.days || {}).includes(today) || book.day === today, go: 'data-gr="season"' });
+    const skip = extra.length > 2 ? Math.floor(new Date(`${today}T12:00:00`).getTime() / 864e5) % extra.length : -1;
+    return [{ icon: '✏️', text: `Answer 5 math questions (${Math.min(5, answered)} of 5)`, done: answered >= 5, go: 'data-gr="practice"' }, ...extra.filter((_, i) => i !== skip)];
+  }
+  function questsHtml() {
+    const list = quests(), left = list.filter(q => !q.done).length, s = saved(), opened = s.chest === s.day;
+    return `<div class="gr-quest-head"><h2>🗺️ Daily quests</h2><span>${list.length - left} of ${list.length} done</span></div>
+      <ul>${list.map(q => `<li class="${q.done ? 'done' : ''}"><span aria-hidden="true">${q.done ? '✅' : q.icon}</span><strong>${q.text}</strong>${q.done ? '<small>Done</small>' : `<button type="button" class="text-link" ${q.go}>Go →</button>`}</li>`).join('')}</ul>
+      <button type="button" class="${left || opened ? 'secondary-btn' : 'primary-btn'} gr-chest" data-gr="chest" ${left || opened ? 'disabled' : ''}>${opened ? `🎉 Chest opened! New quests tomorrow` : left ? `🔒 Finish ${left} more to open the chest` : `🎁 Open your chest! +${CHEST_XP} XP`}</button>
+      ${s.chests ? `<small>Chests opened: ${s.chests}</small>` : ''}`;
+  }
+  function openChest() {
+    const s = saved();
+    if (s.chest === s.day || quests().some(q => !q.done)) return;
+    store({ chest: s.day, chests: s.chests + 1 });
+    addXp(CHEST_XP, 'Daily quests chest');
+    if (localStorage.getItem('numoraReduceMotion') !== 'true' && localStorage.getItem('numoraLessonCelebrations') !== 'false') window.launchNumoraConfetti?.();
+    window.showToast?.(`Chest opened! +${CHEST_XP} XP`);
+  }
+  function refreshQuests() {
+    const home = root.querySelector('.continue-card');
+    let card = root.querySelector('.gr-quests');
+    if (home && !card) {
+      card = document.createElement('section');
+      card.className = 'card gr-quests';
+      (root.querySelector('.season-corner') || home.parentElement).after(card);
+    }
+    if (!card) return;
+    const html = questsHtml();
+    if (card.dataset.shown !== html) { card.innerHTML = html; card.dataset.shown = html; }
+  }
+  new MutationObserver(() => { if (root.querySelector('.continue-card') && !root.querySelector('.gr-quests')) refreshQuests(); }).observe(root, { childList: true, subtree: true });
+
+  /* ---------- the page ---------- */
+  const GAMES = {
+    ttt: ['⭐', 'Tic-tac-toe', 'Answer a problem to claim the square.', newTtt, tttHtml],
+    make: ['🃏', 'Make 24', 'Use all the numbers to hit the target.', newMake, makeHtml],
+    pairs: ['🎈', 'Pair pop', 'Find all the pairs as fast as you can.', newPairs, pairsHtml]
+  };
+  let game = 'ttt';
+  function render(focus = '') {
+    title.textContent = 'Game room';
+    root.innerHTML = `<div class="page-wrap gr-page"><div class="hero-row"><div><span class="eyebrow">PLAY AND LEARN</span><h1>Game room</h1><p>Win a game to earn ${WIN_XP} XP, up to ${PAID_WINS} wins a day. Wins today: ${saved().wins}</p></div></div>
+      <div class="gr-tabs" role="group" aria-label="Choose a game">${Object.entries(GAMES).map(([id, [icon, name, text]]) => `<button type="button" class="card ${id === game ? 'on' : ''}" aria-pressed="${id === game}" data-gr="game:${id}"><span>${icon}</span><strong>${id === 'make' && level() === 0 ? 'Make 10' : name}</strong><small>${text}</small></button>`).join('')}</div>
+      <section class="card gr-play">${GAMES[game][4]()}</section>
+      <section class="card gr-quests"></section></div>`;
+    refreshQuests();
+    if (focus) root.querySelector(`[data-gr="${focus}"]:not([disabled])`)?.focus({ preventScroll: true });
+    root.querySelector('#gr-answer')?.focus({ preventScroll: true });
+  }
+  function start(id) { game = id; GAMES[id][3](); }
+
+  document.addEventListener('click', event => {
+    const target = event.target instanceof Element ? event.target : null;
+    if (!target) return;
+    const nav = target.closest('[data-view="game-room"]');
+    if (nav) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      start(game);
+      render();
+      document.querySelectorAll('.nav-item').forEach(item => item.classList.toggle('active', item.dataset.view === 'game-room'));
+      scrollTo({ top: 0 });
+      return;
+    }
+    setTimeout(refreshQuests, 80); // a click may have finished a quest
+    const button = target.closest('[data-gr]');
+    if (!button) return;
+    const [act, value] = button.dataset.gr.split(':');
+    if (act === 'chest') { openChest(); refreshQuests(); return; }
+    if (act === 'practice') { practiceView(resumeLessonName()); return; }
+    if (act === 'season') {
+      const show = () => root.querySelector('.season-corner')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      if (!root.querySelector('.season-corner')) document.querySelector('.sidebar [data-view="home"]')?.click();
+      setTimeout(show, 120);
+      return;
+    }
+    if (act === 'game') start(value);
+    else if (act === 'new') GAMES[game][3]();
+    else if (act === 'cell') { ttt.pick = Number(value); ttt.note = 'What is the answer?'; }
+    else if (act === 'num') makeTap(Number(value));
+    else if (act === 'op') { if (make.first < 0) make.note = 'Tap a number first.'; else make.op = value; }
+    else if (act === 'undo') { make.now = make.past.pop(); make.first = -1; make.op = ''; make.note = 'Went back one step.'; }
+    else if (act === 'show') { make.over = true; make.note = `One way: ${make.answer} = ${make.target}`; }
+    else if (act === 'tile') pairTap(Number(value));
+    render(button.dataset.gr);
+  }, true);
+
+  root.addEventListener('submit', event => {
+    setTimeout(refreshQuests, 80);
+    if (!event.target.matches('[data-gr-form]')) return;
+    event.preventDefault();
+    const typed = root.querySelector('#gr-answer').value.trim().replace(/[−–]/g, '-');
+    if (!/^-?\d+$/.test(typed)) { ttt.note = 'Type a number first.'; render(); return; }
+    const [text, answer] = ttt.problems[ttt.pick], right = Number(typed) === answer;
+    ttt.note = right ? `✓ ${text} = ${answer}. That square is yours! Your turn again.` : `${text} = ${answer}. The computer took a turn. Your turn again.`;
+    if (!right) ttt.problems[ttt.pick] = problem();
+    tttTurn(right);
+    render();
+  });
+  refreshQuests();
+
+  window.numoraGameRoom = { solve, winner, computerMove, quests, state: () => ({ ttt, make, pairs }) };
+})();

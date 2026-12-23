@@ -7,6 +7,13 @@
   const num = (v, d = 0) => { const x = Number(v); return Number.isFinite(x) ? x : d; };
 
   /* ====== 1–120: 120 INTERACTIVE UNIT & MATH CONVERTERS (12 GROUPS × 10) ====== */
+  const tidy = v => String(Number(v.toPrecision(8)));
+  // Clean up answers like 0.30000000000000004, and tan(90°), which has no value.
+  const solve = (s, a, b) => {
+    const out = s.run(a, b);
+    if (s.topic === 'Trig' && /= (-?\d{10,}\.\d+|-?Infinity|NaN)$/.test(out)) return out.replace(/= .*$/, '= undefined');
+    return out.replace(/-?\d+\.\d{7,}(e[+-]\d+)?/g, text => tidy(Number(text)));
+  };
   const convGroups = {
     'Length (10)': [['m → cm', 100, 'cm'], ['cm → mm', 10, 'mm'], ['km → m', 1000, 'm'], ['mi → km', 1.60934, 'km'], ['ft → in', 12, 'in'], ['yd → ft', 3, 'ft'], ['in → cm', 2.54, 'cm'], ['ft → m', 0.3048, 'm'], ['yd → m', 0.9144, 'm'], ['mi → ft', 5280, 'ft']],
     'Mass (10)': [['kg → g', 1000, 'g'], ['g → mg', 1000, 'mg'], ['lb → oz', 16, 'oz'], ['kg → lb', 2.20462, 'lb'], ['lb → g', 453.592, 'g'], ['ton → lb', 2000, 'lb'], ['t → kg', 1000, 'kg'], ['oz → g', 28.3495, 'g'], ['mg → µg', 1000, 'µg'], ['st → lb', 14, 'lb']],
@@ -114,7 +121,7 @@
   function renderStudio() {
     const cList = convGroups[convGroup] || [];
     const cItem = cList[convIdx] || cList[0];
-    const cOut = (num(convVal, 0) * cItem[1]).toFixed(4).replace(/\.?0+$/, '') + (cItem[2] ? ` ${cItem[2]}` : '');
+    const cOut = tidy(num(convVal, 0) * cItem[1]) + (cItem[2] ? ` ${cItem[2]}` : '');
 
     const sList = solvers.filter(s => s.topic === solverTopic);
     const gList = glossaryBranches[glossBranch] || [];
@@ -151,7 +158,7 @@
               <label>a<input type="number" step="any" value="${sA}" id="fp500-sa"></label>
               <label>b<input type="number" step="any" value="${sB}" id="fp500-sb"></label>
             </div>
-            <div class="fp200-runner-out" id="fp500-so">${esc(activeSolver.run(num(sA, 0), num(sB, 0)))}</div>
+            <div class="fp200-runner-out" id="fp500-so">${esc(solve(activeSolver, num(sA, 0), num(sB, 0)))}</div>
           </div>
         </div>
       ` : sTab === 'glos' ? `
@@ -163,7 +170,7 @@
           <div class="fp200-tool-list">${dList.map(d => `<button type="button" class="fp-jump-item ${activeDrill.id===d.id?'active':''}" data-fp500-did="${d.id}">${esc(d.label)}</button>`).join('')}</div>
           <div class="fp200-tool-runner card">
             <h4>${esc(activeDrill.label)}</h4>
-            <p class="fp-warmup-q" id="fp500-dp">${esc(dPrompt)} = ?</p>
+            <p class="fp-warmup-q" id="fp500-dp">${esc(dPrompt)}${/=/.test(dPrompt) ? ', x' : ''} = ?</p>
             <div class="fp-inline-row"><input type="number" step="any" id="fp500-da" class="fp-input-sm" placeholder="?"><button type="button" class="primary-btn" data-fp500="check-drill">Check (+5 XP)</button></div>
           </div>
         </div>
@@ -220,7 +227,7 @@
             <div class="fp500-aids-grid">
               <div><strong>Rank</strong><small>Level ${Math.floor(xp / 100) + 1}</small></div>
               <div><strong>Total Solved</strong><small>${comp} questions</small></div>
-              <div><strong>Current Streak</strong><small>${streak} days</small></div>
+              <div><strong>Current Streak</strong><small>${streak} day${streak === 1 ? '' : 's'}</small></div>
               <div><strong>XP / Question</strong><small>${comp ? (xp / comp).toFixed(1) : '10.0'} avg</small></div>
               <div><strong>Est. Focus Time</strong><small>${Math.round(comp * 1.5)} mins</small></div>
               <div><strong>Next Milestone</strong><small>${Math.ceil((comp + 1) / 25) * 25} questions</small></div>
@@ -286,11 +293,11 @@
       convVal = t.value;
       const cItem = convGroups[convGroup][convIdx];
       const out = document.querySelector('#fp500-co');
-      if (out && cItem) out.textContent = (num(convVal, 0) * cItem[1]).toFixed(4).replace(/\.?0+$/, '') + (cItem[2] ? ` ${cItem[2]}` : '');
+      if (out && cItem) out.textContent = tidy(num(convVal, 0) * cItem[1]) + (cItem[2] ? ` ${cItem[2]}` : '');
     } else if (t.id === 'fp500-sa' || t.id === 'fp500-sb') {
       if (t.id === 'fp500-sa') sA = t.value; else sB = t.value;
       const out = document.querySelector('#fp500-so');
-      if (out) out.textContent = activeSolver.run(num(sA, 0), num(sB, 0));
+      if (out) out.textContent = solve(activeSolver, num(sA, 0), num(sB, 0));
     }
   });
 

@@ -64,7 +64,7 @@
     const isPrimeA = a > 1 && fa.size === 1 && fa.get(a) === 1;
     const isPrimeB = b > 1 && fb.size === 1 && fb.get(b) === 1;
 
-    root.innerHTML = `<div class="page-wrap factor-lab-page">
+    numoraPaint(root, `<div class="page-wrap factor-lab-page">
       <div class="hero-row">
         <div>
           <span class="eyebrow">${isEs ? 'TEORÍA DE NÚMEROS' : 'NUMBER THEORY'}</span>
@@ -104,7 +104,7 @@
           </section>
         `).join('')}
       </div>
-    </div>`;
+    </div>`);
   }
 
   document.addEventListener('click', event => {

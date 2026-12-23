@@ -512,6 +512,30 @@
       ])}\n\nAnswer: **${format(res)}**.`;
     }
 
+    // "20 is 40% of what number?" or "40% of what number is 20?"
+    const wholeA = norm.match(/(-?\d+(?:\.\d+)?)\s+is\s+(\d+(?:\.\d+)?)\s*%\s*of\s+(?:what|which)/i);
+    const wholeB = norm.match(/(\d+(?:\.\d+)?)\s*%\s*of\s+(?:what|which)(?:\s+number)?\s+(?:is|equals)\s+(-?\d+(?:\.\d+)?)/i);
+    if (wholeA || wholeB) {
+      const part = Number(wholeA ? wholeA[1] : wholeB[2]), rate = Number(wholeA ? wholeA[2] : wholeB[1]);
+      if (rate === 0) return '0% of any number is 0, so there is no single answer.';
+      const whole = part / (rate / 100);
+      return `Let’s find the whole number:\n\n${numbered([
+        `Convert the percent to a decimal: ${rate}% = ${format(rate / 100)}.`,
+        `Divide the part by it: ${part} ÷ ${format(rate / 100)} = ${format(whole)}.`
+      ])}\n\nAnswer: **${format(whole)}**.`;
+    }
+
+    // "100 - 25%" or "80 + 10%"
+    const plusPct = norm.match(/^\D*?(\d+(?:\.\d+)?)\s*([+-])\s*(\d+(?:\.\d+)?)\s*%[\s=?.]*$/);
+    if (plusPct) {
+      const base = Number(plusPct[1]), rate = Number(plusPct[3]), delta = base * rate / 100;
+      const total = plusPct[2] === '-' ? base - delta : base + delta;
+      return `Let’s solve it step by step:\n\n${numbered([
+        `Find ${rate}% of ${base}: ${format(delta)}.`,
+        `${plusPct[2] === '-' ? 'Subtract it from' : 'Add it to'} ${base}: ${base} ${plusPct[2] === '-' ? '−' : '+'} ${format(delta)} = ${format(total)}.`
+      ])}\n\nAnswer: **${format(total)}**.`;
+    }
+
     // "X is what percent of Y" or "what percent of Y is X"
     const whatPct1 = norm.match(/(-?\d+(?:\.\d+)?)\s+is\s+what\s*(?:%|percent)\s+of\s+(-?\d+(?:\.\d+)?)/i);
     const whatPct2 = norm.match(/what\s*(?:%|percent)\s+of\s+(-?\d+(?:\.\d+)?)\s+is\s+(-?\d+(?:\.\d+)?)/i);
@@ -899,21 +923,25 @@
     }
 
     // Rounding
-    const roundMatch = q.match(/round\s+(-?\d+(?:\.\d+)?)\s+to\s+(?:the\s+nearest\s+)?(\d+\s+decimal\s+places?|whole\s+number|ten|hundred|thousand|tenth|hundredth|thousandth)/i);
+    const roundMatch = norm.match(/round\s+(-?\d+(?:\.\d+)?)\s+to\s+(?:the\s+nearest\s+)?(\d+\s+decimal\s+places?|whole(?:\s+number)?|tenth|hundredth|thousandth|ten|hundred|thousand|1000|100|10)\b/i);
     if (roundMatch) {
-      const n = Number(roundMatch[1]), target = roundMatch[2].toLowerCase();
+      const n = Number(roundMatch[1]);
+      const target = ({ 10: 'ten', 100: 'hundred', 1000: 'thousand' })[roundMatch[2]] || roundMatch[2].toLowerCase();
+      // Halves round away from zero, and 1.005 to 2 places is 1.01 (toFixed says 1.00).
+      const fixed = dp => (Math.sign(n) * Number(`${Math.round(`${Math.abs(n)}e${dp}`)}e-${dp}`)).toFixed(dp);
+      const step = size => Math.sign(n) * Math.round(Math.abs(n) / size) * size;
       let res;
       if (target.includes('decimal')) {
         const dp = Number(target.match(/\d+/)[0]);
-        res = n.toFixed(dp);
-      } else if (target.includes('whole')) res = Math.round(n);
-      else if (target === 'ten') res = Math.round(n / 10) * 10;
-      else if (target === 'hundred') res = Math.round(n / 100) * 100;
-      else if (target === 'thousand') res = Math.round(n / 1000) * 1000;
-      else if (target === 'tenth') res = n.toFixed(1);
-      else if (target === 'hundredth') res = n.toFixed(2);
-      else if (target === 'thousandth') res = n.toFixed(3);
-      return `Rounding **${n}** to ${target}:\n\nAnswer: **${res}**.`;
+        res = fixed(dp);
+      } else if (target.includes('whole')) res = step(1);
+      else if (target === 'ten') res = step(10);
+      else if (target === 'hundred') res = step(100);
+      else if (target === 'thousand') res = step(1000);
+      else if (target === 'tenth') res = fixed(1);
+      else if (target === 'hundredth') res = fixed(2);
+      else if (target === 'thousandth') res = fixed(3);
+      return `Rounding **${n}** to ${/decimal/.test(target) ? target : `the nearest ${target}`}:\n\nAnswer: **${res}**.`;
     }
 
     // Compare numbers
@@ -1156,12 +1184,16 @@
     // Speed / Distance / Time
     const speedTime = q.match(/(\d+(?:\.\d+)?)\s*(?:miles\s+per\s+hour|mph|km\/h|kph|m\/s)\D+(\d+(?:\.\d+)?)\s*(?:hours?|hrs?|minutes?|mins?|seconds?|secs?)/i);
     if (speedTime && /\b(far|distance|travel)\b/i.test(q)) {
-      const speed = Number(speedTime[1]), time = Number(speedTime[2]);
+      const speed = Number(speedTime[1]), typed = Number(speedTime[2]);
+      // The time has to be in the same unit as the speed: 30 minutes at 60 mph is half an hour.
+      const seconds = /sec/i.test(speedTime[0]) ? 1 : /min/i.test(speedTime[0].replace(/^\D*\d+(?:\.\d+)?\s*\S+/, '')) ? 60 : 3600;
+      const perSecond = /m\/s/i.test(speedTime[0]), time = typed * seconds / (perSecond ? 1 : 3600);
+      const unit = perSecond ? 'meters' : /km|kph/i.test(speedTime[0]) ? 'km' : 'miles';
       const dist = speed * time;
       return `Using Distance = Speed × Time:\n\n${numbered([
-        `Speed = ${format(speed)}, Time = ${format(time)}.`,
+        `Speed = ${format(speed)}, Time = ${format(time)} ${perSecond ? 'seconds' : 'hours'}.`,
         `Distance = ${format(speed)} × ${format(time)} = ${format(dist)}.`
-      ])}\n\nAnswer: **${format(dist)}**.`;
+      ])}\n\nAnswer: **${format(dist)} ${unit}**.`;
     }
     const distTime = q.match(/(\d+(?:\.\d+)?)\s*(?:miles|mi|km|kilometers|meters|m)\s+in\s+(\d+(?:\.\d+)?)\s*(?:hours?|hrs?|minutes?|mins?|seconds?|secs?)/i);
     if (distTime && /\b(speed|fast|rate)\b/i.test(q)) {
@@ -1183,6 +1215,27 @@
         `I = ${format(p)} × ${format(r)} × ${format(t)} = ${format(i)}.`,
         `Total amount = ${format(p)} + ${format(i)} = ${format(p + i)}.`
       ])}\n\nAnswer: **$${format(i)}** interest (total **$${format(p + i)}**).`;
+    }
+
+    // Equal groups: "6 boxes with 8 pencils in each. How many pencils?" or "36 cookies, 4 in each bag. How many bags?"
+    const amounts = q.match(/\d+(?:\.\d+)?/g)?.map(Number) || [];
+    if (amounts.length === 2 && /\b(each|every|per)\b/i.test(q) && !/\b(share[sd]?|split|divided?|equally|left|remaining|more than|less|fewer|gave|give)\b/i.test(q)) {
+      const stem = word => String(word || '').toLowerCase().replace(/e?s$/, '');
+      const asked = stem(q.match(/how\s+many\s+([a-z]+)/i)?.[1]);
+      const holder = stem(q.match(/\b(?:each|every|per)\s+([a-z]+)/i)?.[1]);
+      const counted = [...q.matchAll(/\d+(?:\.\d+)?\s+([a-z]+)/gi)].map(m => stem(m[1]));
+      const [a, b] = amounts;
+      if (asked && asked === holder && !counted.includes(holder) && Math.min(a, b) > 0) {
+        const big = Math.max(a, b), small = Math.min(a, b);
+        return `Let’s solve this word problem:\n\n${numbered([
+          `Each group has ${format(small)}, so divide: ${format(big)} ÷ ${format(small)} = ${format(big / small)}.`
+        ])}\n\nAnswer: **${format(big / small)}**.`;
+      }
+      if (asked !== holder && (counted.includes(asked) || /\b(altogether|in all|total|how much)\b/i.test(q))) {
+        return `Let’s solve this word problem:\n\n${numbered([
+          `The groups are equal, so multiply: ${format(a)} × ${format(b)} = ${format(a * b)}.`
+        ])}\n\nAnswer: **${format(a * b)}**.`;
+      }
     }
 
     // Multi-number addition word problems (altogether / in total / combined)
@@ -1220,7 +1273,26 @@
     return null;
   }
 
-  function mathAnswer(question) {
+  // "twelve times eleven" -> "12 times 11", only when the words are joined by a math word.
+  const SMALL = 'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(' ');
+  const TENS = 'twenty thirty forty fifty sixty seventy eighty ninety'.split(' ');
+  const NUMBER_WORD = `(?:${[...TENS, ...[...SMALL].reverse()].join('|')})`;
+  function numberWords(text) {
+    if (!new RegExp(`\\b(?:${NUMBER_WORD}|hundred|thousand|\\d+)\\s+(?:plus|minus|times|divided by|multiplied by|[-+*/x×÷])\\s+(?:${NUMBER_WORD}|\\d+)\\b`, 'i').test(text)) return text;
+    return text.replace(new RegExp(`\\b${NUMBER_WORD}(?:(?:[\\s-]+|\\s+and\\s+)(?:${NUMBER_WORD}|hundred|thousand))*\\b`, 'gi'), phrase => {
+      let total = 0, part = 0;
+      phrase.toLowerCase().split(/[\s-]+/).forEach(word => {
+        if (word === 'hundred') part *= 100;
+        else if (word === 'thousand') { total += part * 1000; part = 0; }
+        else if (TENS.includes(word)) part += (TENS.indexOf(word) + 2) * 10;
+        else if (SMALL.includes(word)) part += SMALL.indexOf(word);
+      });
+      return String(total + part);
+    });
+  }
+
+  function mathAnswer(original) {
+    const question = numberWords(original);
     const norm = normalizeMathText(question);
 
     // Yes/No math equality check: "is 2 + 2 = 4?", "does 4 + 6 equal 11?", "does 4=6 equal 11?", "is 4 = 6 = 11?"
@@ -1447,6 +1519,24 @@
     return null;
   }
 
+  // Short, true answers about using the app.
+  function appHelpAnswer(question) {
+    const q = question.toLowerCase();
+    if (!/\b(how|where|what|can|change|find|why|help)\b/.test(q)) return null;
+    const help = [
+      [/\b(log ?out|sign ?out)\b/, 'Press **Log out** at the top of Numora. On this page the button says **Sign out**.'],
+      [/\b(log|sign)(ged|ned)?[ -]?(in|up)\b|\bmake an account\b/, 'Press **Log in** at the top of Numora and pick a way to log in, like Google or Microsoft. You stay logged in for **30 days** on that device.'],
+      [/\b(nickname|change my name)\b/, 'Open **My space** in the side menu, find **About you**, and type your nickname.'],
+      [/\b(theme|dark mode)s?\b/, 'Press **Theme studio** in the side menu. You can pick a theme, make your own, or let themes change with the season or holidays.'],
+      [/\bstickers?\b/, 'Go to **My learning** and answer the season question of the day. Each season gives you one sticker a day.'],
+      [/\b(daily quests?|chest)\b/, 'Your **Daily quests** are on **My learning**. Finish all of them to open the chest and get **30 XP**.'],
+      [/\bgame room\b|\b(tic.?tac.?toe|pair pop|make 24)\b/, 'Open **Game room** in the side menu. You can play Tic-tac-toe, Make 24 and Pair pop. A win gives **5 XP**, up to 10 wins a day.'],
+      [/\b(get|earn|more)\b.*\bxp\b/, 'Each correct answer gives you **10 XP**. The daily puzzle, daily quests and Game room give XP too. You never lose XP for a wrong answer.'],
+      [/\b(change|pick|switch)\b.*\bgrade\b/, 'Open the **Skill library** in Numora and pick your grade.']
+    ];
+    return help.find(([pattern]) => pattern.test(q))?.[1] || null;
+  }
+
   function generalHelpfulAnswer(question) {
     const q = question.trim();
     const clean = q.replace(/[?.!]+$/, '').trim();
@@ -1465,48 +1555,13 @@
       ])}`;
     }
 
-    const diffMatch = clean.match(/(?:difference between|compare)\s+(.+?)\s+(?:and|vs\.?)\s+(.+)/i);
-    if (diffMatch) {
-      const a = diffMatch[1].trim(), b = diffMatch[2].trim();
-      return `Here’s a clear way to compare **${a}** and **${b}**:\n\n${numbered([
-        `**Purpose / Role**: Identify what ${a} is mainly used for versus ${b}.`,
-        `**Key Differences**: Look at how they behave, their inputs/outputs, or their rules.`,
-        `**When to choose each**: Use ${a} when its strengths fit your goal, and ${b} when you need what ${b} specializes in.`
-      ])}\n\nIf you want, give me the exact context (like math, science, or everyday use) and I’ll compare them specifically for that.`;
-    }
-
-    if (/^why\b/i.test(q)) {
-      return `Here’s how to understand **${clean}**:\n\n${numbered([
-        'Look at the main cause or rule driving it.',
-        'Trace how that cause leads step by step to the result you see.',
-        'Test it with a simple example to confirm the pattern holds.'
-      ])}\n\nIf this is about a specific math or science problem, share the numbers or details and I’ll break down the exact reason.`;
-    }
-
-    if (/^(how|steps|plan|can you help)\b/i.test(q)) {
-      return `Here’s a clear step-by-step approach for **${clean}**:\n\n${numbered([
-        'Define the exact goal you want to reach.',
-        'Gather the key facts, numbers, or tools you need.',
-        'Break the work into small, checkable steps and complete the first one.',
-        'Verify the result and adjust if anything looks off.'
-      ])}`;
-    }
-
-    if (/^(?:is|are|am|do|does|did|can|could|will|would|should|have|has|was|were)\b/i.test(q)) {
-      return `**It depends (Yes or No)** depending on the exact rule or context for **${clean}**:\n\n${numbered([
-        `**Explanation**: Check whether the condition in “${clean}” is actually true based on the facts or numbers.`,
-        `**Why**: If every required condition holds, the answer is **Yes**; if any part doesn’t match, the answer is **No**.`
-      ])}\n\nShare the exact numbers or details if you want a definite **Yes** or **No**!`;
-    }
-
     const topic = clean.replace(/^(?:what is|what are|who is|who was|define|explain|tell me about)\s+/i, '').trim() || clean;
-    return `Here’s a clear breakdown of **${topic}**:\n\n${numbered([
-      `**Core idea**: Focus on what ${topic} means and the problem it solves.`,
-      `**How it works**: Break ${topic} down into its main parts and see how they connect.`,
-      `**Practical check**: Test your understanding with a concrete example or numbers.`
-    ])}\n\nIf you’d like me to calculate something or go deeper into a specific part of **${topic}**, just ask!`;
+    return `I’m not sure about **${topic}** yet, and I don’t want to guess.\n\nHere is what I’m good at:\n\n${numbered([
+      'Math: try **3/4 + 1/8**, **solve 2x + 3 = 11** or **25% of 80**.',
+      'Word problems: type the whole problem, with its numbers.',
+      'Numora: ask how to log in, change your nickname, get themes or earn XP.'
+    ])}\n\nIf it is a math question, try writing it with numbers and signs.`;
   }
-
   function extractResultInfo(assistantText) {
     const text = String(assistantText || '');
     const ansMatch = text.match(/Answer:\s*\*\*([^*]+)\*\*/i);
@@ -1537,7 +1592,7 @@
     const info = extractResultInfo(prevAssistant);
 
     // 1. "Why does it equal that?" / "Why is it equal to that?" / "How did you get that?" / "Prove/check it"
-    const isWhyEqual = /\b(why\s+(?:does|did|is|would)\s+(?:it|that|this|the answer)\s+(?:equal|become|give|make)|why\s+is\s+that|how\s+(?:did|do)\s+you\s+get\s+that|prove\s+it|check\s+it|why\b)/i.test(q);
+    const isWhyEqual = /\b(why\s+(?:does|did|is|would)\s+(?:it|that|this|the answer)\s+(?:equal|become|give|make)|why\s+is\s+that|how\s+(?:did|do)\s+you\s+get\s+that|prove\s+it|check\s+it|why[\s?.!]*$|why\b.*\b(?:that|this|equals?|answer|\d+)\b)/i.test(q);
     if (isWhyEqual && (q.length < 75 || /\b(that|it|this|equal|answer)\b/i.test(q))) {
       // Equation check by substitution
       if (info.varName && info.varVal && prevUser.includes('=')) {
@@ -1608,7 +1663,7 @@
     const q = String(question || '').trim();
     if (!q) return 'Ask me any math problem or question and I will walk through it step by step.';
 
-    const reply = followUpAnswer(q, history) || mathAnswer(q) || knowledgeAnswer(q) || personalityAnswer(q) || generalHelpfulAnswer(q);
+    const reply = followUpAnswer(q, history) || appHelpAnswer(q) || mathAnswer(q) || knowledgeAnswer(q) || personalityAnswer(q) || generalHelpfulAnswer(q);
     lastContext = { question: q, topic: q.slice(0, 40), answer: reply };
     return reply;
   }

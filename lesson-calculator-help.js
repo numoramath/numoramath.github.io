@@ -50,24 +50,28 @@
       return v;
     }
     function term() {
-      let v = power();
+      let v = unary();
       while (peek()?.t === 'o' && (peek().v === '*' || peek().v === '/')) {
         const op = eat().v;
-        const r = power();
+        const r = unary();
         if (op === '/' && r === 0) return NaN;
         v = op === '*' ? v * r : v / r;
       }
       return v;
     }
     function power() {
-      let v = unary();
-      if (peek()?.t === 'o' && peek().v === '^') { eat(); v = Math.pow(v, power()); }
+      let v = primary();
+      if (peek()?.t === 'o' && peek().v === '^') { eat(); v = Math.pow(v, unary()); }
       return v;
     }
+    // Powers come before a minus sign: -3^2 is -9.
     function unary() {
       if (peek()?.t === 'o' && (peek().v === '+' || peek().v === '-')) {
         return eat().v === '-' ? -unary() : unary();
       }
+      return power();
+    }
+    function primary() {
       const tok = peek();
       if (tok?.t === 'n') { eat(); return tok.v; }
       if (tok?.t === 'o' && tok.v === '(') {

@@ -31,7 +31,7 @@
 
     const cells = Array.from({ length: 100 }, (_, idx) => `<span class="percent-cell ${idx < p ? 'filled' : ''}" data-percent-cell="${idx + 1}"></span>`).join('');
 
-    root.innerHTML = `<div class="page-wrap percent-lab-page">
+    numoraPaint(root, `<div class="page-wrap percent-lab-page">
       <div class="hero-row">
         <div>
           <span class="eyebrow">${isEs ? 'RAZONES Y PORCENTAJES' : 'RATIOS & PERCENTS'}</span>
@@ -72,7 +72,7 @@
           </div>
         </section>
       </div>
-    </div>`;
+    </div>`);
   }
 
   document.addEventListener('click', event => {

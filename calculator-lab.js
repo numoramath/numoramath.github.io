@@ -22,6 +22,7 @@
       if (/[0-9.]/.test(ch)) {
         let j = i;
         while (j < source.length && /[0-9.]/.test(source[j])) j++;
+        j += source.slice(j).match(/^E[+-]?\d+/)?.[0].length || 0; // very big or small answers, like 1E+21
         const num = Number(source.slice(i, j));
         if (!Number.isFinite(num)) throw new Error('Invalid number');
         tokens.push({ type: 'num', value: num });
@@ -51,7 +52,8 @@
   }
 
   function evaluateExpression(source, ansValue, angleMode) {
-    const tokens = tokenize(source);
+    let tokens;
+    try { tokens = tokenize(source); } catch { return { ok: false, error: es() ? 'Hay un s\u00edmbolo que no conozco.' : 'There is a symbol I don\u2019t know.' }; }
     if (!tokens.length) return { ok: false, error: es() ? 'Escribe una expresión.' : 'Enter an expression.' };
     let pos = 0;
     const peek = () => tokens[pos];
@@ -68,10 +70,13 @@
     }
 
     function parseTerm() {
-      let left = parsePower();
-      while (peek()?.type === 'op' && (peek().value === '*' || peek().value === '/' || peek().value === '%')) {
-        const op = consume().value;
-        const right = parsePower();
+      let left = parseUnary();
+      const isOp = (tok, list) => tok?.type === 'op' && list.includes(tok.value);
+      while (isOp(peek(), '*/%(') || peek()?.type === 'id') {
+        // 2(3) and 2pi mean multiply. 50% on its own means 50 out of 100.
+        const op = isOp(peek(), '*/%') ? consume().value : '*';
+        if (op === '%' && (!peek() || isOp(peek(), '+-*/%)'))) { left /= 100; continue; }
+        const right = parseUnary();
         if ((op === '/' || op === '%') && right === 0) throw new Error(es() ? 'División por cero' : 'Division by zero');
         left = op === '*' ? left * right : op === '/' ? left / right : left % right;
       }
@@ -79,21 +84,22 @@
     }
 
     function parsePower() {
-      let base = parseUnary();
+      let base = parsePrimary();
       if (peek()?.type === 'op' && peek().value === '^') {
         consume();
-        const exp = parsePower();
+        const exp = parseUnary();
         base = Math.pow(base, exp);
       }
       return base;
     }
 
+    // Powers come before a minus sign: -3^2 is -9.
     function parseUnary() {
       if (peek()?.type === 'op' && (peek().value === '+' || peek().value === '-')) {
         const op = consume().value;
         return op === '-' ? -parseUnary() : parseUnary();
       }
-      return parsePrimary();
+      return parsePower();
     }
 
     function parsePrimary() {
@@ -123,6 +129,7 @@
         if (tok.value === 'abs') return Math.abs(arg);
         if (tok.value === 'sin') return Math.sin(arg * toRad);
         if (tok.value === 'cos') return Math.cos(arg * toRad);
+        if (tok.value === 'tan' && Math.abs(Math.cos(arg * toRad)) < 1e-12) throw new Error(es() ? 'Resultado indefinido' : 'Undefined result');
         if (tok.value === 'tan') return Math.tan(arg * toRad);
         if (tok.value === 'log') {
           if (arg <= 0) throw new Error(es() ? 'Logaritmo inválido' : 'Invalid log input');
@@ -230,7 +237,7 @@
     state.ans = res.value;
     state.history.unshift({ expr: state.expr, result: res.value });
     state.history = state.history.slice(0, 15);
-    state.expr = String(res.value);
+    state.expr = String(res.value).replace('e', 'E');
     render();
   }
 

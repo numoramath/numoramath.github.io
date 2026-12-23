@@ -42,8 +42,8 @@
 
   function fromRoman(str) {
     const vals = { I:1, V:5, X:10, L:50, C:100, D:500, M:1000 };
-    const s = String(str || '').toUpperCase().replace(/[^IVXLCDM]/g, '');
-    if (!s) return null;
+    const s = String(str || '').trim().toUpperCase();
+    if (!/^[IVXLCDM]+$/.test(s)) return null;
     let total = 0;
     for (let i = 0; i < s.length; i++) {
       const cur = vals[s[i]], next = vals[s[i + 1]] || 0;
@@ -78,7 +78,7 @@
         grid += `<line x1="${p}" y1="20" x2="${p}" y2="340" class="${i === 0 ? 'ml-axis' : 'ml-grid'}"/>`;
         grid += `<line x1="20" y1="${p}" x2="340" y2="${p}" class="${i === 0 ? 'ml-axis' : 'ml-grid'}"/>`;
       }
-      root.innerHTML = `<div class="page-wrap ml-page"><div class="hero-row"><div><span class="eyebrow">ALGEBRA II</span><h1>Quadratic &amp; parabola lab</h1><p>Explore y = ax² + bx + c, vertex, discriminant, and real roots.</p></div></div>
+      numoraPaint(root, `<div class="page-wrap ml-page"><div class="hero-row"><div><span class="eyebrow">ALGEBRA II</span><h1>Quadratic &amp; parabola lab</h1><p>Explore y = ax² + bx + c, vertex, discriminant, and real roots.</p></div></div>
       <div class="ml-two-col">
         <section class="card ml-card">
           <div class="ml-eq-tag">y = ${safeA}x² ${b >= 0 ? '+' : '−'} ${Math.abs(b)}x ${c >= 0 ? '+' : '−'} ${Math.abs(c)}</div>
@@ -90,7 +90,7 @@
           <label class="ml-slider">c: <strong>${c}</strong><input type="range" min="-6" max="6" step="1" value="${c}" data-ml="quad:c"></label>
           <div class="ml-stat-box"><div><small>Vertex</small><strong>(${vx}, ${vy})</strong></div><div><small>Discriminant</small><strong>${disc}</strong></div><div><small>Real roots</small><strong>${rootsText}</strong></div></div>
         </section>
-      </div></div>`;
+      </div></div>`);
     },
 
     'pythagoras-lab'() {
@@ -100,7 +100,7 @@
       const isTriple = Number.isInteger(c);
       const scale = 180 / Math.max(a, b, 6);
       const w = a * scale, h = b * scale;
-      root.innerHTML = `<div class="page-wrap ml-page"><div class="hero-row"><div><span class="eyebrow">GEOMETRY</span><h1>Pythagorean theorem lab</h1><p>Explore right triangles and see how a² + b² = c² works.</p></div></div>
+      numoraPaint(root, `<div class="page-wrap ml-page"><div class="hero-row"><div><span class="eyebrow">GEOMETRY</span><h1>Pythagorean theorem lab</h1><p>Explore right triangles and see how a² + b² = c² works.</p></div></div>
       <div class="ml-two-col">
         <section class="card ml-card">
           <svg viewBox="0 0 280 240" class="ml-svg">
@@ -116,7 +116,7 @@
           <label class="ml-slider">Leg b: <strong>${b}</strong><input type="range" min="1" max="15" step="1" value="${b}" data-ml="pyth:b"></label>
           <div class="ml-result-card"><span>a² + b² = ${a * a} + ${b * b} = ${a * a + b * b}</span><strong>c = ${c}</strong><small>${isTriple ? '✦ Exact Pythagorean triple!' : `√${a * a + b * b} ≈ ${c}`}</small></div>
         </section>
-      </div></div>`;
+      </div></div>`);
     },
 
     'matrix-lab'() {
@@ -127,7 +127,7 @@
       else if (m.op === 'sub') { r11 = m.a11 - m.b11; r12 = m.a12 - m.b12; r21 = m.a21 - m.b21; r22 = m.a22 - m.b22; }
       else { r11 = m.a11 * m.b11 + m.a12 * m.b21; r12 = m.a11 * m.b12 + m.a12 * m.b22; r21 = m.a21 * m.b11 + m.a22 * m.b21; r22 = m.a21 * m.b12 + m.a22 * m.b22; }
       const detA = m.a11 * m.a22 - m.a12 * m.a21;
-      root.innerHTML = `<div class="page-wrap ml-page"><div class="hero-row"><div><span class="eyebrow">LINEAR ALGEBRA</span><h1>2×2 Matrix calculator</h1><p>Add, subtract, multiply 2×2 matrices and check determinants.</p></div></div>
+      numoraPaint(root, `<div class="page-wrap ml-page"><div class="hero-row"><div><span class="eyebrow">LINEAR ALGEBRA</span><h1>2×2 Matrix calculator</h1><p>Add, subtract, multiply 2×2 matrices and check determinants.</p></div></div>
       <section class="card ml-card">
         <div class="ml-matrix-row">
           <div><h3>Matrix A</h3><div class="ml-matrix-grid">${['a11','a12','a21','a22'].map(k => `<input type="number" value="${m[k]}" data-ml="matrix:${k}">`).join('')}</div><small>det(A) = ${detA} ${detA === 0 ? '(Singular)' : '(Invertible)'}</small></div>
@@ -139,16 +139,16 @@
           <div><h3>Matrix B</h3><div class="ml-matrix-grid">${['b11','b12','b21','b22'].map(k => `<input type="number" value="${m[k]}" data-ml="matrix:${k}">`).join('')}</div></div>
           <div class="ml-matrix-res"><h3>Result</h3><div class="ml-matrix-out"><span>${r11}</span><span>${r12}</span><span>${r21}</span><span>${r22}</span></div></div>
         </div>
-      </section></div>`;
+      </section></div>`);
     },
 
     'sequence-lab'() {
       pageTitle.textContent = 'Sequences & patterns lab';
-      const { type, a1, step, n } = state.seq;
+      const { type, a1, step } = state.seq, n = Math.max(1, Math.min(30, Math.floor(state.seq.n) || 1));
       const terms = Array.from({ length: 8 }, (_, i) => type === 'arith' ? a1 + i * step : Number((a1 * Math.pow(step, i)).toFixed(3)));
       const nth = type === 'arith' ? a1 + (n - 1) * step : Number((a1 * Math.pow(step, n - 1)).toFixed(3));
       const sum = type === 'arith' ? (n * (a1 + nth)) / 2 : (step === 1 ? a1 * n : Number((a1 * (1 - Math.pow(step, n)) / (1 - step)).toFixed(3)));
-      root.innerHTML = `<div class="page-wrap ml-page"><div class="hero-row"><div><span class="eyebrow">PATTERNS</span><h1>Sequences &amp; series lab</h1><p>Explore arithmetic and geometric progressions, nth terms, and sums.</p></div></div>
+      numoraPaint(root, `<div class="page-wrap ml-page"><div class="hero-row"><div><span class="eyebrow">PATTERNS</span><h1>Sequences &amp; series lab</h1><p>Explore arithmetic and geometric progressions, nth terms, and sums.</p></div></div>
       <section class="card ml-card">
         <div class="ml-btn-group">
           <button type="button" class="secondary-btn ${type==='arith'?'active':''}" data-ml-seq="arith">Arithmetic (+ d)</button>
@@ -161,7 +161,7 @@
         </div>
         <div class="ml-chips">${terms.map((t, i) => `<span class="ml-chip">a<sub>${i + 1}</sub> = ${t}</span>`).join('')}</div>
         <div class="ml-result-card"><span>Term a<sub>${n}</sub> = <strong>${nth}</strong></span><small>Sum of first ${n} terms: <b>${sum}</b></small></div>
-      </section></div>`;
+      </section></div>`);
     },
 
     'roman-lab'() {
@@ -169,7 +169,7 @@
       const d = Math.max(1, Math.min(3999, Math.floor(num(state.roman.decimal, 1))));
       const r = toRoman(d);
       const parsed = fromRoman(state.roman.roman);
-      root.innerHTML = `<div class="page-wrap ml-page"><div class="hero-row"><div><span class="eyebrow">NUMBER SYSTEMS</span><h1>Roman numerals &amp; bases</h1><p>Convert between standard numbers, Roman numerals, binary, and hex.</p></div></div>
+      numoraPaint(root, `<div class="page-wrap ml-page"><div class="hero-row"><div><span class="eyebrow">NUMBER SYSTEMS</span><h1>Roman numerals &amp; bases</h1><p>Convert between standard numbers, Roman numerals, binary, and hex.</p></div></div>
       <div class="ml-two-col">
         <section class="card ml-card">
           <h2>Decimal → Bases</h2>
@@ -181,7 +181,7 @@
           <label class="ml-field">Roman numeral<input type="text" value="${esc(state.roman.roman)}" data-ml-raw="roman:roman" placeholder="MMXXVI"></label>
           <div class="ml-result-card"><strong>${parsed ?? 'Invalid Roman numeral'}</strong><small>Valid symbols: I, V, X, L, C, D, M</small></div>
         </section>
-      </div></div>`;
+      </div></div>`);
     },
 
     'venn-lab'() {
@@ -193,15 +193,15 @@
       const onlyA = A.filter(x => !setB.has(x));
       const onlyB = B.filter(x => !setA.has(x));
       const union = [...new Set([...A, ...B])];
-      root.innerHTML = `<div class="page-wrap ml-page"><div class="hero-row"><div><span class="eyebrow">SET THEORY</span><h1>Venn diagram &amp; sets lab</h1><p>Compare two sets to find their union, intersection, and differences.</p></div></div>
+      numoraPaint(root, `<div class="page-wrap ml-page"><div class="hero-row"><div><span class="eyebrow">SET THEORY</span><h1>Venn diagram &amp; sets lab</h1><p>Compare two sets to find their union, intersection, and differences.</p></div></div>
       <div class="ml-two-col">
         <section class="card ml-card">
           <svg viewBox="0 0 320 200" class="ml-svg">
             <circle cx="120" cy="100" r="70" fill="color-mix(in srgb,#6356eb 22%,transparent)" stroke="#6356eb" stroke-width="2.5"/>
             <circle cx="200" cy="100" r="70" fill="color-mix(in srgb,#0e9f7e 22%,transparent)" stroke="#0e9f7e" stroke-width="2.5"/>
-            <text x="85" y="100" class="ml-svg-label">${onlyA.join(', ') || '∅'}</text>
-            <text x="160" y="100" class="ml-svg-label">${inter.join(', ') || '∅'}</text>
-            <text x="235" y="100" class="ml-svg-label">${onlyB.join(', ') || '∅'}</text>
+            <text x="85" y="100" class="ml-svg-label">${esc(onlyA.join(', ')) || '∅'}</text>
+            <text x="160" y="100" class="ml-svg-label">${esc(inter.join(', ')) || '∅'}</text>
+            <text x="235" y="100" class="ml-svg-label">${esc(onlyB.join(', ')) || '∅'}</text>
           </svg>
         </section>
         <section class="card ml-card">
@@ -214,7 +214,7 @@
             <p><strong>B − A (Only B):</strong> { ${esc(onlyB.join(', '))} }</p>
           </div>
         </section>
-      </div></div>`;
+      </div></div>`);
     },
 
     'time-lab'() {
@@ -226,7 +226,7 @@
       const added = (s + Math.floor(num(state.time.addMin, 0))) % 1440;
       const ah = String(Math.floor((added + 1440) % 1440 / 60)).padStart(2, '0');
       const am = String((added + 1440) % 60).padStart(2, '0');
-      root.innerHTML = `<div class="page-wrap ml-page"><div class="hero-row"><div><span class="eyebrow">MEASUREMENT</span><h1>Elapsed time &amp; clock lab</h1><p>Find exact elapsed hours and minutes or add minutes to any time.</p></div></div>
+      numoraPaint(root, `<div class="page-wrap ml-page"><div class="hero-row"><div><span class="eyebrow">MEASUREMENT</span><h1>Elapsed time &amp; clock lab</h1><p>Find exact elapsed hours and minutes or add minutes to any time.</p></div></div>
       <div class="ml-two-col">
         <section class="card ml-card">
           <h2>Elapsed time</h2>
@@ -241,12 +241,12 @@
           <label class="ml-field">Minutes to add<input type="number" value="${num(state.time.addMin, 0)}" data-ml-raw="time:addMin"></label>
           <div class="ml-result-card"><strong>${ah}:${am}</strong><small>24-hour clock result</small></div>
         </section>
-      </div></div>`;
+      </div></div>`);
     },
 
     'stats-lab'() {
       pageTitle.textContent = 'Statistics & summary lab';
-      const vals = String(state.stats.raw || '').split(',').map(x => Number(x.trim())).filter(Number.isFinite).sort((a, b) => a - b);
+      const vals = String(state.stats.raw || '').split(',').map(x => x.trim()).filter(Boolean).map(Number).filter(Number.isFinite).sort((a, b) => a - b);
       const n = vals.length;
       const mean = n ? Number((vals.reduce((a, b) => a + b, 0) / n).toFixed(2)) : 0;
       const median = !n ? 0 : n % 2 ? vals[(n - 1) / 2] : Number(((vals[n / 2 - 1] + vals[n / 2]) / 2).toFixed(2));
@@ -256,7 +256,7 @@
       const modes = maxF > 1 ? [...freq.entries()].filter(([, c]) => c === maxF).map(([v]) => v).join(', ') : 'None';
       const range = n ? Number((vals[n - 1] - vals[0]).toFixed(2)) : 0;
       const sd = n ? Number(Math.sqrt(vals.reduce((s, v) => s + (v - mean) ** 2, 0) / n).toFixed(2)) : 0;
-      root.innerHTML = `<div class="page-wrap ml-page"><div class="hero-row"><div><span class="eyebrow">DATA &amp; STATISTICS</span><h1>Statistics &amp; summary lab</h1><p>Enter a dataset to compute mean, median, mode, range, and standard deviation.</p></div></div>
+      numoraPaint(root, `<div class="page-wrap ml-page"><div class="hero-row"><div><span class="eyebrow">DATA &amp; STATISTICS</span><h1>Statistics &amp; summary lab</h1><p>Enter a dataset to compute mean, median, mode, range, and standard deviation.</p></div></div>
       <section class="card ml-card">
         <label class="ml-field">Numbers (comma-separated)<input type="text" value="${esc(state.stats.raw)}" data-ml-raw="stats:raw"></label>
         <div class="ml-stat-box">
@@ -267,34 +267,34 @@
           <div><small>Std Dev (σ)</small><strong>${sd}</strong></div>
           <div><small>Count (n)</small><strong>${n}</strong></div>
         </div>
-      </section></div>`;
+      </section></div>`);
     },
 
     'volume3d-lab'() {
       pageTitle.textContent = '3D Volume & surface area';
-      const { shape, r, h, l, w } = state.vol;
+      const { shape } = state.vol, [r, h, l, w] = ['r', 'h', 'l', 'w'].map(k => Math.max(0, state.vol[k]));
       let vol = 0, sa = 0, formula = '';
       if (shape === 'cube') { vol = r ** 3; sa = 6 * r * r; formula = 'V = s³, SA = 6s²'; }
       else if (shape === 'prism') { vol = l * w * h; sa = 2 * (l * w + l * h + w * h); formula = 'V = lwh, SA = 2(lw + lh + wh)'; }
       else if (shape === 'cylinder') { vol = Math.PI * r * r * h; sa = 2 * Math.PI * r * (r + h); formula = 'V = πr²h, SA = 2πr(r + h)'; }
       else if (shape === 'cone') { const slant = Math.sqrt(r * r + h * h); vol = (Math.PI * r * r * h) / 3; sa = Math.PI * r * (r + slant); formula = 'V = ⅓πr²h, SA = πr(r + l)'; }
       else { vol = (4 / 3) * Math.PI * r ** 3; sa = 4 * Math.PI * r * r; formula = 'V = ⁴⁄₃πr³, SA = 4πr²'; }
-      root.innerHTML = `<div class="page-wrap ml-page"><div class="hero-row"><div><span class="eyebrow">3D GEOMETRY</span><h1>3D Volume &amp; surface area</h1><p>Explore solids, dimensions, formulas, volume, and surface area.</p></div></div>
+      numoraPaint(root, `<div class="page-wrap ml-page"><div class="hero-row"><div><span class="eyebrow">3D GEOMETRY</span><h1>3D Volume &amp; surface area</h1><p>Explore solids, dimensions, formulas, volume, and surface area.</p></div></div>
       <section class="card ml-card">
         <div class="ml-btn-group">${[['cube','Cube'],['prism','Prism'],['cylinder','Cylinder'],['cone','Cone'],['sphere','Sphere']].map(([id, label]) => `<button type="button" class="secondary-btn ${shape===id?'active':''}" data-ml-shape="${id}">${label}</button>`).join('')}</div>
         <div class="ml-inputs-3">
-          <label>${shape==='cube'?'Side (s)':'Radius (r)'}<input type="number" min="0.5" step="0.5" value="${r}" data-ml="vol:r"></label>
+          ${shape === 'prism' ? '' : `<label>${shape==='cube'?'Side (s)':'Radius (r)'}<input type="number" min="0.5" step="0.5" value="${r}" data-ml="vol:r"></label>`}
           ${['prism','cylinder','cone'].includes(shape) ? `<label>Height (h)<input type="number" min="0.5" step="0.5" value="${h}" data-ml="vol:h"></label>` : ''}
           ${shape === 'prism' ? `<label>Length (l)<input type="number" min="0.5" step="0.5" value="${l}" data-ml="vol:l"></label><label>Width (w)<input type="number" min="0.5" step="0.5" value="${w}" data-ml="vol:w"></label>` : ''}
         </div>
         <div class="ml-stat-box"><div><small>Volume</small><strong>${vol.toFixed(2)}</strong></div><div><small>Surface Area</small><strong>${sa.toFixed(2)}</strong></div><div><small>Formulas</small><strong>${formula}</strong></div></div>
-      </section></div>`;
+      </section></div>`);
     },
 
     'slope-quiz-lab'() {
       pageTitle.textContent = 'Slope & equation challenge';
       const q = state.slopeQuiz;
-      root.innerHTML = `<div class="page-wrap ml-page"><div class="hero-row"><div><span class="eyebrow">ALGEBRA CHALLENGE</span><h1>Slope &amp; equation challenge</h1><p>Find the line y = mx + b passing through the two points and earn +10 XP.</p></div><div class="ml-score"><strong>${q.score}</strong><span>solved</span></div></div>
+      numoraPaint(root, `<div class="page-wrap ml-page"><div class="hero-row"><div><span class="eyebrow">ALGEBRA CHALLENGE</span><h1>Slope &amp; equation challenge</h1><p>Find the line y = mx + b passing through the two points and earn +10 XP.</p></div><div class="ml-score"><strong>${q.score}</strong><span>solved</span></div></div>
       <section class="card ml-card">
         <h2 class="ml-quiz-prompt">Points: (${q.x1}, ${q.y1}) and (${q.x2}, ${q.y2})</h2>
         <div class="ml-inputs-2">
@@ -306,7 +306,7 @@
           <button type="button" class="secondary-btn" data-ml-slope="new">New points →</button>
         </div>
         <p class="ml-feedback">${esc(q.feedback)}</p>
-      </section></div>`;
+      </section></div>`);
     }
   };
 
@@ -339,7 +339,7 @@
       const q = state.slopeQuiz;
       const trueM = (q.y2 - q.y1) / (q.x2 - q.x1);
       const trueB = q.y1 - trueM * q.x1;
-      if (Number(q.mInput) === trueM && Number(q.bInput) === trueB) {
+      if (String(q.mInput).trim() && String(q.bInput).trim() && Number(q.mInput) === trueM && Number(q.bInput) === trueB) {
         q.solved = true; q.score++;
         q.feedback = `Correct! y = ${trueM}x ${trueB >= 0 ? '+' : '−'} ${Math.abs(trueB)} (+10 XP)`;
         if (typeof window.setXpBalance === 'function' && typeof window.getXpBalance === 'function') {
