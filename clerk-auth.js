@@ -82,15 +82,6 @@
 
   let clerkSyncTimer = 0;
 
-  function progressScore(progress) {
-    if (!progress || typeof progress !== 'object') return -1;
-    const keys = Object.keys(progress).length;
-    if (!keys) return 0;
-    const lifetime = Number(progress.numoraLifetimeXP || progress.numoraXP || 0);
-    const completedCount = Number(progress.numoraCompleted || 0);
-    return lifetime + completedCount * 10 + keys;
-  }
-
   function compactProgressForClerk(progress) {
     if (!progress || typeof progress !== 'object') return {};
     const out = {};
@@ -143,7 +134,8 @@
 
     if (isGuestSession() && !explicitAuthAction) {
       clearCurrentSession();
-      if (user) Promise.resolve(clerk?.signOut?.()).catch(() => {});
+      // A guest link (?numoraGuest=1) keeps its own data, so it must not log out the other tabs.
+      if (!new URLSearchParams(location.search).has('numoraGuest')) Promise.resolve(clerk?.signOut?.()).catch(() => {});
       return;
     }
 
@@ -161,30 +153,18 @@
       return;
     }
 
-    const displayName = [user.firstName, user.lastName].filter(Boolean).join(' ').trim()
-      || user.username || email.split('@')[0] || 'Learner';
-    appliedClerkUserId = user.id || email;
-    const existing = findNumoraAccount(email);
-    const cloudProgress = user.unsafeMetadata?.numoraProgress && typeof user.unsafeMetadata.numoraProgress === 'object'
-      ? user.unsafeMetadata.numoraProgress
-      : null;
     // Save active browser progress only when it belongs to this same email.
     if (localStorage.getItem('numoraActiveEmail')?.trim().toLowerCase() === email) saveCurrentAccountProgress();
-    const localProgress = findNumoraAccount(email)?.progress || existing?.progress || null;
-    // The cloud copy leaves out long lists such as notes, so keep this device's copy of those.
-    const useCloud = cloudProgress && progressScore(cloudProgress) > progressScore(localProgress);
-    const chosenAccount = existing
-      ? { ...existing, username: displayName, progress: useCloud ? { ...(localProgress || {}), ...cloudProgress } : (localProgress || existing.progress || {}) }
-      : (cloudProgress ? { username: displayName, joinedAt: localDateKey(), language: 'en', progress: cloudProgress } : null);
-
-    if (chosenAccount) {
-      saveNumoraAccount(email, chosenAccount);
-      restoreAccountProgress(email, chosenAccount);
-    } else {
+    const picked = numoraClerkAccount(user, findNumoraAccount(email));
+    const displayName = picked.name;
+    appliedClerkUserId = user.id || email;
+    saveNumoraAccount(email, picked.account);
+    if (picked.isNew) {
       localStorage.setItem('numoraActiveEmail', email);
       startFreshAccount();
-      saveNumoraAccount(email, { username: displayName, joinedAt: localDateKey(), language: 'en', progress: {} });
       saveCurrentAccountProgress();
+    } else {
+      restoreAccountProgress(email, picked.account);
     }
     userName = displayName;
     localStorage.setItem('numoraUser', displayName);
@@ -279,7 +259,8 @@
       clerk = window.Clerk;
       await clerk.load({ ui: { ClerkUI: window.__internal_ClerkUICtor } });
       window.numoraClerkState = 'ready';
-      clerk.addListener(({ user }) => applyClerkUser(user));
+      // undefined means Clerk is still working it out; only null means logged out.
+      clerk.addListener(({ user }) => { if (user !== undefined) applyClerkUser(user); });
       applyClerkUser(clerk.user);
       if (pendingAuthMode && !clerk.user) {
         const mode = pendingAuthMode;
@@ -298,6 +279,12 @@
       console.error('Numora Clerk setup:', error);
     }
   })();
+
+  // The AI page or another tab changed who is logged in, so load that person's work.
+  window.addEventListener('storage', event => {
+    if (event.key !== 'numoraActiveEmail' || isGuestSession()) return;
+    if ((event.newValue || '') !== (event.oldValue || '')) location.reload();
+  });
 
   window.numoraClerk = { showAuth: (mode = 'signIn') => clerk && showAuth(mode) };
   window.addEventListener('beforeunload', () => {

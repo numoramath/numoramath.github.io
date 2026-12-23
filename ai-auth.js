@@ -103,7 +103,29 @@ async function aiVerifyPassword(account, password, email, accounts) {
   aiSaveAccounts(accounts);
   return true;
 }
+/* Lessons, XP and settings live in shared keys, so swap them when the account changes.
+   Without this, opening Numora afterwards saved empty or somebody else's progress over yours. */
+function aiProgressKeys() { return Object.keys(localStorage).filter(isNumoraProgressKey); }
+function aiSaveProgress() {
+  const email = (localStorage.getItem('numoraActiveEmail') || '').trim().toLowerCase();
+  const accounts = aiReadAccounts();
+  if (!email || !accounts[email]) return;
+  accounts[email].progress = Object.fromEntries(aiProgressKeys().map(key => [key, localStorage.getItem(key)]));
+  aiSaveAccounts(accounts);
+}
+function aiSwitchProgress(email) {
+  if ((localStorage.getItem('numoraActiveEmail') || '').trim().toLowerCase() === email) return;
+  aiSaveProgress();
+  aiProgressKeys().forEach(key => localStorage.removeItem(key));
+  Object.entries(aiAccountFor(email)?.progress || {}).forEach(([key, value]) => { if (typeof value === 'string' && isNumoraProgressKey(key)) localStorage.setItem(key, value); });
+  // Skip app.js's old one-time resets, which would wipe the grade and XP just loaded.
+  localStorage.setItem('numoraProgressResetV2', 'true');
+  localStorage.setItem('numoraGradeLevelV3', 'true');
+}
 function aiSignIn(email, name) {
+  const previousEmail = (localStorage.getItem('numoraAIEmail') || '').trim().toLowerCase();
+  aiSwitchProgress(email);
+  localStorage.removeItem('numoraGuestSession');
   // The Math account is the source of truth for the username shared with AI.
   const mathAccount = aiAccountFor(email);
   const cleanName = mathAccount?.username || name || email.split('@')[0] || 'Learner';
@@ -119,9 +141,9 @@ function aiSignIn(email, name) {
   aiAuth$('#signupBtn').classList.add('hidden');
   aiAuth$('#signoutBtn').classList.remove('hidden');
   aiAuth$('#authModal').classList.add('hidden');
-  aiLoadChats(email);
+  aiLoadChats(email, false, previousEmail);
 }
-function aiLoadChats(email, fresh = false) {
+function aiLoadChats(email, fresh = false, previousEmail = '') {
   const key = `numoraAIChats:${email}`;
   window.aiChatStorageKey = key;
   if (fresh) {
@@ -132,7 +154,6 @@ function aiLoadChats(email, fresh = false) {
       const saved = JSON.parse(localStorage.getItem(key) || 'null');
       if (Array.isArray(saved)) chats = saved;
       else {
-        const previousEmail = (localStorage.getItem('numoraAIEmail') || '').trim().toLowerCase();
         const legacyChats = JSON.parse(localStorage.getItem('numoraAIChats') || '[]');
         chats = previousEmail === email && Array.isArray(legacyChats) ? legacyChats : [];
         localStorage.setItem(key, JSON.stringify(chats));
@@ -145,12 +166,10 @@ function aiLoadChats(email, fresh = false) {
   aiAuth$('#messages').classList.add('hidden');
   renderChats();
 }
-function aiClearGuestProgress() {
-  const guestProgressKey = /^(numoraGrade$|numoraFreshStart$|numoraCompleted$|numoraStreak$|numoraAccuracyAttempts$|numoraAccuracyCorrect$|numoraTodayDate$|numoraTodayCompleted$|numoraMonthKey$|numoraMonthCompleted$|numoraBadgeProgress$|numoraXP$|numoraHintTokens$|numoraXpAvatarStar$|numoraXpAvatarItem$|numoraXpOwnedRewards$|numoraDoubleXpAnswers$|numoraLessonIndex_|numoraPausedLesson_|numoraMySpace(?:Log)?$)/;
-  Object.keys(localStorage).filter(key => guestProgressKey.test(key)).forEach(key => localStorage.removeItem(key));
-}
-function aiSignOut() {
-  ['numoraLocalSession', 'numoraMySpace', 'numoraMySpaceLog'].forEach(key => localStorage.removeItem(key));
+function aiSignOut(message = 'You have been signed out') {
+  aiSaveProgress();
+  aiProgressKeys().forEach(key => localStorage.removeItem(key));
+  localStorage.removeItem('numoraLocalSession');
   localStorage.removeItem('numoraActiveEmail');
   localStorage.removeItem('numoraEmail');
   localStorage.removeItem('numoraUser');
@@ -169,7 +188,7 @@ function aiSignOut() {
   aiAuth$('#title').textContent = 'New conversation';
   aiAuth$('#welcome').classList.remove('hidden');
   aiAuth$('#messages').classList.add('hidden');
-  toast('You have been signed out');
+  toast(message);
 }
 
 aiAuth$('#authForm').onsubmit = async event => {
@@ -187,7 +206,6 @@ aiAuth$('#authForm').onsubmit = async event => {
       const passwordHash = await aiHashPassword(password);
       accounts[email] = { username: name || email.split('@')[0] || 'Learner', passwordHash, joinedAt: new Date().toLocaleDateString('en-CA'), progress: {} };
       aiSaveAccounts(accounts);
-      aiClearGuestProgress();
       localStorage.setItem('numoraAIHasVisited', 'true');
       aiSignIn(email, accounts[email].username);
       aiLoadChats(email, true);
@@ -204,7 +222,7 @@ aiAuth$('#authForm').onsubmit = async event => {
   }
 };
 aiAuth$('#authSubmit').onclick = null;
-aiAuth$('#signoutBtn').onclick = aiSignOut;
+aiAuth$('#signoutBtn').onclick = () => aiSignOut();
 aiAuth$('#switchText').onclick = event => {
   if (event.target.closest('button')) openAuth(aiAuthMode === 'signup' ? 'login' : 'signup');
 };
@@ -232,7 +250,8 @@ const aiCurrentEmail = (localStorage.getItem('numoraActiveEmail') || '').trim().
 const aiCurrentAccount = aiAccountFor(aiCurrentEmail);
 const aiFirstVisit = localStorage.getItem('numoraAIHasVisited') !== 'true';
 // Someone who is already logged in to Numora must not be asked to sign up again.
-if (aiFirstVisit && !(aiCurrentEmail && aiCurrentAccount)) {
+// With Clerk, ai-clerk.js opens the log in box instead.
+if (aiFirstVisit && !window.NUMORA_CLERK_PUBLISHABLE_KEY && !(aiCurrentEmail && aiCurrentAccount)) {
   localStorage.setItem('numoraAIHasVisited', 'true');
   openAuth('signup');
 } else if (aiCurrentEmail && aiCurrentAccount) {
