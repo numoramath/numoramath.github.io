@@ -234,6 +234,13 @@
     make: ['🃏', 'Make 24', 'Use all the numbers to hit the target.', newMake, makeHtml],
     pairs: ['🎈', 'Pair pop', 'Find all the pairs as fast as you can.', newPairs, pairsHtml]
   };
+  // Word games live in the other subjects, so these cards ask which subject to play.
+  const WORD_GAMES = { hunt: ['🔎', 'Word search', 'Read the clues and find the hidden words.'], cross: ['✏️', 'Crossword', 'Use the clues to fill in the squares.'] };
+  let wordGame = '';
+  function wordHtml() {
+    const [icon, name] = WORD_GAMES[wordGame], { ids, info } = window.numoraSubjects;
+    return `<h2>${icon} ${name}</h2><p class="gr-note" role="status">Pick a subject to play:</p><div class="gr-row">${ids.map(id => `<button type="button" class="primary-btn" data-gr="play:${id}">${info(id).icon} ${info(id).name}</button>`).join('')}</div>`;
+  }
   let game = 'ttt';
   // A game waits for you when you leave it, unless your grade level or account changes.
   const started = {};
@@ -247,8 +254,8 @@
   function render(focus = '') {
     title.textContent = 'Game room';
     root.innerHTML = `<div class="page-wrap gr-page"><div class="hero-row"><div><span class="eyebrow">PLAY AND LEARN</span><h1>Game room</h1><p>Win a game to earn ${WIN_XP} XP, up to ${PAID_WINS} wins a day. Wins today: ${saved().wins}</p></div></div>
-      <div class="gr-tabs" role="group" aria-label="Choose a game">${Object.entries(GAMES).map(([id, [icon, name, text]]) => `<button type="button" class="card ${id === game ? 'on' : ''}" aria-pressed="${id === game}" data-gr="game:${id}"><span>${icon}</span><strong>${id === 'make' && level() === 0 ? 'Make 10' : name}</strong><small>${text}</small></button>`).join('')}</div>
-      <section class="card gr-play">${GAMES[game][4]()}</section>
+      <div class="gr-tabs" role="group" aria-label="Choose a game">${Object.entries(GAMES).map(([id, [icon, name, text]]) => `<button type="button" class="card ${id === game && !wordGame ? 'on' : ''}" aria-pressed="${id === game && !wordGame}" data-gr="game:${id}"><span>${icon}</span><strong>${id === 'make' && level() === 0 ? 'Make 10' : name}</strong><small>${text}</small></button>`).join('')}${Object.entries(window.numoraSubjects ? WORD_GAMES : {}).map(([id, [icon, name, text]]) => `<button type="button" class="card ${id === wordGame ? 'on' : ''}" aria-pressed="${id === wordGame}" data-gr="word:${id}"><span>${icon}</span><strong>${name}</strong><small>${text}</small></button>`).join('')}</div>
+      <section class="card gr-play">${wordGame ? wordHtml() : GAMES[game][4]()}</section>
       <section class="card gr-trophies"><div class="gr-quest-head"><h2>🏆 Trophies</h2><span>${trophies().filter(t => t.done).length} of ${trophies().length}</span></div><ul>${trophies().map(t => `<li class="${t.done ? 'done' : ''}"><span aria-hidden="true">${t.done ? '🏆' : '🔒'}</span><strong>${t.name}</strong><small>${t.text}${t.done ? '' : ` (${t.have} of ${t.need})`}</small></li>`).join('')}</ul></section>
       <section class="card gr-quests"></section></div>`;
     refreshQuests();
@@ -264,6 +271,7 @@
     if (nav) {
       event.preventDefault();
       event.stopImmediatePropagation();
+      wordGame = '';
       resume(game);
       render();
       document.querySelectorAll('.nav-item').forEach(item => item.classList.toggle('active', item.dataset.view === 'game-room'));
@@ -282,7 +290,9 @@
       setTimeout(show, 120);
       return;
     }
-    if (act === 'game') resume(value);
+    if (act === 'play') { window.numoraSubjects.open(value, `view:${wordGame}`); return; }
+    if (act === 'word') { wordGame = value; render(button.dataset.gr); root.querySelector('.gr-play').scrollIntoView({ block: 'nearest' }); return; }
+    if (act === 'game') { wordGame = ''; resume(value); }
     else if (act === 'new') GAMES[game][3]();
     else if (act === 'cell') { ttt.pick = Number(value); ttt.note = friends ? `What is the answer, ${FACE[ttt.turn]}?` : 'What is the answer?'; }
     else if (act === 'players') { friends = value === 'two'; newTtt(); }

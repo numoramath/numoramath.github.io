@@ -159,9 +159,12 @@
   }
 
   // ---------- shared page pieces ----------
+  // Every game page links to the other games.
+  const GAME_VIEWS = ['match', 'scramble', 'truth', 'hunt', 'cross'].map(id => VIEWS.find(v => v[0] === id));
+  const gameRow = title => (GAME_VIEWS.some(v => v[2] === title) ? `<div class="nsub-games" role="group" aria-label="Choose a game">${GAME_VIEWS.map(([id, icon, name]) => `<button type="button" class="nsub-pill ${name === title ? 'active' : ''}" aria-pressed="${name === title}" data-nsub-do="view:${id}">${icon} ${name}</button>`).join('')}</div>` : '');
   function page(title, eyebrow, heading, text, body, action = '') {
     if (pageTitle) pageTitle.textContent = `${sub().name} · ${title}`;
-    content.innerHTML = `<div class="page-wrap nsub-page"><div class="hero-row"><div><span class="eyebrow">${esc(eyebrow)}</span><h1>${heading}</h1><p>${esc(text)}</p></div>${action}</div>${body}</div>`;
+    content.innerHTML = `<div class="page-wrap nsub-page"><div class="hero-row"><div><span class="eyebrow">${esc(eyebrow)}</span><h1>${heading}</h1><p>${esc(text)}</p></div>${action}</div>${gameRow(title)}${body}</div>`;
     window.scrollTo?.(0, 0);
   }
   const btn = (action, label, primary = false) => `<button type="button" class="${primary ? 'primary-btn' : 'secondary-btn'}" data-nsub-do="${esc(action)}">${label}</button>`;

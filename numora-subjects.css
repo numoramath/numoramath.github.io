@@ -197,3 +197,5 @@ body.dark .nsub-feedback.bad,body[data-theme=dark] .nsub-feedback.bad{color:#ff9
 .nsub-cross-clues button{width:100%;padding:9px 10px;border:0;border-radius:8px;background:none;color:var(--ink);font:400 15px/1.4 'DM Sans',sans-serif;text-align:left;cursor:pointer}
 .nsub-cross-clues button.on{background:color-mix(in srgb,var(--violet) 13%,var(--paper))}
 .nsub-cross-clues button.done,.nsub-cross-clues small{color:var(--muted)}
+.nsub-games{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.nsub-games .nsub-pill{padding:9px 13px}

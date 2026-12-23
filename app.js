@@ -346,6 +346,7 @@ function matchedHint(){
   // When the question already shows the same number, only the result after "=" is hidden.
   let hidden=text.replace(find('(?<=(?:[=≈]|\\b(?:is|are|was|gives|makes|get|equals))\\s*\\$?)'),'?');
   if(hidden===text||!find('').test(prompt))hidden=text.replace(find(''),'?');
+  if(/\^\s*x/.test(prompt))hidden=hidden.replace(find('(?<=\\^)'),'?').replace(new RegExp(`\\^${size}(?!\\d)`,'g'),'^?');
   // Checks that the answer isn't still there in another form, such as 0.50 for 1/2.
   const value=text=>Math.abs(answerValue(text.replace(/,/g,'').trim())),goal=value(plain),given=(prompt.match(/\d[\d,]*(?:\.\d+)?/g)||[]).map(value);
   const numbers=[...(hidden.match(/\d+\s*\/\s*\d+/g)||[]),...(hidden.match(/\d[\d,]*(?:\.\d+)?/g)||[])].map(value);
