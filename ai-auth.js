@@ -134,9 +134,8 @@ function aiSignIn(email, name) {
   localStorage.setItem('numoraUser', cleanName);
   localStorage.setItem('numoraAIEmail', email);
   localStorage.setItem('numoraAIUser', cleanName);
-  aiAuth$('#accountName').textContent = cleanName;
+  aiShowName(cleanName);
   aiAuth$('#accountStatus').textContent = 'Chats saved on this device';
-  aiAuth$('#avatar').textContent = cleanName.trim().slice(0, 2).toUpperCase();
   aiAuth$('#loginBtn').classList.add('hidden');
   aiAuth$('#signupBtn').classList.add('hidden');
   aiAuth$('#signoutBtn').classList.remove('hidden');
@@ -260,9 +259,8 @@ if (aiFirstVisit && !window.NUMORA_CLERK_PUBLISHABLE_KEY && !(aiCurrentEmail && 
 } else if (localStorage.getItem('numoraAIUser')) {
   const legacyName = aiCurrentAccount?.username || localStorage.getItem('numoraUser') || localStorage.getItem('numoraAIUser');
   localStorage.setItem('numoraAIUser', legacyName);
-  aiAuth$('#accountName').textContent = legacyName;
+  aiShowName(legacyName);
   aiAuth$('#accountStatus').textContent = 'Chats saved on this device';
-  aiAuth$('#avatar').textContent = legacyName.trim().slice(0, 2).toUpperCase();
   aiAuth$('#loginBtn').classList.add('hidden');
   aiAuth$('#signupBtn').classList.add('hidden');
   aiAuth$('#signoutBtn').classList.remove('hidden');

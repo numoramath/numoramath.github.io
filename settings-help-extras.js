@@ -305,7 +305,9 @@
     const defaultLessonLen = Number(localStorage.getItem('numoraDefaultLessonLength') || 10);
     const weeklyGoal = Number(localStorage.getItem('numoraWeeklyGoal') || 25);
     const speechRate = localStorage.getItem('numoraSpeechRate') || '1';
-    const displayName = localStorage.getItem('numoraUser') || 'Guest';
+    let nickname = '';
+    try { nickname = JSON.parse(localStorage.getItem('numoraMySpace') || '{}').nick || ''; } catch {}
+    const displayName = nickname || localStorage.getItem('numoraUser') || 'Guest';
     const grades = Object.keys(window.gradeSkillNames || { 'Pre-K': [] });
 
     let savedSkillsCount = 0, mistakesCount = 0, queueCount = 0;
@@ -506,7 +508,7 @@
       </ul>
     </div>`;
 
-    const user = localStorage.getItem('numoraUser') || 'Guest';
+    const user = numoraShownName(localStorage.getItem('numoraUser') || 'Guest');
     const grade = localStorage.getItem('numoraGrade') || 'Pre-K';
     const xp = localStorage.getItem('numoraXP') || '0';
     const lang = localStorage.getItem('numoraLanguage') === 'es' ? 'Español' : 'English';
@@ -707,13 +709,15 @@
 
     if (target.closest('[data-save-display-name]')) {
       const input = document.querySelector('[data-display-name-input]');
-      const next = input?.value.trim().slice(0, 20);
+      const next = input?.value.replace(/[<>&"]/g, '').trim().slice(0, 20);
       if (!next || next.length < 2) {
         window.showToast?.(isEs() ? 'Escribe un nombre de al menos 2 letras.' : 'Enter a name with at least 2 characters.');
         return;
       }
-      window.userName = next;
-      localStorage.setItem('numoraUser', next);
+      // Same nickname as My space. The account's own name comes back at each log in, so it can't hold this.
+      let space = {};
+      try { space = JSON.parse(localStorage.getItem('numoraMySpace') || '{}') || {}; } catch {}
+      localStorage.setItem('numoraMySpace', JSON.stringify({ ...space, nick: next }));
       window.syncProfile?.();
       window.saveCurrentAccountProgress?.();
       window.showToast?.(isEs() ? 'Nombre actualizado.' : 'Display name updated.');

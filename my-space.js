@@ -545,6 +545,7 @@
       if (key === 'journal') { const j = { ...(log().journal || {}) }; if (v.trim()) j[today()] = v; else delete j[today()]; setLog({ journal: Object.fromEntries(Object.entries(j).sort().slice(-30)) }); return; }
       if (key === 'number') { const n = Number(v), ok = v !== '' && Number.isInteger(n) && n >= 0 && n <= 9999; out('number', ok ? numberFacts(n).map(f => `<li>${f}</li>`).join('') : '<li>Type a number from 0 to 9999.</li>', true); if (ok || v === '') setPref({ number: v }); }
       else setPref({ [key]: key === 'nick' ? cleanName(v) : v.trim() });
+      if (key === 'nick') window.syncProfile?.();
       if (key === 'nick' && !prefs().private) { out('name', `${shownName()}’s space`); content.querySelector('.ms-face').textContent = shownName().slice(0, 2).toUpperCase(); }
       if (key === 'motto') out('motto', v.trim() || 'Your profile, plans, games and helpers.');
       redraw('meter');

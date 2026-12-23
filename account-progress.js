@@ -17,3 +17,12 @@ function numoraClerkAccount(user,existing){
   const now=new Date(),joinedAt=[now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');
   return {email,name,isNew:!existing&&!cloud,account:{joinedAt,language:'en',...(existing||{}),username:name,progress}};
 }
+/* The name to show on screen: the nickname when there is one, or "Learner" when "Hide my name" is on.
+   The real account name stays in numoraUser. */
+function numoraShownName(name){
+  let space={};
+  try{space=JSON.parse(localStorage.getItem('numoraMySpace')||'{}')||{};}catch{}
+  if(space.private)return 'Learner';
+  const clean=value=>String(value||'').replace(/[<>]/g,'').trim();
+  return clean(space.nick)||clean(name)||'Learner';
+}

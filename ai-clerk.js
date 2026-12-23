@@ -57,8 +57,7 @@
   };
 
   function showLoggedIn(account) {
-    $('#accountName').textContent = account.name;
-    $('#avatar').textContent = account.name.slice(0, 2).toUpperCase();
+    aiShowName(account.name);
     localStorage.setItem('numoraUser', account.name);
     localStorage.setItem('numoraAIUser', account.name);
     const ends = clerk.session?.expireAt ? new Date(clerk.session.expireAt) : null;
@@ -116,6 +115,8 @@
   // Another tab logged in, logged out or changed account.
   window.addEventListener('storage', event => {
     if (event.key === 'numoraActiveEmail' && (event.newValue || '').trim().toLowerCase() !== shownEmail()) location.reload();
+    // The nickname was changed on the main page.
+    if (event.key === 'numoraMySpace' && active()) aiShowName(localStorage.getItem('numoraUser'));
   });
   const shownEmail = () => String(window.aiChatStorageKey || '').split('numoraAIChats:')[1] || '';
 

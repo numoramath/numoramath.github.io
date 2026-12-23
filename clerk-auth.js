@@ -282,6 +282,7 @@
 
   // The AI page or another tab changed who is logged in, so load that person's work.
   window.addEventListener('storage', event => {
+    if (event.key === 'numoraMySpace') window.syncProfile?.();
     if (event.key !== 'numoraActiveEmail' || isGuestSession()) return;
     if ((event.newValue || '') !== (event.oldValue || '')) location.reload();
   });
