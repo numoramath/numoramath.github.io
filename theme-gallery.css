@@ -7,6 +7,7 @@ body[data-theme-look][data-theme-look] :is(.sidebar, .topbar) { background: var(
 body[data-theme-look][data-theme-look]:not([data-card-glass="true"]) :is(.card, .skill-card, .question-card) { background-color: var(--paper); color: var(--ink); }
 body[data-theme-look][data-theme-look] :is(.utility-panel:not(.help-panel), .setting-check, .setting-row, .theme-option, .help-faq-item) { background-color: var(--paper); color: var(--ink); }
 body[data-theme-look][data-theme-look] .continue-card { background: linear-gradient(135deg, var(--paper) 48%, color-mix(in srgb, var(--violet) 14%, var(--paper))); }
+body[data-theme-look][data-theme="dark"] .stat-icon { color: #14202e; }
 body[data-theme-look] .season-wave:after { color: color-mix(in srgb, var(--violet) 20%, var(--paper)); }
 body[data-theme-look][data-theme-look] .profile-chip { background: var(--wash); }
 body[data-theme-look][data-theme-look] .secondary-btn { background: var(--paper); color: var(--ink); }

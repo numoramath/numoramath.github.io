@@ -21,7 +21,17 @@
     { id: 'lava-volcano', label: 'Lava Volcano', icon: '🌋', accent: 'coral', dark: true },
     { id: 'northern-lights', label: 'Northern Lights', icon: '🌠', accent: 'teal', dark: true },
     { id: 'chalkboard', label: 'Chalkboard', icon: '🍎', accent: 'amber', dark: true },
-    { id: 'blueprint', label: 'Blueprint', icon: '📐', accent: 'coral', dark: true }
+    { id: 'blueprint', label: 'Blueprint', icon: '📐', accent: 'coral', dark: true },
+    { id: 'new-year', label: 'New Year', icon: '🎆', accent: 'gold', dark: true, holiday: true },
+    { id: 'valentines', label: 'Valentine’s Day', icon: '💖', accent: 'crimson', dark: false, holiday: true },
+    { id: 'st-patricks', label: 'St. Patrick’s Day', icon: '🍀', accent: 'teal', dark: false, holiday: true },
+    { id: 'easter', label: 'Easter', icon: '🐰', accent: 'plum', dark: false, holiday: true },
+    { id: 'fourth-of-july', label: 'Fourth of July', icon: '🎇', accent: 'crimson', dark: false, holiday: true },
+    { id: 'halloween', label: 'Halloween', icon: '🎃', accent: 'amber', dark: true, holiday: true },
+    { id: 'diwali', label: 'Diwali', icon: '🪔', accent: 'gold', dark: true, holiday: true },
+    { id: 'thanksgiving', label: 'Thanksgiving', icon: '🦃', accent: 'coral', dark: false, holiday: true },
+    { id: 'hanukkah', label: 'Hanukkah', icon: '🕎', accent: 'sky', dark: true, holiday: true },
+    { id: 'christmas', label: 'Christmas', icon: '🎄', accent: 'crimson', dark: true, holiday: true }
   ];
 
   function ensureOrbs() {

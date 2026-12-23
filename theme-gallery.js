@@ -30,12 +30,24 @@
     'lava-volcano': ['radial-gradient(circle at 50% 110%,#d9480f,#6d1a12 42%,#240d0e 82%)', '#35171a', '#4a2222', '#ffeee6'],
     'northern-lights': ['linear-gradient(160deg,#07162b,#0e4450 35%,#1f6a56 55%,#41307a 80%,#0b1330)', '#13283f', '#1b3753', '#e8fbf4'],
     'chalkboard': ['radial-gradient(circle at 30% 20%,#2f5a4b,#1f3f34 70%)', '#28503f', '#32614d', '#f7faf2'],
-    'blueprint': [`${squares},#123a7a`, '#16458f', '#1c52a5', '#eef5ff']
+    'blueprint': [`${squares},#123a7a`, '#16458f', '#1c52a5', '#eef5ff'],
+    'new-year': ['radial-gradient(circle at 80% 5%,#5b4a1a,transparent 45%),linear-gradient(160deg,#0d0c26,#2a2359 60%,#110f2e)', '#1d1b3f', '#2a2755', '#fdf8e6'],
+    'valentines': ['linear-gradient(150deg,#ffc2d1,#ffe0e8 50%,#ffb8c9)', '#fffafb', '#ffe9ee', '#4d1226'],
+    'st-patricks': ['linear-gradient(150deg,#b8ebc2,#e2f7c4 60%,#c5efb5)', '#fcfffa', '#e6f6e4', '#12351f'],
+    'easter': ['linear-gradient(135deg,#dccfff,#ffd6ea 35%,#fff3b8 68%,#c6f3dd)', '#ffffff', '#f8f1fd', '#35284f'],
+    'fourth-of-july': ['linear-gradient(160deg,#c3d6ff,#ffffff 50%,#ffcaca)', '#ffffff', '#eef3ff', '#14234a'],
+    'halloween': ['radial-gradient(circle at 50% 112%,#b4530a,#43205c 45%,#170c26 85%)', '#2b1838', '#3b234b', '#fff1e0'],
+    'diwali': ['radial-gradient(circle at 50% 0%,#97306f,#4d1663 50%,#270b3a)', '#431753', '#542266', '#fff3d9'],
+    'thanksgiving': ['linear-gradient(150deg,#f6cf98,#fbe7bf 50%,#efb98b)', '#fffaf2', '#fbecd6', '#43240f'],
+    'hanukkah': ['linear-gradient(160deg,#0c2558,#1d4f9f 60%,#0f2f6b)', '#143473', '#1d4189', '#eef5ff'],
+    'christmas': ['linear-gradient(150deg,#0c3a25,#17603a 45%,#6d1626)', '#143d2d', '#1d4f3b', '#fff8ee']
   };
   // Little pictures that float behind the page.
   const FRIENDS = {
     'popsicle-party': '🍦🍓🍊🍧', 'rainbow-day': '🌈☁️🌟🎈', 'honey-bee': '🐝🍯🌼🐝', 'dino-land': '🦖🌿🦕🥚', 'cherry-blossom': '🌸🌸🐦🌸',
-    'under-the-sea': '🐠🐙🫧🐢', 'lava-volcano': '🌋🔥🪨🔥', 'northern-lights': '🌠⭐🦌🌲', 'chalkboard': '✏️📐🍎➗', 'blueprint': '📐📏⚙️🚀',
+    'under-the-sea': '🐠🐙🫧🐢', 'lava-volcano': '🌋🔥🪨🔥', 'northern-lights': '🌠⭐🦌🌲', 'chalkboard': '✏️📐🍎➗', 'new-year': '🎆🎉🕛🥳', 'valentines': '💖🌹💌🍫', 'st-patricks': '🍀🌈🪙🎩', 'easter': '🐰🥚🐣🌷', 'fourth-of-july': '🎇🎆⭐🌭',
+    'halloween': '🎃👻🦇🍬', 'diwali': '🪔🎆🌼✨', 'thanksgiving': '🦃🥧🌽🍁', 'hanukkah': '🕎🕯️🍩⭐', 'christmas': '🎄🎁🎅🦌',
+    'blueprint': '📐📏⚙️🚀',
     'ocean-breeze': '🌊🐚', 'sunset-glow': '🌅🌴', 'forest-mint': '🌿🍃', 'candy-pop': '🍬🍭', 'lavender-dream': '💜🦋', 'paper-sepia': '📜🪶', 'arctic-frost': '🧊🐧',
     'midnight-neon': '⚡💡', 'retro-arcade': '🕹️👾', 'galaxy-space': '🪐🚀', 'cyber-gold': '🪙✨'
   };
@@ -48,7 +60,7 @@
     try { v = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch {}
     const own = (Array.isArray(v.own) ? v.own : []).filter(t => t && /^mine-\w+$/.test(t.id) && hex(t.bg) && hex(t.paper) && hex(t.accent)).slice(0, MAX_OWN)
       .map(t => ({ id: t.id, name: String(t.name || 'My theme').slice(0, 20), icon: ICONS.includes(t.icon) ? t.icon : ICONS[0], bg: hex(t.bg), paper: hex(t.paper), accent: hex(t.accent) }));
-    return { favs: Array.isArray(v.favs) ? v.favs.filter(x => typeof x === 'string') : [], own, mode: ['daily', 'daynight'].includes(v.mode) ? v.mode : 'off', day: String(v.day || 'rainbow-day'), night: String(v.night || 'galaxy-space'), friends: v.friends !== false };
+    return { favs: Array.isArray(v.favs) ? v.favs.filter(x => typeof x === 'string') : [], own, mode: ['daily', 'daynight', 'holiday'].includes(v.mode) ? v.mode : 'off', day: String(v.day || 'rainbow-day'), night: String(v.night || 'galaxy-space'), base: String(v.base || 'default'), friends: v.friends !== false };
   }
   function put(change) {
     localStorage.setItem(KEY, JSON.stringify({ ...state(), ...change }));
@@ -115,12 +127,38 @@
     friends(on ? preset.id : '');
   }
 
-  /* ---------- themes that change by themselves ---------- */
-  function wanted(date = new Date()) {
+  /* ---------- holidays ---------- */
+  const DIWALI = { 2026: [11, 8], 2027: [10, 29], 2028: [10, 17], 2029: [11, 5], 2030: [10, 26] }; // follows the moon, so it is a list
+  function easterDay(y) {
+    const a = y % 19, b = Math.floor(y / 100), c = y % 100, h = (19 * a + b - Math.floor(b / 4) - Math.floor((b - Math.floor((b + 8) / 25) + 1) / 3) + 15) % 30;
+    const l = (32 + 2 * (b % 4) + 2 * Math.floor(c / 4) - h - c % 4) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451), n = h + l - 7 * m + 114;
+    return [Math.floor(n / 31), n % 31 + 1];
+  }
+  const hebrew = new Intl.DateTimeFormat('en-u-ca-hebrew', { day: 'numeric', month: 'long', timeZone: 'UTC' });
+  function holiday(date = new Date()) {
+    const y = date.getFullYear(), now = Date.UTC(y, date.getMonth(), date.getDate()), day = 864e5;
+    // From this many days before the holiday until this many days after it.
+    const near = ([month, d], before, after = 0) => { const gap = Math.round((now - Date.UTC(y, month - 1, d)) / day); return gap >= -before && gap <= after; };
+    // Hanukkah starts the evening before 25 Kislev and lasts eight days.
+    const isHanukkah = () => { for (let i = -1; i < 8; i++) { const p = Object.fromEntries(hebrew.formatToParts(now - i * day).map(x => [x.type, x.value])); if (p.month === 'Kislev' && p.day === '25') return true; } return false; };
+    if (near([12, 31], 0) || near([1, 1], 0, 1)) return 'new-year';
+    if (near([2, 14], 7)) return 'valentines';
+    if (near([3, 17], 3)) return 'st-patricks';
+    if (near(easterDay(y), 6, 1)) return 'easter';
+    if (near([7, 4], 3)) return 'fourth-of-july';
+    if (DIWALI[y] && near(DIWALI[y], 2, 2)) return 'diwali';
+    if (near([10, 31], 14)) return 'halloween';
+    if (near([11, 22 + (11 - new Date(y, 10, 1).getDay()) % 7], 6)) return 'thanksgiving';
+    if (isHanukkah()) return 'hanukkah';
+    return near([12, 25], 12, 1) ? 'christmas' : '';
+  }
+
+  /* ---------- themes that change by themselves ---------- */  function wanted(date = new Date()) {
     const s = state();
     if (s.mode === 'daynight') return find(date.getHours() >= 7 && date.getHours() < 19 ? s.day : s.night)?.id || '';
+    if (s.mode === 'holiday') return holiday(date) || find(s.base)?.id || 'default';
     if (s.mode !== 'daily') return '';
-    const list = PRESETS.filter(p => p.id !== 'default' && !p.own), day = Math.floor((date - date.getTimezoneOffset() * 6e4) / 864e5);
+    const list = PRESETS.filter(p => p.id !== 'default' && !p.own && !p.holiday), day = Math.floor((date - date.getTimezoneOffset() * 6e4) / 864e5);
     return list[day * 8 % list.length].id; // 8 and 21 share no factor, so every theme gets a turn
   }
   function auto() {
@@ -151,7 +189,7 @@
       <button type="button" class="tg-heart" data-tg-fav="${p.id}" aria-pressed="${fav}" aria-label="${fav ? 'Remove from' : 'Add to'} favorites: ${esc(p.label)}">${fav ? '♥' : '♡'}</button>
       ${p.own ? `<div class="tg-own"><button type="button" data-tg-edit="${p.id}">Edit</button><button type="button" data-tg-delete="${p.id}">Delete</button></div>` : ''}</div>`;
   }
-  const FILTERS = { all: 'All', light: 'Light', dark: 'Dark', fav: '♥ Favorites', own: 'My themes' };
+  const FILTERS = { all: 'All', light: 'Light', dark: 'Dark', holiday: '🎉 Holidays', fav: '♥ Favorites', own: 'My themes' };
 
   function maker() {
     if (!editing) return state().own.length < MAX_OWN ? '<button type="button" class="secondary-btn" data-tg-new>＋ Make my own theme</button>' : `<p class="tg-note">You have ${MAX_OWN} of your own themes. Delete one to make another.</p>`;
@@ -172,7 +210,7 @@
 
   function draw() {
     const s = state(), now = current(), y = dialog.querySelector('.tg-body')?.scrollTop || 0;
-    const list = PRESETS.filter(p => filter === 'light' ? !p.dark : filter === 'dark' ? p.dark : filter === 'fav' ? s.favs.includes(p.id) : filter === 'own' ? p.own : true);
+    const list = PRESETS.filter(p => filter === 'light' ? !p.dark : filter === 'dark' ? p.dark : filter === 'fav' ? s.favs.includes(p.id) : filter === 'own' ? p.own : filter === 'holiday' ? p.holiday : true);
     const choose = (name, value, label) => `<label>${label}<select data-tg-set="${name}">${PRESETS.map(p => `<option value="${p.id}"${p.id === value ? ' selected' : ''}>${p.icon} ${esc(p.label)}</option>`).join('')}</select></label>`;
     const changed = before && snapshot().slice(0, 3).some(([k, v], i) => v !== before[i][1]);
     dialog.innerHTML = `<header><h2>🎨 Theme gallery</h2><button type="button" class="tg-close" data-tg-close aria-label="Close">×</button></header>
@@ -182,6 +220,7 @@
       <section><h3>Change by itself</h3><label class="tg-check"><input type="radio" name="tg-mode" value="off"${s.mode === 'off' ? ' checked' : ''}> Off. Keep the theme I pick</label>
         <label class="tg-check"><input type="radio" name="tg-mode" value="daily"${s.mode === 'daily' ? ' checked' : ''}> Theme of the day. A new one every day</label>
         <label class="tg-check"><input type="radio" name="tg-mode" value="daynight"${s.mode === 'daynight' ? ' checked' : ''}> Day and night themes. They swap at 7 AM and 7 PM</label>
+        <label class="tg-check"><input type="radio" name="tg-mode" value="holiday"${s.mode === 'holiday' ? ' checked' : ''}> Holiday themes. They turn on near each holiday, then your own theme comes back</label>
         ${s.mode === 'daynight' ? `<div class="tg-row tg-pair">${choose('day', s.day, '☀️ Day')}${choose('night', s.night, '🌙 Night')}</div>` : ''}</section>
       <section><h3>Extras</h3><label class="tg-check"><input type="checkbox" data-tg-friends${s.friends ? ' checked' : ''}> Theme friends. Little pictures float behind the page</label></section></div>
       <footer><button type="button" class="secondary-btn" data-tg-back${changed ? '' : ' disabled'}>↩ Go back</button><button type="button" class="secondary-btn" data-tg-random>🎲 Surprise me</button><button type="button" class="primary-btn" data-tg-close>Done</button></footer>`;
@@ -245,7 +284,7 @@
   function change(event) {
     const t = event.target;
     if (t.name === 'tg-mode') {
-      put({ mode: t.value });
+      put(t.value === 'holiday' ? { mode: t.value, base: current() } : { mode: t.value });
       // My space has its own "Dark at night", and the two would fight.
       if (t.value === 'daynight') { try { const space = JSON.parse(localStorage.getItem('numoraMySpace') || '{}'); if (space.night) { localStorage.setItem('numoraMySpace', JSON.stringify({ ...space, night: false })); window.saveCurrentAccountProgress?.(); } } catch {} }
       auto();
@@ -273,6 +312,6 @@
     open();
   });
 
-  window.numoraThemeGallery = { open, wanted, ownLook, contrast, LOOKS };
+  window.numoraThemeGallery = { open, wanted, holiday, ownLook, contrast, LOOKS };
   window.numoraThemeLook();
 })();
