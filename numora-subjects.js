@@ -20,7 +20,7 @@
   const VIEWS = [
     ['home', '⌂', 'My learning'], ['library', '◈', 'Skill library'], ['saved', '☆', 'Saved skills'],
     ['vocab', '▤', 'Vocabulary'], ['cards', '🗂', 'Flashcards'], ['lab', '🧪', ''], ['lab2', '🧩', ''],
-    ['match', '🔗', 'Match up'], ['scramble', '🔤', 'Word scramble'], ['truth', '⚖️', 'True or false'], ['mixed', '✎', 'Mixed quiz'], ['challenge', '⏱', 'Timed challenge'], ['review', '↺', 'Review lessons'],
+    ['match', '🔗', 'Match up'], ['scramble', '🔤', 'Word scramble'], ['truth', '⚖️', 'True or false'], ['hunt', '🔎', 'Word search'], ['mixed', '✎', 'Mixed quiz'], ['challenge', '⏱', 'Timed challenge'], ['review', '↺', 'Review lessons'],
     ['mistakes', '📓', 'Mistake notebook'], ['missed', '🎯', 'Words I missed'], ['weekly', '🏁', 'Weekly mix'], ['progress', '◒', 'Progress'], ['badges', '✹', 'Badges'], ['notes', '📝', 'My notes']
   ];
 
@@ -192,7 +192,7 @@
       page('My learning', `NUMORA ${sub().name.toUpperCase()}`, `${sub().icon} Welcome to Numora ${esc(sub().name)}`, sub().tagline,
         `${levelPicker(s)}<div class="nsub-home"><section class="card nsub-next">${main}</section><section class="card nsub-snap"><h3>Your ${esc(sub().name)} snapshot</h3><dl><div><dt>Answer accuracy</dt><dd>${s.a ? Math.round(s.c / s.a * 100) + '%' : '—'}</dd></div><div><dt>${esc(sub().name)} streak</dt><dd>${streakOf(s)} day${streakOf(s) === 1 ? '' : 's'}</dd></div><div><dt>Correct today</dt><dd>${today} of ${goal}</dd></div><div><dt>Lessons finished</dt><dd>${finished} of ${levelLessons.length}</dd></div></dl></section></div>${wordCard(s)}${dailyCard(s)}
         <div class="section-heading"><h2>${esc(LEVELS[s.lv])} lessons</h2>${btn('view:library', 'See all lessons')}</div>${grid(levelLessons, s)}
-        <div class="section-heading"><h2>More ways to learn</h2></div><div class="nsub-tools">${['lab', 'lab2', 'match', 'scramble', 'truth', 'cards', 'challenge', 'mixed', 'weekly', 'missed'].map(id => { const v = VIEWS.find(x => x[0] === id); return `<button type="button" class="card" data-nsub-do="view:${id}"><span>${v[1]}</span><strong>${esc(viewName(v))}</strong></button>`; }).join('')}</div>`);
+        <div class="section-heading"><h2>More ways to learn</h2></div><div class="nsub-tools">${['lab', 'lab2', 'match', 'scramble', 'truth', 'hunt', 'cards', 'challenge', 'mixed', 'weekly', 'missed'].map(id => { const v = VIEWS.find(x => x[0] === id); return `<button type="button" class="card" data-nsub-do="view:${id}"><span>${v[1]}</span><strong>${esc(viewName(v))}</strong></button>`; }).join('')}</div>`);
     },
     library() {
       const s = state();
@@ -234,6 +234,7 @@
       page('Mistake notebook', 'LEARN FROM EACH TRY', 'Mistake notebook', 'Questions you missed. Get one right in practice and it leaves the list.',
         list.length ? `<div class="nsub-row nsub-left">${btn('fix-mistakes', `Practice ${list.length > 10 ? '10 of ' : ''}${list.length} missed question${list.length === 1 ? '' : 's'} →`, true)}</div>${list.map(m => `<article class="card nsub-mistake"><span class="skill-tag">${esc(m.lesson)}</span><h3>${esc(m.q)}</h3><p>You chose <strong>${esc(m.w)}</strong>. The answer is <strong>${esc(m.a)}</strong>.</p></article>`).join('')}` : empty('📓', 'No mistakes to review', 'Questions you miss will be saved here automatically.', btn('view:home', 'Back to my learning', true)));
     },
+    hunt() { startHunt(); },
     missed() {
       const s = state(), found = s.mw.map(findWord).filter(Boolean);
       page('Words I missed', 'ONE MORE TRY', 'Words I missed', 'Words you got wrong in a quiz or a game. Get one right and it leaves the list.',
@@ -351,11 +352,23 @@
     const q = quiz.queue[0], timed = quiz.kind === 'challenge';
     quiz.choice = null;
     quiz.answered = false;
+    const hints = !timed && quiz.kind !== 'weekly' && q.choices.length > 2;
     if (pageTitle) pageTitle.textContent = `${sub().name} · ${quiz.title}`;
-    content.innerHTML = `<div class="page-wrap nsub-page"><div class="nsub-meta">${btn('quit', '← Leave')}${timed ? `<strong id="nsub-clock">${Math.max(0, Math.ceil((quiz.ends - Date.now()) / 1000))}s left</strong><span>Score: ${quiz.right}</span>` : `<span>Question ${quiz.done + 1} of ${quiz.total}</span>`}</div>${timed ? '' : bar(quiz.done / quiz.total * 100)}<section class="card nsub-question"><span class="skill-tag">${DATA[q.from || subjectId].icon} ${esc(q.lesson)}</span><h1>${esc(q.q)}</h1><div class="nsub-choices">${q.choices.map((c, i) => `<button type="button" aria-pressed="false" data-nsub-choice="${i}">${esc(cap(c))}</button>`).join('')}</div><div class="nsub-feedback" role="status"></div>${timed ? '' : `<div class="nsub-row">${btn('check', 'Check answer', true)}</div>`}</section></div>`;
+    content.innerHTML = `<div class="page-wrap nsub-page"><div class="nsub-meta">${btn('quit', '← Leave')}${timed ? `<strong id="nsub-clock">${Math.max(0, Math.ceil((quiz.ends - Date.now()) / 1000))}s left</strong><span>Score: ${quiz.right}</span>` : `<span>Question ${quiz.done + 1} of ${quiz.total}</span>`}</div>${timed ? '' : bar(quiz.done / quiz.total * 100)}<section class="card nsub-question"><span class="skill-tag">${DATA[q.from || subjectId].icon} ${esc(q.lesson)}</span><h1>${esc(q.q)}</h1><div class="nsub-choices">${q.choices.map((c, i) => `<button type="button" aria-pressed="false" data-nsub-choice="${i}">${esc(cap(c))}</button>`).join('')}</div><div class="nsub-feedback" role="status"></div>${timed ? '' : `<div class="nsub-row">${btn('check', 'Check answer', true)}${hints ? btn('hint', '💡 Hint') : ''}</div>`}</section></div>`;
+  }
+  // A hint takes away two wrong answers. One hint for each question.
+  function giveHint() {
+    if (!quiz || quiz.answered) return;
+    const q = quiz.queue[0], buttons = [...content.querySelectorAll('[data-nsub-choice]')];
+    const wrong = shuffle(q.choices.map((c, i) => i).filter(i => q.choices[i] !== q.a)).slice(0, 2);
+    wrong.forEach(i => { buttons[i].disabled = true; buttons[i].classList.add('gone'); buttons[i].classList.remove('selected'); buttons[i].setAttribute('aria-pressed', 'false'); });
+    if (wrong.includes(quiz.choice)) quiz.choice = null;
+    content.querySelector('[data-nsub-do="hint"]')?.remove();
+    content.querySelector('.nsub-feedback').textContent = '💡 Two wrong answers are gone. Which one is left?';
+    buttons.find(b => !b.disabled)?.focus({ preventScroll: true });
   }
   function chooseAnswer(index) {
-    if (!quiz || quiz.answered) return;
+    if (!quiz || quiz.answered || content.querySelector(`[data-nsub-choice="${index}"]`)?.disabled) return;
     quiz.choice = index;
     content.querySelectorAll('[data-nsub-choice]').forEach((b, i) => { b.classList.toggle('selected', i === index); b.setAttribute('aria-pressed', String(i === index)); });
     if (quiz.kind === 'challenge') checkAnswer();
@@ -396,6 +409,7 @@
     const feedback = content.querySelector('.nsub-feedback');
     feedback.className = `nsub-feedback ${ok ? 'good' : 'bad'}`;
     feedback.textContent = ok ? `✓ Correct! ${q.exp}` : `Not quite. ${q.exp}${oneTry ? '' : ' You’ll see this one again.'}`;
+    content.querySelector('[data-nsub-do="hint"]')?.remove();
     const next = content.querySelector('[data-nsub-do="check"]');
     next.textContent = quiz.done >= quiz.total ? 'Finish ✓' : 'Next question →';
   }
@@ -525,6 +539,88 @@
     if (!event.target.matches('[data-nsub-scramble]')) return;
     event.preventDefault();
     checkScramble();
+  });
+
+  // ---------- word search: tap the first letter of a word, then the last ----------
+  const HUNT = 9;
+  let hunt = null;
+  function startHunt() {
+    const pool = shuffle(lessonsFor(state().lv).flatMap(l => l.facts).filter(([t]) => /^[A-Za-z]{3,9}$/.test(t)));
+    const facts = pool.filter((f, i) => pool.findIndex(g => g[0].toLowerCase() === f[0].toLowerCase()) === i).slice(0, 6);
+    let grid = null;
+    while (!grid) grid = placeWords(facts.map(f => f[0].toUpperCase()));
+    hunt = { facts, grid, found: [], cells: [], first: -1, at: 0, shown: false, right: 0, note: 'Tap the first letter of a word, then its last letter.' };
+    renderHunt();
+  }
+  function placeWords(list) {
+    const grid = Array(HUNT * HUNT).fill(''), any = n => Math.floor(Math.random() * n);
+    for (const word of [...list].sort((a, b) => b.length - a.length)) {
+      let placed = false;
+      for (let tries = 0; tries < 200 && !placed; tries++) {
+        const [dr, dc] = [[0, 1], [1, 0], [1, 1]][any(3)], r = any(HUNT - dr * (word.length - 1)), c = any(HUNT - dc * (word.length - 1));
+        const cells = [...word].map((_, i) => (r + dr * i) * HUNT + c + dc * i);
+        if (cells.every((cell, i) => !grid[cell] || grid[cell] === word[i])) { cells.forEach((cell, i) => { grid[cell] = word[i]; }); placed = true; }
+      }
+      if (!placed) return null;
+    }
+    // No vowels here, so the extra letters can't spell anything by accident.
+    return grid.map(letter => letter || 'BCDFGHKLMNPRSTVWXZ'[any(18)]);
+  }
+  // The cells from one letter to another, or null when they are not in a straight line.
+  function lineOf(from, to) {
+    const r = Math.floor(from / HUNT), c = from % HUNT, down = Math.floor(to / HUNT) - r, across = to % HUNT - c, steps = Math.max(Math.abs(down), Math.abs(across));
+    if (!steps || (down && across && Math.abs(down) !== Math.abs(across))) return null;
+    return Array.from({ length: steps + 1 }, (_, i) => (r + Math.sign(down) * i) * HUNT + c + Math.sign(across) * i);
+  }
+  function renderHunt() {
+    const { facts, grid, found, cells, first, note, shown } = hunt, over = found.length === facts.length;
+    page('Word search', 'FIND THE HIDDEN WORDS', 'Word search', 'Read each clue, then find its word. Words go across, down or slanted.',
+      `${levelPicker(state())}<section class="card nsub-hunt"><p role="status">${esc(note)}</p><div class="nsub-hunt-grid" role="group" aria-label="Letters">${grid.map((letter, i) => `<button type="button" class="${cells.includes(i) ? 'found' : ''}${i === first ? ' picked' : ''}" data-nsub-do="hunt:cell:${i}" tabindex="${i === hunt.at ? 0 : -1}" aria-label="${letter}, row ${Math.floor(i / HUNT) + 1}, column ${i % HUNT + 1}${cells.includes(i) ? ', found' : ''}">${letter}</button>`).join('')}</div><div class="nsub-row">${over ? btn('view:hunt', 'Play again →', true) : `${btn('hunt:words', shown ? 'Hide the words' : 'Show the words')}${btn('hunt:reveal', 'Find one for me')}`}</div><ul>${facts.map(([term, clue], i) => `<li class="${found.includes(i) ? 'done' : ''}">${found.includes(i) || shown ? `<strong>${esc(term)}</strong>: ` : ''}${esc(cap(clue))} <small>(${term.length} letters)</small></li>`).join('')}</ul></section>`);
+  }
+  function huntFound(i, cells, mine) {
+    const term = hunt.facts[i][0], wins = hunt.found.push(i) === hunt.facts.length;
+    hunt.cells.push(...cells);
+    if (mine) { hunt.right++; recordAnswer(true); }
+    noteWord(term, mine);
+    hunt.note = `${mine ? '✓ You found' : 'Here it is:'} ${term}!${wins ? ` All done. You found ${hunt.right} of ${hunt.facts.length} yourself.` : ''}`;
+  }
+  function huntAct(what, cell) {
+    const top = window.scrollY, words = hunt.facts.map(f => f[0].toUpperCase()), left = words.map((w, i) => i).filter(i => !hunt.found.includes(i));
+    if (what === 'words') hunt.shown = !hunt.shown;
+    else if (what === 'reveal' && left.length) {
+      const i = left[0];
+      for (let from = 0; from < HUNT * HUNT; from++) {
+        const cells = [1, HUNT, HUNT + 1].map(step => from + step * (words[i].length - 1)).filter(to => to < HUNT * HUNT).map(to => lineOf(from, to)).find(line => line?.map(c => hunt.grid[c]).join('') === words[i]);
+        if (cells) { huntFound(i, cells, false); break; }
+      }
+      hunt.first = -1;
+    } else if (what === 'cell' && left.length) {
+      hunt.at = cell;
+      if (hunt.first < 0) { hunt.first = cell; hunt.note = 'Now tap the last letter.'; }
+      else if (hunt.first === cell) { hunt.first = -1; hunt.note = 'Tap the first letter of a word, then its last letter.'; }
+      else {
+        const cells = lineOf(hunt.first, cell), text = cells ? cells.map(c => hunt.grid[c]).join('') : '', back = [...text].reverse().join('');
+        const i = left.find(n => words[n] === text || words[n] === back);
+        hunt.first = -1;
+        if (i === undefined) hunt.note = cells ? 'That’s not one of the words. Try again!' : 'Words are in a straight line. Try again!';
+        else huntFound(i, cells, true);
+      }
+    }
+    renderHunt();
+    window.scrollTo(0, top);
+    (hunt.found.length === hunt.facts.length ? content.querySelector('[data-nsub-do="view:hunt"]') : what === 'cell' ? content.querySelector(`[data-nsub-do="hunt:cell:${hunt.at}"]`) : content.querySelector(`[data-nsub-do="hunt:${what}"]`))?.focus({ preventScroll: true });
+  }
+  // The arrow keys move around the letters.
+  content.addEventListener('keydown', event => {
+    const move = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: HUNT, ArrowUp: -HUNT }[event.key], cell = event.target.closest?.('.nsub-hunt-grid button');
+    if (!move || !cell) return;
+    event.preventDefault();
+    const cells = [...cell.parentElement.children], from = cells.indexOf(cell), to = from + move;
+    if (to < 0 || to >= cells.length || (Math.abs(move) === 1 && Math.floor(to / HUNT) !== Math.floor(from / HUNT))) return;
+    cell.tabIndex = -1;
+    cells[to].tabIndex = 0;
+    cells[to].focus();
+    hunt.at = to;
   });
 
   // ---------- true or false: one miss ends the streak ----------
@@ -826,7 +922,7 @@
     document.body.style.setProperty('--violet', sub().color);
     document.body.style.setProperty('--violet-dark', sub().dark);
     nav.setAttribute('aria-label', `${sub().name} menu`);
-    nav.innerHTML = `<p class="nav-label">${esc(sub().name.toUpperCase())}</p>${VIEWS.map(([v, icon, name]) => `<button type="button" class="nav-item" data-nsub-do="view:${v}"><span>${icon}</span> ${esc(viewName([v, icon, name]))}</button>`).join('')}<p class="nav-label">MORE</p><button type="button" class="nav-item" data-nsub="math"><span>∑</span> Back to Math</button>`;
+    nav.innerHTML = `<p class="nav-label">${esc(sub().name.toUpperCase())}</p>${VIEWS.map(([v, icon, name]) => `<button type="button" class="nav-item" data-nsub-do="view:${v}"><span>${icon}</span> ${esc(viewName([v, icon, name]))}</button>`).join('')}<p class="nav-label">MORE</p><button type="button" class="nav-item" data-view="today-plan"><span>📋</span> Today’s plan</button><button type="button" class="nav-item" data-nsub="math"><span>∑</span> Back to Math</button>`;
     openView('home');
   }
 
@@ -863,6 +959,8 @@
     else if (name === 'daily') dailyAct(Number(arg));
     else if (name === 'practice') startLesson(arg);
     else if (name === 'check') checkAnswer();
+    else if (name === 'hint') giveHint();
+    else if (name === 'hunt') huntAct(arg, Number(extra));
     else if (name === 'quit') openView('home');
     else if (name === 'mixed') { quiz = { kind: 'mixed', title: 'Mixed quiz', total: Number(arg), done: 0, queue: mixedQuestions(Number(arg)), right: 0, tries: 0 }; renderQuestion(); }
     else if (name === 'fix-mistakes') {
@@ -934,4 +1032,11 @@
     }
   });
   markPills();
+  // For Today’s plan (today-plan.js), which mixes every subject.
+  window.numoraSubjects = {
+    ids: Object.keys(DATA),
+    info: id => inSubject(id, () => { const s = state(); return { name: sub().name, icon: sub().icon, state: s, next: nextLesson(s), missed: s.mw.filter(findWord), daily: s.dq.d === dayKey() }; }),
+    today: () => dayKey(),
+    open(id, action) { switchSubject(id); runAction(action); window.scrollTo(0, 0); }
+  };
 })();

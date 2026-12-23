@@ -162,3 +162,21 @@ body.dark .nsub-feedback.bad,body[data-theme=dark] .nsub-feedback.bad{color:#ff9
 .mw-chart b{text-align:right}
 .mw-track{height:14px;border-bottom:1px solid var(--line)}
 .mw-track i{display:block;height:100%;background:color-mix(in srgb,var(--violet) 50%,var(--ink));border-radius:0 4px 4px 0}
+/* hints, word search and today's plan */
+.nsub-choices button.gone{opacity:.4;text-decoration:line-through}
+.nsub-hunt{padding:20px}
+.nsub-hunt>p{margin:0 0 14px;font-weight:600;min-height:1.5em;text-align:center}
+.nsub-hunt-grid{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:4px;max-width:430px;margin:0 auto;touch-action:manipulation}
+.nsub-hunt-grid button{aspect-ratio:1;padding:0;border:1px solid var(--line);border-radius:7px;background:var(--paper);color:var(--ink);font:700 clamp(14px,4vw,18px) 'Space Grotesk',sans-serif;cursor:pointer}
+.nsub-hunt-grid button.found{border-color:#1c9a73;background:color-mix(in srgb,#1c9a73 22%,var(--paper))}
+.nsub-hunt-grid button.picked{border:2px solid var(--violet);background:color-mix(in srgb,var(--violet) 24%,var(--paper))}
+.nsub-hunt ul{margin:18px 0 0;padding-left:20px;line-height:1.6}
+.nsub-hunt li.done{color:var(--muted)}
+.nsub-hunt small{color:var(--muted)}
+@media(max-width:520px){.nsub-hunt{padding:14px}.nsub-hunt-grid{gap:3px}}
+.tp-list{padding:22px}
+.tp-list h2{margin:0;font-size:18px}
+.tp-list ul{list-style:none;margin:12px 0 18px;padding:0}
+.tp-list li{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.tp-list li strong{flex:1;font-weight:600;line-height:1.4}
+.tp-list li.done strong{color:var(--muted);text-decoration:line-through}

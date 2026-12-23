@@ -92,7 +92,7 @@
   // A small card on the Math home page.
   function homeCard() {
     const learn = root.querySelector('.continue-card');
-    if (!learn || root.querySelector('.mw-home')) return;
+    if (!learn || root.querySelector('.mw-home:not(.tp-home)')) return;
     const saved = read(), done = saved.w === week(), card = document.createElement('section');
     card.className = 'card mw-home';
     card.innerHTML = `<span class="mw-flag" aria-hidden="true">🏁</span><div><h2>Weekly mix</h2><p>${done ? `Your score this week: ${saved.s} of ${TOTAL}. A new week starts on Monday.` : `${TOTAL} questions from your ${esc(selectedGrade)} lessons. One score each week!`}</p></div><button type="button" class="${done ? 'secondary-btn' : 'primary-btn'}" data-view="math-weekly">${done ? 'Practice again' : 'Play now →'}</button>`;
