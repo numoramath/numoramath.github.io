@@ -171,3 +171,72 @@ body[data-season="off"] .numora-season-layer {
 @media (prefers-reduced-motion: reduce) {
   .season-rays { animation: none; }
 }
+
+/* Season corner on My learning (season-corner.js) */
+.season-corner {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  gap: 14px;
+  margin: 20px 0;
+}
+.season-corner .card { min-width: 0; padding: 20px; font-size: 14px; line-height: 1.5; }
+.season-corner h3 { margin: 0 0 12px; font: 600 17px 'Space Grotesk', sans-serif; }
+.season-corner h4 { margin: 12px 0 6px; font-size: 13px; }
+.season-corner p { margin: 0 0 10px; }
+.season-corner .sc-note { margin: 10px 0 0; color: var(--muted); font-size: 13px; }
+.sc-buddy { display: flex; align-items: center; gap: 12px; min-height: 84px; }
+.sc-buddy button {
+  flex: none;
+  width: 64px;
+  height: 64px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--violet) 12%, var(--paper));
+  font-size: 34px;
+  line-height: 1;
+  cursor: pointer;
+}
+.sc-buddy button.hop { animation: sc-hop .5s ease; }
+@keyframes sc-hop { 40% { transform: translateY(-12px) rotate(-8deg); } 70% { transform: translateY(0) rotate(6deg); } }
+.sc-buddy p { margin: 0; }
+.sc-days { display: flex; align-items: baseline; gap: 8px; margin-top: 12px; }
+.sc-days strong { font: 700 28px 'Space Grotesk', sans-serif; }
+.sc-bar { height: 7px; margin-top: 6px; overflow: hidden; border-radius: 8px; background: var(--line); }
+.sc-bar span { display: block; height: 100%; border-radius: 8px; background: var(--violet); }
+.season-corner .sc-count { font-size: 26px; line-height: 1.35; letter-spacing: 4px; overflow-wrap: anywhere; }
+.sc-form { display: flex; gap: 8px; }
+.sc-form input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+}
+.sc-form button { flex: none; }
+.sc-won { text-align: center; }
+.sc-won > span { font-size: 52px; line-height: 1.2; }
+.sc-stickers { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+.sc-stickers span {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  border: 1.5px dashed var(--line);
+  border-radius: 10px;
+  color: var(--muted);
+  font-size: 15px;
+}
+.sc-stickers .got {
+  border: 1.5px solid var(--violet);
+  background: color-mix(in srgb, var(--violet) 12%, var(--paper));
+  font-size: 22px;
+}
+.season-corner details { margin-top: 10px; }
+.season-corner summary { color: var(--violet); font-weight: 700; font-size: 13px; cursor: pointer; }
+.season-burst { position: fixed; inset: 0; z-index: 9998; overflow: hidden; pointer-events: none; }
+.season-burst span { position: absolute; left: 50%; top: 45%; }
+@media (prefers-reduced-motion: reduce) {
+  .sc-buddy button.hop { animation: none; }
+}
