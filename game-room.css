@@ -83,3 +83,7 @@
 .gr-memory .gr-tile { padding: 2px; font-size: 17px; }
 .gr-memory .found { color: var(--ink); border-color: #1f9d63; background: color-mix(in srgb, #1f9d63 18%, var(--paper, #fff)); cursor: default; }
 @media (max-width: 600px) { .gr-memory .gr-tile { aspect-ratio: 1.1; font-size: 14px; } }
+
+.gr-day { display: flex; align-items: center; gap: 14px; padding: 14px 18px; margin-bottom: 16px; border-color: #d9a400; background: color-mix(in srgb, #f5b301 14%, var(--paper, #fff)); }
+.gr-day > span { font-size: 32px; }
+.gr-day div { flex: 1; display: grid; gap: 2px; }

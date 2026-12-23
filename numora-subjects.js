@@ -20,7 +20,7 @@
   const VIEWS = [
     ['home', '⌂', 'My learning'], ['library', '◈', 'Skill library'], ['saved', '☆', 'Saved skills'],
     ['vocab', '▤', 'Vocabulary'], ['cards', '🗂', 'Flashcards'], ['lab', '🧪', ''], ['lab2', '🧩', ''],
-    ['match', '🔗', 'Match up'], ['scramble', '🔤', 'Word scramble'], ['truth', '⚖️', 'True or false'], ['hunt', '🔎', 'Word search'], ['cross', '✏️', 'Crossword'], ['mixed', '✎', 'Mixed quiz'], ['challenge', '⏱', 'Timed challenge'], ['review', '↺', 'Review lessons'],
+    ['match', '🔗', 'Match up'], ['scramble', '🔤', 'Word scramble'], ['truth', '⚖️', 'True or false'], ['hunt', '🔎', 'Word search'], ['cross', '✏️', 'Crossword'], ['memo', '💭', 'Word memory'], ['mixed', '✎', 'Mixed quiz'], ['challenge', '⏱', 'Timed challenge'], ['review', '↺', 'Review lessons'],
     ['mistakes', '📓', 'Mistake notebook'], ['missed', '🎯', 'Words I missed'], ['weekly', '🏁', 'Weekly mix'], ['progress', '◒', 'Progress'], ['badges', '✹', 'Badges'], ['notes', '📝', 'My notes']
   ];
 
@@ -73,7 +73,7 @@
       p: saved.p && typeof saved.p === 'object' ? saved.p : {},
       c: Number(saved.c) || 0, a: Number(saved.a) || 0,
       day: saved.day || '', n: Number(saved.n) || 0, run: Number(saved.run) || 0,
-      best: Number(saved.best) || 0, mt: Number(saved.mt) || 0, tf: Number(saved.tf) || 0, ht: Number(saved.ht) || 0, ct: Number(saved.ct) || 0,
+      best: Number(saved.best) || 0, mt: Number(saved.mt) || 0, tf: Number(saved.tf) || 0, ht: Number(saved.ht) || 0, ct: Number(saved.ct) || 0, me: Number(saved.me) || 0,
       row: Number(saved.row) || 0, bg: Array.isArray(saved.bg) ? saved.bg : [], tl: Number(saved.tl) || 0,
       dq: saved.dq && typeof saved.dq === 'object' ? saved.dq : {},
       mw: Array.isArray(saved.mw) ? saved.mw : []
@@ -131,7 +131,7 @@
     const byClue = lesson.facts.map((f, i) => ({ q: `Which one matches this clue? ${cap(f[1])}`, choices: pick(i, 0), a: f[0], exp: why(f), lesson: lesson.title, term: f[0] }));
     const byTerm = lesson.facts.map((f, i) => ({ q: `Which clue best matches “${f[0]}”?`, choices: pick(i, 1), a: f[1], exp: why(f), lesson: lesson.title, term: f[0] }));
     const extra = lesson.extra.map(([q, choices, a, exp]) => ({ q, choices: shuffle(choices), a, exp, lesson: lesson.title }));
-    return shuffle([...extra, ...byClue, ...shuffle(byTerm)].slice(0, LESSON_LENGTH));
+    return shuffle([...extra, ...shuffle(byClue), ...shuffle(byTerm)].slice(0, LESSON_LENGTH));
   }
   function mixedQuestions(count) {
     return shuffle(lessonsFor(state().lv).flatMap(questionsFor)).slice(0, count);
@@ -160,7 +160,7 @@
 
   // ---------- shared page pieces ----------
   // Every game page links to the other games.
-  const GAME_VIEWS = ['match', 'scramble', 'truth', 'hunt', 'cross'].map(id => VIEWS.find(v => v[0] === id));
+  const GAME_VIEWS = ['match', 'scramble', 'truth', 'hunt', 'cross', 'memo'].map(id => VIEWS.find(v => v[0] === id));
   const gameRow = title => (GAME_VIEWS.some(v => v[2] === title) ? `<div class="nsub-games" role="group" aria-label="Choose a game">${GAME_VIEWS.map(([id, icon, name]) => `<button type="button" class="nsub-pill ${name === title ? 'active' : ''}" aria-pressed="${name === title}" data-nsub-do="view:${id}">${icon} ${name}</button>`).join('')}</div>` : '');
   function page(title, eyebrow, heading, text, body, action = '') {
     if (pageTitle) pageTitle.textContent = `${sub().name} · ${title}`;
@@ -195,7 +195,7 @@
       page('My learning', `NUMORA ${sub().name.toUpperCase()}`, `${sub().icon} Welcome to Numora ${esc(sub().name)}`, sub().tagline,
         `${levelPicker(s)}<div class="nsub-home"><section class="card nsub-next">${main}</section><section class="card nsub-snap"><h3>Your ${esc(sub().name)} snapshot</h3><dl><div><dt>Answer accuracy</dt><dd>${s.a ? Math.round(s.c / s.a * 100) + '%' : '—'}</dd></div><div><dt>${esc(sub().name)} streak</dt><dd>${streakOf(s)} day${streakOf(s) === 1 ? '' : 's'}</dd></div><div><dt>Correct today</dt><dd>${today} of ${goal}</dd></div><div><dt>Lessons finished</dt><dd>${finished} of ${levelLessons.length}</dd></div></dl></section></div>${wordCard(s)}${dailyCard(s)}
         <div class="section-heading"><h2>${esc(LEVELS[s.lv])} lessons</h2>${btn('view:library', 'See all lessons')}</div>${grid(levelLessons, s)}
-        <div class="section-heading"><h2>More ways to learn</h2></div><div class="nsub-tools">${['lab', 'lab2', 'match', 'scramble', 'truth', 'hunt', 'cross', 'cards', 'challenge', 'mixed', 'weekly', 'missed'].map(id => { const v = VIEWS.find(x => x[0] === id); return `<button type="button" class="card" data-nsub-do="view:${id}"><span>${v[1]}</span><strong>${esc(viewName(v))}</strong></button>`; }).join('')}</div>`);
+        <div class="section-heading"><h2>More ways to learn</h2></div><div class="nsub-tools">${['lab', 'lab2', 'match', 'scramble', 'truth', 'hunt', 'cross', 'memo', 'cards', 'challenge', 'mixed', 'weekly', 'missed'].map(id => { const v = VIEWS.find(x => x[0] === id); return `<button type="button" class="card" data-nsub-do="view:${id}"><span>${v[1]}</span><strong>${esc(viewName(v))}</strong></button>`; }).join('')}</div>`);
     },
     library() {
       const s = state();
@@ -239,6 +239,7 @@
     },
     hunt() { startHunt(); },
     cross() { startCross(); },
+    memo() { startMemo(); },
     missed() {
       const s = state(), found = s.mw.map(findWord).filter(Boolean);
       page('Words I missed', 'ONE MORE TRY', 'Words I missed', 'Words you got wrong in a quiz or a game. Get one right and it leaves the list.',
@@ -769,6 +770,49 @@
     else if (event.key === 'Enter') { event.preventDefault(); crossAct('check'); }
   });
 
+  // ---------- word memory: turn over a word and its meaning ----------
+  let memo = null;
+  function startMemo() {
+    const facts = [];
+    // Short meanings only, so they fit on the cards.
+    shuffle(lessonsFor(state().lv).flatMap(l => l.facts).filter(([t, c]) => t.length < 15 && c.length < 50)).forEach(f => { if (facts.length < 6 && !facts.some(g => g[0] === f[0] || g[1] === f[1])) facts.push(f); });
+    memo = { cards: shuffle(facts.flatMap(([term, clue], id) => [{ id, term, text: term, word: true }, { id, term, text: cap(clue) }])), open: [], turns: 0, over: false, note: 'Find each word and its meaning. Tap a card to turn it over.' };
+    renderMemo();
+  }
+  function renderMemo(focus = -1) {
+    const s = state(), top = window.scrollY;
+    page('Word memory', 'WORDS AND MEANINGS', 'Word memory', `Find all 6 pairs in as few turns as you can.${s.me ? ` Your best is ${s.me} turns.` : ''}`,
+      `${levelPicker(s)}<section class="card nsub-memo"><p role="status">${esc(memo.note)}</p><div class="nsub-memo-grid">${memo.cards.map((card, i) => { const up = card.found || memo.open.includes(i); return `<button type="button" class="${card.found ? 'found' : up ? 'up' : ''}${up && card.word ? ' word' : ''}" data-nsub-do="memo:${i}" aria-label="Card ${i + 1}: ${up ? esc(card.text) : 'face down'}" ${card.found ? 'disabled' : ''}>${up ? esc(card.text) : '❔'}</button>`; }).join('')}</div><div class="nsub-row"><strong>Turns: ${memo.turns}</strong></div><div class="nsub-row">${btn('view:memo', memo.over ? 'Play again →' : 'New cards', memo.over)}</div></section>`);
+    if (focus < 0) return;
+    window.scrollTo(0, top);
+    (memo.over ? content.querySelector('.nsub-memo [data-nsub-do="view:memo"]') : content.querySelector(`[data-nsub-do="memo:${focus}"]:not(:disabled)`))?.focus({ preventScroll: true });
+  }
+  function flipMemo(i) {
+    const { cards } = memo;
+    // Two cards that don’t match stay open until the next tap.
+    if (memo.open.length === 2) memo.open = [];
+    if (cards[i].found || memo.open.includes(i)) return;
+    memo.open.push(i);
+    if (memo.open.length === 1) memo.note = `Now find the ${cards[i].word ? 'meaning' : 'word'} that goes with it.`;
+    else {
+      const [a, b] = memo.open.map(n => cards[n]);
+      memo.turns++;
+      if (a.id !== b.id) memo.note = 'Those don’t match. Try to remember them!';
+      else {
+        a.found = b.found = true;
+        memo.open = [];
+        memo.note = `✓ ${a.term}!`;
+        if (cards.every(card => card.found)) {
+          const s = state(), record = !s.me || memo.turns < s.me;
+          memo.over = true;
+          if (record) { s.me = memo.turns; saveState(s); }
+          memo.note = `🎉 You found every pair in ${memo.turns} turns!${window.numoraGameRoom?.tools.won('Word memory') || ''}${record ? ' That’s your best! 🏆' : ''}`;
+        }
+      }
+    }
+    renderMemo(i);
+  }
+
   // ---------- true or false: one miss ends the streak ----------
   let truth = null;
   function startTruth() {
@@ -1108,6 +1152,7 @@
     else if (name === 'hint') giveHint();
     else if (name === 'hunt') huntAct(arg, Number(extra));
     else if (name === 'cross') crossAct(arg, Number(extra));
+    else if (name === 'memo') flipMemo(Number(arg));
     else if (name === 'quit') openView('home');
     else if (name === 'mixed') { quiz = { kind: 'mixed', title: 'Mixed quiz', total: Number(arg), done: 0, queue: mixedQuestions(Number(arg)), right: 0, tries: 0 }; renderQuestion(); }
     else if (name === 'fix-mistakes') {

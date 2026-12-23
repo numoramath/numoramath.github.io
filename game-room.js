@@ -1,13 +1,13 @@
 // The Game room (tic-tac-toe, Make 24, Pair pop) and the daily quests card.
 // Saved in numoraGameRoom: { day, wins: games won that day, chest: day the last chest was opened,
-//                            chests: how many in all, best: { 'pairs-10': seconds } }
+//                            star: day the game of the day was last won, chests: how many in all, best: { 'pairs-10': seconds } }
 (() => {
   const root = document.querySelector('#app-content');
   const title = document.querySelector('#page-title');
   if (!root || !title) return;
 
   const KEY = 'numoraGameRoom';
-  const WIN_XP = 5, PAID_WINS = 10, CHEST_XP = 30;
+  const WIN_XP = 5, PAID_WINS = 10, DAY_XP = 20, CHEST_XP = 30;
   const rand = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
   const shuffle = list => { const a = [...list]; for (let i = a.length - 1; i > 0; i--) { const j = rand(0, i); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   const localDay = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -15,7 +15,7 @@
 
   function saved() {
     const v = readJson(KEY), today = v.day === localDay();
-    return { day: localDay(), wins: today ? Math.max(0, Number(v.wins) || 0) : 0, chest: String(v.chest || ''), chests: Math.max(0, Number(v.chests) || 0), best: v.best && typeof v.best === 'object' ? v.best : {}, total: v.total && typeof v.total === 'object' ? v.total : {}, run: Math.max(v.chest ? 1 : 0, Number(v.run) || 0) };
+    return { day: localDay(), wins: today ? Math.max(0, Number(v.wins) || 0) : 0, chest: String(v.chest || ''), chests: Math.max(0, Number(v.chests) || 0), star: String(v.star || ''), best: v.best && typeof v.best === 'object' ? v.best : {}, total: v.total && typeof v.total === 'object' ? v.total : {}, run: Math.max(v.chest ? 1 : 0, Number(v.run) || 0) };
   }
   function store(change) {
     localStorage.setItem(KEY, JSON.stringify({ ...saved(), ...change }));
@@ -38,15 +38,22 @@
       .map(([name, text, have, need]) => ({ name, text, have: Math.min(have, need), need, done: have >= need }));
   }
 
+  // One game each day gives extra XP the first time you win it: [card id, icon, name].
+  function dayGame() {
+    const all = [...Object.entries(GAMES).map(([id, [icon, name]]) => [`game:${id}`, icon, name]), ...Object.entries(window.numoraSubjects ? WORD_GAMES : {}).map(([id, [icon, name]]) => [`word:${id}`, icon, name])];
+    return all[Math.floor(new Date(`${localDay()}T12:00:00`).getTime() / 864e5) % all.length];
+  }
+
   // Every win counts for the quest; the first ten each day also earn XP.
   function won(game) {
     const wins = saved().wins + 1, paid = wins <= PAID_WINS;
     const total = saved().total, before = trophies().filter(t => t.done).length;
-    store({ wins, total: { ...total, [game]: (Number(total[game]) || 0) + 1 } });
-    if (paid) addXp(WIN_XP, `${game} win`);
-    window.showToast?.(paid ? `You won! +${WIN_XP} XP` : 'You won!');
+    const star = dayGame()[2] === game && saved().star !== localDay(), xp = (paid ? WIN_XP : 0) + (star ? DAY_XP : 0);
+    store({ wins, ...(star && { star: localDay() }), total: { ...total, [game]: (Number(total[game]) || 0) + 1 } });
+    if (xp) addXp(xp, `${game} win`);
+    window.showToast?.(star ? `⭐ Game of the day! +${xp} XP` : paid ? `You won! +${xp} XP` : 'You won!');
     if (trophies().filter(t => t.done).length > before) setTimeout(() => window.showToast?.('🏆 New trophy in the Game room!'), 1800);
-    return paid ? ` +${WIN_XP} XP` : '';
+    return xp ? ` +${xp} XP` : '';
   }
 
   /* ---------- tic-tac-toe ---------- */
@@ -235,14 +242,15 @@
     pairs: ['🎈', 'Pair pop', 'Find all the pairs as fast as you can.', newPairs, pairsHtml]
   };
   // Word games live in the other subjects, so these cards ask which subject to play.
-  const WORD_GAMES = { hunt: ['🔎', 'Word search', 'Read the clues and find the hidden words.'], cross: ['✏️', 'Crossword', 'Use the clues to fill in the squares.'] };
+  const WORD_GAMES = { hunt: ['🔎', 'Word search', 'Read the clues and find the hidden words.'], cross: ['✏️', 'Crossword', 'Use the clues to fill in the squares.'], memo: ['💭', 'Word memory', 'Match each word to its meaning.'] };
   let wordGame = '';
   // Best times are kept with each subject: ht for word search, ct for crossword.
-  const BEST_TIME = { hunt: 'ht', cross: 'ct' };
+  const BEST_TIME = { hunt: 'ht', cross: 'ct', memo: 'me' };
   const clockText = seconds => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+  const bestText = best => (!best ? 'Not won yet' : wordGame === 'memo' ? `Best ${best} turns` : `Best ${clockText(best)}`);
   function wordHtml() {
     const [icon, name] = WORD_GAMES[wordGame], { ids, info } = window.numoraSubjects;
-    return `<h2>${icon} ${name}</h2><p class="gr-note" role="status">Pick a subject to play. Finish with no help to win!</p><div class="gr-row gr-subjects">${ids.map(id => `<button type="button" class="primary-btn" data-gr="play:${id}">${info(id).icon} ${info(id).name}<small>${info(id).state[BEST_TIME[wordGame]] ? `Best ${clockText(info(id).state[BEST_TIME[wordGame]])}` : 'Not won yet'}</small></button>`).join('')}</div>`;
+    return `<h2>${icon} ${name}</h2><p class="gr-note" role="status">Pick a subject to play. ${wordGame === 'memo' ? 'Find every pair to win!' : 'Finish with no help to win!'}</p><div class="gr-row gr-subjects">${ids.map(id => `<button type="button" class="primary-btn" data-gr="play:${id}">${info(id).icon} ${info(id).name}<small>${bestText(info(id).state[BEST_TIME[wordGame]])}</small></button>`).join('')}</div>`;
   }
   let game = 'ttt';
   // A game waits for you when you leave it, unless your grade level or account changes.
@@ -256,7 +264,9 @@
   }
   function render(focus = '') {
     title.textContent = 'Game room';
+    const [dayId, dayIcon, dayName] = dayGame(), dayDone = saved().star === localDay();
     root.innerHTML = `<div class="page-wrap gr-page"><div class="hero-row"><div><span class="eyebrow">PLAY AND LEARN</span><h1>Game room</h1><p>Win a game to earn ${WIN_XP} XP, up to ${PAID_WINS} wins a day. Wins today: ${saved().wins}</p></div></div>
+      <section class="card gr-day"><span aria-hidden="true">${dayIcon}</span><div><strong>⭐ Game of the day: ${dayName === 'Make 24' && level() === 0 ? 'Make 10' : dayName}</strong><small>${dayDone ? 'You won it today! A new one comes tomorrow.' : `Win it today for ${DAY_XP} extra XP.`}</small></div>${dayDone ? '<b>✅</b>' : `<button type="button" class="primary-btn" data-gr="${dayId}" aria-label="Play ${dayName}">Play →</button>`}</section>
       <div class="gr-tabs" role="group" aria-label="Choose a game">${Object.entries(GAMES).map(([id, [icon, name, text]]) => `<button type="button" class="card ${id === game && !wordGame ? 'on' : ''}" aria-pressed="${id === game && !wordGame}" data-gr="game:${id}"><span>${icon}</span><strong>${id === 'make' && level() === 0 ? 'Make 10' : name}</strong><small>${text}</small></button>`).join('')}${Object.entries(window.numoraSubjects ? WORD_GAMES : {}).map(([id, [icon, name, text]]) => `<button type="button" class="card ${id === wordGame ? 'on' : ''}" aria-pressed="${id === wordGame}" data-gr="word:${id}"><span>${icon}</span><strong>${name}</strong><small>${text}</small></button>`).join('')}</div>
       <section class="card gr-play">${wordGame ? wordHtml() : GAMES[game][4]()}</section>
       <section class="card gr-trophies"><div class="gr-quest-head"><h2>🏆 Trophies</h2><span>${trophies().filter(t => t.done).length} of ${trophies().length}</span></div><ul>${trophies().map(t => `<li class="${t.done ? 'done' : ''}"><span aria-hidden="true">${t.done ? '🏆' : '🔒'}</span><strong>${t.name}</strong><small>${t.text}${t.done ? '' : ` (${t.have} of ${t.need})`}</small></li>`).join('')}</ul></section>
@@ -323,5 +333,5 @@
   });
   refreshQuests();
 
-  window.numoraGameRoom = { add: (id, item) => { GAMES[id] = item; }, current: () => wordGame || game, trophies, tools: { problem, rand, shuffle, level, won, render, best: key => Number(saved().best[key]) || 0, setBest: (key, value) => store({ best: { ...saved().best, [key]: value } }) }, solve, winner, computerMove, quests, state: () => ({ ttt, make, pairs }) };
+  window.numoraGameRoom = { add: (id, item) => { GAMES[id] = item; }, current: () => wordGame || game, trophies, dayGame, tools: { problem, rand, shuffle, level, won, render, best: key => Number(saved().best[key]) || 0, setBest: (key, value) => store({ best: { ...saved().best, [key]: value } }) }, solve, winner, computerMove, quests, state: () => ({ ttt, make, pairs }) };
 })();

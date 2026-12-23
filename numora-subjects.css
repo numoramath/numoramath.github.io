@@ -199,3 +199,13 @@ body.dark .nsub-feedback.bad,body[data-theme=dark] .nsub-feedback.bad{color:#ff9
 .nsub-cross-clues button.done,.nsub-cross-clues small{color:var(--muted)}
 .nsub-games{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
 .nsub-games .nsub-pill{padding:9px 13px}
+
+/* word memory */
+.nsub-memo{padding:20px;text-align:center}
+.nsub-memo>p{margin:0 0 14px;font-weight:600;min-height:3em}
+.nsub-memo-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.nsub-memo-grid button{min-height:104px;padding:6px;border:2px solid var(--line);border-radius:12px;background:var(--wash);color:var(--ink);font:500 14px/1.25 'DM Sans',sans-serif;overflow-wrap:anywhere;cursor:pointer}
+.nsub-memo-grid .word{font-weight:700}
+.nsub-memo-grid .up{border-color:var(--violet);background:color-mix(in srgb,var(--violet) 16%,var(--paper))}
+.nsub-memo-grid .found{border-color:#1c9a73;background:color-mix(in srgb,#1c9a73 18%,var(--paper));cursor:default}
+@media (max-width:600px){.nsub-memo{padding:14px}.nsub-memo-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.nsub-memo-grid button{font-size:13px;padding:4px}}
