@@ -216,7 +216,7 @@
     'numoraTheme', 'numoraAccentColor', 'numoraFontStyle', 'numoraReadingSize',
     'numoraReduceMotion', 'numoraHighContrast', 'numoraSoundEffects', 'numoraAutoRead',
     'numoraAutoFocusAnswer', 'numoraAutoExplain', 'numoraShowTimer', 'numoraAnswerControl',
-    'numoraClickToTypeAnswer', 'numoraLessonCelebrations', 'numoraSpeechRate',
+    'numoraClickToTypeAnswer', 'numoraLessonCelebrations', 'numoraSpeechRate', 'numoraVoiceName',
     'numoraCompactSidebar', 'numoraShowStreakTip', 'numoraFocusMode',
     'numoraDefaultLessonLength', 'numoraDailyGoal', 'numoraWeeklyGoal', 'numoraLanguage'
   ];
@@ -306,7 +306,6 @@
     const focusMode = localStorage.getItem('numoraFocusMode') === 'true';
     const defaultLessonLen = Number(localStorage.getItem('numoraDefaultLessonLength') || 10);
     const weeklyGoal = Number(localStorage.getItem('numoraWeeklyGoal') || 25);
-    const speechRate = localStorage.getItem('numoraSpeechRate') || '1';
     let nickname = '';
     try { nickname = JSON.parse(localStorage.getItem('numoraMySpace') || '{}').nick || ''; } catch {}
     const displayName = nickname || localStorage.getItem('numoraUser') || 'Guest';
@@ -358,18 +357,16 @@
       </label>
     </div>`;
 
-    const voiceHtml = `<div class="answer-setting">
-      <strong>${es ? 'Velocidad de voz' : 'Voice & speech rate'}</strong>
-      <label class="setting-row">${es ? 'Velocidad al leer preguntas' : 'Read-aloud speed'}
-        <span class="setting-inline-group">
-          <select data-speech-rate>
-            <option value="0.8" ${speechRate === '0.8' ? 'selected' : ''}>${es ? 'Lenta (0.8×)' : 'Slow (0.8×)'}</option>
-            <option value="1" ${speechRate === '1' ? 'selected' : ''}>${es ? 'Normal (1.0×)' : 'Normal (1.0×)'}</option>
-            <option value="1.2" ${speechRate === '1.2' ? 'selected' : ''}>${es ? 'Rápida (1.2×)' : 'Fast (1.2×)'}</option>
-          </select>
-          <button type="button" class="secondary-btn" data-test-voice>${es ? '🔊 Probar' : '🔊 Test'}</button>
-        </span>
+    const voiceHtml = !window.numoraVoice ? '' : `<div class="answer-setting" data-setting-cat="audio">
+      <strong>${es ? '🔊 Voz' : '🔊 Voice'}</strong>
+      <label class="setting-row">${es ? 'Elige una voz' : 'Choose a voice'}
+        <select data-voice-choice>${window.numoraVoice.voiceOptions()}</select>
       </label>
+      <label class="setting-row">${es ? 'Velocidad al leer' : 'Reading speed'}
+        <select data-speech-rate>${window.numoraVoice.speedOptions()}</select>
+      </label>
+      <button type="button" class="secondary-btn" style="margin:10px 0" data-test-voice>${es ? '🔊 Escuchar la voz' : '🔊 Hear the voice'}</button>
+      <small style="display:block">${es ? 'Las voces dependen de tu dispositivo y navegador.' : 'The voices you see depend on your device and browser.'}</small>
     </div>`;
 
     const accentHtml = `<div class="answer-setting">
@@ -727,16 +724,7 @@
     }
 
     if (target.closest('[data-test-voice]')) {
-      if ('speechSynthesis' in window) {
-        window.speechSynthesis.cancel();
-        const utter = new SpeechSynthesisUtterance(isEs() ? 'Hola, esta es una prueba de lectura de Numora.' : 'Hello! This is a Numora voice speed test.');
-        utter.lang = isEs() ? 'es-ES' : 'en-US';
-        utter.rate = Number(localStorage.getItem('numoraSpeechRate') || 1);
-        utter.pitch = Number(localStorage.getItem('numoraVoicePitch') || 1);
-        window.speechSynthesis.speak(utter);
-      } else {
-        window.showToast?.(isEs() ? 'Tu navegador no soporta voz.' : 'Speech synthesis is not supported in this browser.');
-      }
+      window.numoraVoice?.sample();
       return;
     }
 
@@ -866,6 +854,7 @@
       window.showToast?.(isEs() ? `Meta semanal: ${target.value} preguntas.` : `Weekly goal set to ${target.value} questions.`);
     } else if (target.matches('[data-speech-rate]')) {
       localStorage.setItem('numoraSpeechRate', target.value);
+      window.numoraVoice?.sample();
       window.saveCurrentAccountProgress?.();
       window.showToast?.(isEs() ? `Velocidad de voz: ${target.value}×` : `Voice speed set to ${target.value}×`);
     } else if (target.matches('[data-default-grade]')) {
