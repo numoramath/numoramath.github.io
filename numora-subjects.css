@@ -209,3 +209,7 @@ body.dark .nsub-feedback.bad,body[data-theme=dark] .nsub-feedback.bad{color:#ff9
 .nsub-memo-grid .up{border-color:var(--violet);background:color-mix(in srgb,var(--violet) 16%,var(--paper))}
 .nsub-memo-grid .found{border-color:#1c9a73;background:color-mix(in srgb,#1c9a73 18%,var(--paper));cursor:default}
 @media (max-width:600px){.nsub-memo{padding:14px}.nsub-memo-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.nsub-memo-grid button{font-size:13px;padding:4px}}
+.nsub-duo{margin:0 0 12px}
+.nsub-duo .on{border-color:var(--violet);background:color-mix(in srgb,var(--violet) 22%,var(--paper));color:var(--ink)}
+.nsub-duo span{padding:8px 18px;border:2px solid var(--line);border-radius:12px;font-size:20px}
+.nsub-memo>small{display:block;margin:0 0 12px;color:var(--muted)}

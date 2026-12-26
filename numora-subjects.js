@@ -775,18 +775,19 @@
   });
 
   // ---------- word memory: turn over a word and its meaning ----------
-  let memo = null;
+  let memo = null, memoDuo = false; // memoDuo: two people take turns on one screen, with no XP
+  const MEMO_FACES = ['⭐', '🌙'];
   function startMemo() {
     const facts = [];
     // Short meanings only, so they fit on the cards.
     shuffle(lessonsFor(state().lv).flatMap(l => l.facts).filter(([t, c]) => t.length < 15 && c.length < 50)).forEach(f => { if (facts.length < 6 && !facts.some(g => g[0] === f[0] || g[1] === f[1])) facts.push(f); });
-    memo = { cards: shuffle(facts.flatMap(([term, clue], id) => [{ id, term, text: term, word: true }, { id, term, text: cap(clue) }])), open: [], turns: 0, over: false, note: 'Find each word and its meaning. Tap a card to turn it over.' };
+    memo = { cards: shuffle(facts.flatMap(([term, clue], id) => [{ id, term, text: term, word: true }, { id, term, text: cap(clue) }])), open: [], turns: 0, turn: 0, points: [0, 0], over: false, note: `Find each word and its meaning. ${memoDuo ? '⭐ goes first!' : 'Tap a card to turn it over.'}` };
     renderMemo();
   }
   function renderMemo(focus = -1) {
     const s = state(), top = window.scrollY;
-    page('Word memory', 'WORDS AND MEANINGS', 'Word memory', `Find all 6 pairs in as few turns as you can.${s.me ? ` Your best is ${s.me} turns.` : ''}`,
-      `${levelPicker(s)}<section class="card nsub-memo"><p role="status">${esc(memo.note)}</p><div class="nsub-memo-grid">${memo.cards.map((card, i) => { const up = card.found || memo.open.includes(i); return `<button type="button" class="${card.found ? 'found' : up ? 'up' : ''}${up && card.word ? ' word' : ''}" data-nsub-do="memo:${i}" aria-label="Card ${i + 1}: ${up ? esc(card.text) : 'face down'}" ${card.found ? 'disabled' : ''}>${up ? esc(card.text) : '❔'}</button>`; }).join('')}</div><div class="nsub-row"><strong>Turns: ${memo.turns}</strong></div><div class="nsub-row">${btn('view:memo', memo.over ? 'Play again →' : 'New cards', memo.over)}</div></section>`);
+    page('Word memory', 'WORDS AND MEANINGS', 'Word memory', memoDuo ? 'Take turns. Find a pair to go again. The most pairs wins!' : `Find all 6 pairs in as few turns as you can.${s.me ? ` Your best is ${s.me} turns.` : ''}`,
+      `${levelPicker(s)}<section class="card nsub-memo"><div class="nsub-row nsub-duo" role="group" aria-label="Who is playing">${[['one', '🙂 One player'], ['two', '👫 Two players']].map(([id, text]) => `<button type="button" class="secondary-btn ${(id === 'two') === memoDuo ? 'on' : ''}" aria-pressed="${(id === 'two') === memoDuo}" data-nsub-do="duo:${id}">${text}</button>`).join('')}</div>${memoDuo ? `<small>Two players is just for fun, so it gives no XP.</small><div class="nsub-row nsub-duo" role="group" aria-label="Pairs found">${MEMO_FACES.map((face, i) => `<span class="${i === memo.turn && !memo.over ? 'on' : ''}" aria-label="${i ? 'Moon' : 'Star'}: ${memo.points[i]}">${face} <b>${memo.points[i]}</b></span>`).join('')}</div>` : ''}<p role="status">${esc(memo.note)}</p><div class="nsub-memo-grid">${memo.cards.map((card, i) => { const up = card.found || memo.open.includes(i); return `<button type="button" class="${card.found ? 'found' : up ? 'up' : ''}${up && card.word ? ' word' : ''}" data-nsub-do="memo:${i}" aria-label="Card ${i + 1}: ${up ? esc(card.text) : 'face down'}" ${card.found ? 'disabled' : ''}>${up ? esc(card.text) : '❔'}</button>`; }).join('')}</div>${memoDuo ? '' : `<div class="nsub-row"><strong>Turns: ${memo.turns}</strong></div>`}<div class="nsub-row">${btn('view:memo', memo.over ? 'Play again →' : 'New cards', memo.over)}</div></section>`);
     if (focus < 0) return;
     window.scrollTo(0, top);
     (memo.over ? content.querySelector('.nsub-memo [data-nsub-do="view:memo"]') : content.querySelector(`[data-nsub-do="memo:${focus}"]:not(:disabled)`))?.focus({ preventScroll: true });
@@ -801,12 +802,20 @@
     else {
       const [a, b] = memo.open.map(n => cards[n]);
       memo.turns++;
-      if (a.id !== b.id) memo.note = 'Those don’t match. Try to remember them!';
-      else {
+      if (a.id !== b.id) {
+        if (memoDuo) memo.turn = 1 - memo.turn;
+        memo.note = `Those don’t match. ${memoDuo ? `${MEMO_FACES[memo.turn]}, it’s your turn.` : 'Try to remember them!'}`;
+      } else {
         a.found = b.found = true;
         memo.open = [];
-        memo.note = `✓ ${a.term}!`;
-        if (cards.every(card => card.found)) {
+        memo.points[memo.turn]++;
+        memo.note = `✓ ${a.term}!${memoDuo ? ` ${MEMO_FACES[memo.turn]}, go again!` : ''}`;
+        const done = cards.every(card => card.found);
+        if (done && memoDuo) {
+          const [star, moon] = memo.points, first = star > moon ? 0 : 1;
+          memo.over = true;
+          memo.note = star === moon ? `It’s a tie, ${star} to ${moon}. Good game!` : `🎉 ${MEMO_FACES[first]} wins ${Math.max(star, moon)} to ${Math.min(star, moon)}! Good game, ${MEMO_FACES[1 - first]}.`;
+        } else if (done) {
           const s = state(), record = !s.me || memo.turns < s.me;
           memo.over = true;
           if (record) { s.me = memo.turns; saveState(s); }
@@ -1164,6 +1173,7 @@
     else if (name === 'hunt') huntAct(arg, Number(extra));
     else if (name === 'cross') crossAct(arg, Number(extra));
     else if (name === 'memo') flipMemo(Number(arg));
+    else if (name === 'duo') { const y = window.scrollY; memoDuo = arg === 'two'; startMemo(); window.scrollTo(0, y); content.querySelector(`[data-nsub-do="duo:${arg}"]`)?.focus({ preventScroll: true }); }
     else if (name === 'quit') openView('home');
     else if (name === 'mixed') { quiz = { kind: 'mixed', title: 'Mixed quiz', total: Number(arg), done: 0, queue: mixedQuestions(Number(arg)), right: 0, tries: 0 }; renderQuestion(); }
     else if (name === 'fix-mistakes') {
