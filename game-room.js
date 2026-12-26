@@ -2,7 +2,7 @@
 // Saved in numoraGameRoom: { day, wins: games won that day, chest: day the last chest was opened,
 //                            star: day the game of the day was last won, stars: how many in all,
 //                            starRun: days in a row, starBest: longest run, chests: how many in all, best: { 'pairs-10': seconds },
-//                            hard: 'easy', 'medium' or 'hard' for the math games, tough: { 'Make 24': wins on Hard } }
+//                            hard: 'easy', 'medium' or 'hard' for every game, tough: { 'Make 24': wins on Hard } }
 (() => {
   const root = document.querySelector('#app-content');
   const title = document.querySelector('#page-title');
@@ -30,7 +30,7 @@
     const grade = localStorage.getItem('numoraGrade') || 'Pre-K', n = Number(grade.match(/\d+/)?.[0] || (grade === 'College' ? 13 : 0));
     return n <= 1 ? 0 : n <= 3 ? 1 : n <= 5 ? 2 : 3;
   }
-  // Easy, Medium or Hard, picked above the math games. Medium is the usual level for the grade.
+  // Easy, Medium or Hard, picked above every game. Medium is the usual level for the grade.
   const HARD = { easy: ['🙂', 'Easy', -1], medium: ['😎', 'Medium', 0], hard: ['🔥', 'Hard', 1] };
   const hard = () => HARD[saved().hard][2];
   // -1 (easy for the youngest) to 4 (hard for Grade 6 and up)
@@ -43,7 +43,7 @@
   function trophies() {
     const s = saved(), counts = Object.values(s.total).map(n => Number(n) || 0), all = counts.reduce((a, b) => a + b, 0), kinds = counts.filter(Boolean).length, words = Object.values(WORD_GAMES).reduce((sum, [, name]) => sum + (Number(s.total[name]) || 0), 0);
     const tough = Object.values(s.tough).map(n => Number(n) || 0), toughAll = tough.reduce((a, b) => a + b, 0), toughKinds = tough.filter(Boolean).length;
-    return [['First win', 'Win a game', all, 1], ['On a roll', 'Win 10 games', all, 10], ['Game master', 'Win 50 games', all, 50], ['Try them all', 'Win 7 different games', kinds, 7], ['Word wizard', 'Win 10 word games', words, 10], ['Star player', 'Win the game of the day 5 times', s.stars, 5], ['Star streak', 'Win it 3 days in a row', s.starBest, 3], ['Great memory', 'Win Memory match 5 times', Number(s.total['Memory match']) || 0, 5], ['Super fan', 'Win one game 10 times', Math.max(0, ...counts), 10], ['Treasure hunter', 'Open 7 quest chests', s.chests, 7], ['Brave start', 'Win a math game on Hard', toughAll, 1], ['Hard mode hero', 'Win 10 math games on Hard', toughAll, 10], ['Fearless', 'Win 5 different math games on Hard', toughKinds, 5]]
+    return [['First win', 'Win a game', all, 1], ['On a roll', 'Win 10 games', all, 10], ['Game master', 'Win 50 games', all, 50], ['Try them all', 'Win 7 different games', kinds, 7], ['Word wizard', 'Win 10 word games', words, 10], ['Star player', 'Win the game of the day 5 times', s.stars, 5], ['Star streak', 'Win it 3 days in a row', s.starBest, 3], ['Great memory', 'Win Memory match 5 times', Number(s.total['Memory match']) || 0, 5], ['Super fan', 'Win one game 10 times', Math.max(0, ...counts), 10], ['Treasure hunter', 'Open 7 quest chests', s.chests, 7], ['Brave start', 'Win a game on Hard', toughAll, 1], ['Hard mode hero', 'Win 10 games on Hard', toughAll, 10], ['Fearless', 'Win 5 different games on Hard', toughKinds, 5]]
       .map(([name, text, have, need]) => ({ name, text, have: Math.min(have, need), need, done: have >= need }));
   }
 
@@ -68,8 +68,7 @@
     const star = dayGame()[2] === game && saved().star !== localDay(), run = starRun() + 1;
     const xp = (paid ? WIN_XP : 0) + (star ? DAY_XP + (run % 7 ? 0 : WEEK_XP) : 0); // Every 7th day in a row gives more.
     const stars = star && { star: localDay(), stars: saved().stars + 1, starRun: run, starBest: Math.max(run, saved().starBest) };
-    // Easy, Medium and Hard are only for the math games, so a word game never counts as Hard.
-    const onHard = saved().hard === 'hard' && !Object.values(WORD_GAMES).some(([, name]) => name === game), tough = saved().tough;
+    const onHard = saved().hard === 'hard', tough = saved().tough;
     store({ wins, ...stars, ...(onHard && { tough: { ...tough, [game]: (Number(tough[game]) || 0) + 1 } }), total: { ...total, [game]: (Number(total[game]) || 0) + 1 } });
     if (xp) addXp(xp, `${game} win`);
     window.showToast?.(star ? `⭐ Game of the day${run > 1 ? `, ${run} days in a row` : ''}! +${xp} XP` : paid ? `You won! +${xp} XP` : 'You won!');
@@ -280,13 +279,13 @@
   const WORD_GAMES = { match: ['🔗', 'Match up', 'Match words with their meanings.'], scramble: ['🔤', 'Word scramble', 'Put the letters back in order.'], truth: ['⚖️', 'True or false', 'Does the meaning go with the word?'], hunt: ['🔎', 'Word search', 'Read the clues and find the hidden words.'], cross: ['✏️', 'Crossword', 'Use the clues to fill in the squares.'], memo: ['💭', 'Word memory', 'Match each word to its meaning.'] };
   let wordGame = '';
   // Best scores are kept with each subject under these short names.
-  const HOW_TO_WIN = { match: 'Match every pair to win!', scramble: 'Get all 8 words to win!', truth: 'Get 5 in a row to win!', memo: 'Find every pair to win!' };
+  const howToWin = () => ({ match: 'Match every pair to win!', scramble: `Get all ${byHard(5, 8, 8)} words to win!`, truth: `Get ${byHard(3, 5, 8)} in a row to win!`, memo: 'Find every pair to win!' }[wordGame] || 'Finish with no help to win!');
   const BEST_TIME = { match: 'mt', truth: 'tf', hunt: 'ht', cross: 'ct', memo: 'me' };
   const clockText = seconds => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
-  const bestText = best => (wordGame === 'scramble' ? '8 words' : !best ? 'Not won yet' : wordGame === 'truth' ? `Best ${best} in a row` : wordGame === 'memo' ? `Best ${best} turns` : `Best ${clockText(best)}`);
+  const bestText = best => (wordGame === 'scramble' ? `${byHard(5, 8, 8)} words` : !best ? 'Not won yet' : wordGame === 'truth' ? `Best ${best} in a row` : wordGame === 'memo' ? `Best ${best} turns` : `Best ${clockText(best)}`);
   function wordHtml() {
     const [icon, name] = WORD_GAMES[wordGame], { ids, info } = window.numoraSubjects;
-    return `<h2>${icon} ${name}</h2><p class="gr-note" role="status">Pick a subject to play. ${HOW_TO_WIN[wordGame] || 'Finish with no help to win!'}</p><div class="gr-row gr-subjects">${['math', ...ids].map(id => `<button type="button" class="primary-btn" data-gr="play:${id}">${info(id).icon} ${info(id).name}<small>${bestText(info(id).state[BEST_TIME[wordGame]])}</small></button>`).join('')}</div>`;
+    return `<h2>${icon} ${name}</h2><p class="gr-note" role="status">Pick a subject to play. ${howToWin()}</p><div class="gr-row gr-subjects">${['math', ...ids].map(id => `<button type="button" class="primary-btn" data-gr="play:${id}">${info(id).icon} ${info(id).name}<small>${bestText(info(id).best(BEST_TIME[wordGame]))}</small></button>`).join('')}</div>`;
   }
   let game = 'ttt';
   // A game waits for you when you leave it, unless your grade level or account changes.
@@ -304,7 +303,7 @@
     root.innerHTML = `<div class="page-wrap gr-page"><div class="hero-row"><div><span class="eyebrow">PLAY AND LEARN</span><h1>Game room</h1><p>Win a game to earn ${WIN_XP} XP, up to ${PAID_WINS} wins a day. Wins today: ${saved().wins}</p></div></div>
       <section class="card gr-day">${dayHtml()}</section>
       <div class="gr-tabs" role="group" aria-label="Choose a game">${Object.entries(GAMES).map(([id, [icon, name, text]]) => `<button type="button" class="card ${id === game && !wordGame ? 'on' : ''}" aria-pressed="${id === game && !wordGame}" data-gr="game:${id}"><span>${icon}</span><strong>${id === 'make' && gradeLevel() === 0 ? 'Make 10' : name}</strong><small>${text}</small></button>`).join('')}${Object.entries(window.numoraSubjects ? WORD_GAMES : {}).map(([id, [icon, name, text]]) => `<button type="button" class="card ${id === wordGame ? 'on' : ''}" aria-pressed="${id === wordGame}" data-gr="word:${id}"><span>${icon}</span><strong>${name}</strong><small>${text}</small></button>`).join('')}</div>
-      <section class="card gr-play">${wordGame ? wordHtml() : hardHtml() + GAMES[game][4]()}</section>
+      <section class="card gr-play">${hardHtml()}${wordGame ? wordHtml() : GAMES[game][4]()}</section>
       ${window.numoraSubjects ? `<section class="gr-more"><h2>🎒 Games from the other subjects</h2><div class="gr-tabs">${window.numoraSubjects.labs().map(([id, view, name]) => `<button type="button" class="card" data-gr="lab:${id}-${view}"><span>${window.numoraSubjects.info(id).icon}</span><strong>${name}</strong><small>${window.numoraSubjects.info(id).name}</small></button>`).join('')}</div></section>` : ''}
       <section class="card gr-trophies"><div class="gr-quest-head"><h2>🏆 Trophies</h2><span>${trophies().filter(t => t.done).length} of ${trophies().length}</span></div><ul>${trophies().map(t => `<li class="${t.done ? 'done' : ''}"><span aria-hidden="true">${t.done ? '🏆' : '🔒'}</span><strong>${t.name}</strong><small>${t.text}${t.done ? '' : ` (${t.have} of ${t.need})`}</small></li>`).join('')}</ul></section>
       <section class="card gr-quests"></section></div>`;
@@ -382,5 +381,5 @@
   refreshQuests();
   document.addEventListener('DOMContentLoaded', refreshQuests);
 
-  window.numoraGameRoom = { add: (id, item) => { GAMES[id] = item; }, current: () => wordGame || game, trophies, dayGame, tools: { problem, rand, shuffle, level, gradeLevel, byHard, playersHtml, won, render, best: key => Number(saved().best[key]) || 0, setBest: (key, value) => store({ best: { ...saved().best, [key]: value } }) }, solve, winner, computerMove, quests, state: () => ({ ttt, make, pairs }) };
+  window.numoraGameRoom = { add: (id, item) => { GAMES[id] = item; }, current: () => wordGame || game, trophies, dayGame, tools: { problem, rand, shuffle, level, gradeLevel, byHard, HARD, hardId: () => saved().hard, setHard: id => store({ hard: id }), playersHtml, won, render, best: key => Number(saved().best[key]) || 0, setBest: (key, value) => store({ best: { ...saved().best, [key]: value } }) }, solve, winner, computerMove, quests, state: () => ({ ttt, make, pairs }) };
 })();

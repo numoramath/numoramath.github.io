@@ -4,6 +4,10 @@
   if (!room) return;
   const { rand, shuffle, level, gradeLevel, byHard, playersHtml, won, render, problem, best, setBest } = room.tools;
 
+  // Two people on one screen: whose turn it is and how each is doing.
+  const FACES = ['⭐', '🌙'];
+  const scoreHtml = (name, points, turn) => `<div class="gr-row gr-score" role="group" aria-label="${name}">${FACES.map((face, i) => `<span class="${i === turn ? 'on' : ''}" aria-label="${i ? 'Moon' : 'Star'}: ${points[i]}">${face} <b>${points[i]}</b></span>`).join('')}</div>`;
+
   /* ---------- merge up: slide the tiles, equal tiles add together ---------- */
   let merge;
   // Slides one line toward its start; each tile joins at most once per move.
@@ -150,8 +154,7 @@
 
   /* ---------- boss battle: right answers hit the boss, wrong answers cost a heart ---------- */
   const BOSSES = [['🐸', 'Hoppy the Frog'], ['🦀', 'Captain Pinch'], ['🐲', 'Smokey the Dragon'], ['👾', 'Glitch'], ['🧌', 'Grumble the Troll'], ['🦖', 'Count Rex']];
-  const POWER = 10;
-  let boss;
+  let boss, team = false; // team: two people take turns against one boss, with no XP
   function nextHit() {
     let text, answer;
     do { [text, answer] = problem(); } while (boss.text === text);
@@ -161,33 +164,43 @@
   }
   function newBoss() {
     const old = boss?.face, [face, name] = shuffle(BOSSES.filter(b => b[0] !== old))[0];
-    const HEARTS = byHard(5, 3, 2);
-    boss = { face, name, hp: POWER, hearts: HEARTS, full: HEARTS, row: 0, over: false, note: `${name} wants to battle! Pick the right answer to hit.` };
+    // A team gets a stronger boss and one more heart.
+    const hearts = byHard(5, 3, 2) + Number(team), power = team ? 16 : 10;
+    boss = { face, name, hp: power, power, hearts, full: hearts, row: 0, turn: 0, hits: [0, 0], over: false, note: `${name} wants to battle! ${team ? 'Take turns and work together. ⭐ goes first!' : 'Pick the right answer to hit.'}` };
     nextHit();
   }
   function hitBoss(value) {
     if (boss.over) return;
+    const me = boss.turn;
+    if (team) boss.turn = 1 - me;
     if (value === boss.answer) {
       boss.row++;
       const big = boss.row % 3 === 0, hit = big ? 2 : 1;
       boss.hp = Math.max(0, boss.hp - hit);
+      boss.hits[me] += hit;
+      if (!boss.hp && team) { boss.over = true; boss.note = `🎉 You beat ${boss.name} together! Great teamwork, ⭐ and 🌙.`; return; }
       if (!boss.hp) { boss.over = true; boss.note = `🎉 You beat ${boss.name} with ${boss.hearts} ${boss.hearts === 1 ? 'heart' : 'hearts'} left!${won('Boss battle')}`; return; }
       boss.note = big ? '💥 Three in a row! Double hit!' : `✓ ${boss.text} = ${boss.answer}. Good hit!`;
     } else {
       boss.row = 0;
       boss.hearts--;
-      if (!boss.hearts) { boss.over = true; boss.note = `${boss.text} = ${boss.answer}. ${boss.name} won this time. Try again!`; return; }
+      if (!boss.hearts) { boss.over = true; boss.note = `${boss.text} = ${boss.answer}. ${boss.name} won this time. Try again${team ? ' together' : ''}!`; return; }
       boss.note = `${boss.text} = ${boss.answer}. ${boss.name} got you! ${boss.hearts} ${boss.hearts === 1 ? 'heart' : 'hearts'} left.`;
     }
+    if (team) boss.note += ` ${FACES[boss.turn]}, it’s your turn.`;
     nextHit();
   }
-  const bossHtml = () => `<div class="gr-boss ${boss.over && !boss.hp ? 'beaten' : ''}"><span aria-hidden="true">${boss.over && !boss.hp ? '🏳️' : boss.face}</span><strong>${boss.name}</strong><div class="gr-power" role="img" aria-label="Boss power: ${boss.hp} of ${POWER}"><i style="width:${boss.hp / POWER * 100}%"></i></div></div>
+  const bossHtml = () => `${playersHtml(team, '🙂 One player')}${team ? scoreHtml('Hits', boss.hits, boss.over ? -1 : boss.turn) : ''}
+    <div class="gr-boss ${boss.over && !boss.hp ? 'beaten' : ''}"><span aria-hidden="true">${boss.over && !boss.hp ? '🏳️' : boss.face}</span><strong>${boss.name}</strong><div class="gr-power" role="img" aria-label="Boss power: ${boss.hp} of ${boss.power}"><i style="width:${boss.hp / boss.power * 100}%"></i></div></div>
     <div role="img" aria-label="Your hearts: ${boss.hearts} of ${boss.full}">${'❤️'.repeat(boss.hearts)}${'🤍'.repeat(boss.full - boss.hearts)}</div>
     <p class="gr-note" role="status">${boss.note}</p>
     ${boss.over ? '' : `<div class="gr-target"><strong>${boss.text} = ?</strong></div><div class="gr-row">${boss.options.map(n => `<button type="button" class="gr-number" data-gr="hit:${n}">${n}</button>`).join('')}</div>`}
     <button type="button" class="${boss.over ? 'primary-btn' : 'secondary-btn'}" data-gr="new">New boss</button>`;
 
-  room.add('boss', ['🐲', 'Boss battle', 'Answer fast facts to beat the boss.', newBoss, bossHtml, (act, value) => { if (act === 'hit') hitBoss(Number(value)); }]);
+  room.add('boss', ['🐲', 'Boss battle', 'Answer fast facts to beat the boss.', newBoss, bossHtml, (act, value) => {
+    if (act === 'hit') hitBoss(Number(value));
+    else if (act === 'players') { team = value === 'two'; newBoss(); }
+  }]);
   room.add('merge', ['🔢', 'Merge up', 'Slide equal tiles together to reach the goal.', newMerge, mergeHtml, (act, value) => { if (act === 'slide') mergeMove(value); }]);
   room.add('sudoku', ['🧮', 'Mini sudoku', 'Fill every row, column and box.', newSudoku, sudokuHtml, (act, value) => {
     if (act === 'square') sudoku.pick = Number(value);
@@ -200,7 +213,6 @@
   }]);
 
   /* ---------- memory match: turn over a problem and its answer ---------- */
-  const FACES = ['⭐', '🌙'];
   let memory, together = false; // together: two people take turns on one screen, with no XP
   function newMemory() {
     const found = new Map(), PAIRS = byHard(4, 6, 8);
@@ -237,9 +249,8 @@
     if (record) setBest(memory.key, memory.turns);
     memory.note = `🎉 You found every pair in ${memory.turns} turns!${record && old ? ' New best!' : ''}${won('Memory match')}`;
   }
-  const scoreHtml = () => `<div class="gr-row gr-score" role="group" aria-label="Pairs found">${FACES.map((face, i) => `<span class="${i === memory.turn && !memory.over ? 'on' : ''}" aria-label="${i ? 'Moon' : 'Star'}: ${memory.points[i]}">${face} <b>${memory.points[i]}</b></span>`).join('')}</div>`;
   const memoryHtml = () => `${playersHtml(together, '🙂 One player')}
-    ${together ? scoreHtml() : `<div class="gr-target"><span>Turns: <b>${memory.turns}</b>${best(memory.key) ? ` · Best ${best(memory.key)}` : ''}</span></div>`}
+    ${together ? scoreHtml('Pairs found', memory.points, memory.over ? -1 : memory.turn) : `<div class="gr-target"><span>Turns: <b>${memory.turns}</b>${best(memory.key) ? ` · Best ${best(memory.key)}` : ''}</span></div>`}
     <div class="gr-tiles gr-memory">${memory.cards.map((card, i) => { const up = card.found || memory.open.includes(i); return `<button type="button" class="gr-tile ${card.found ? 'found' : up ? 'on' : ''}" data-gr="flip:${i}" aria-label="Card ${i + 1}: ${up ? card.text : 'face down'}" ${card.found ? 'disabled' : ''}>${up ? card.text : '❔'}</button>`; }).join('')}</div>
     <p class="gr-note" role="status">${memory.note}</p>
     <button type="button" class="${memory.over ? 'primary-btn' : 'secondary-btn'}" data-gr="new">${memory.over ? 'Play again' : 'New cards'}</button>`;

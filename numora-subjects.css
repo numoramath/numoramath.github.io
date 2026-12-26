@@ -213,3 +213,4 @@ body.dark .nsub-feedback.bad,body[data-theme=dark] .nsub-feedback.bad{color:#ff9
 .nsub-duo .on{border-color:var(--violet);background:color-mix(in srgb,var(--violet) 22%,var(--paper));color:var(--ink)}
 .nsub-duo span{padding:8px 18px;border:2px solid var(--line);border-radius:12px;font-size:20px}
 .nsub-memo>small{display:block;margin:0 0 12px;color:var(--muted)}
+.nsub-hard{margin-bottom:12px}

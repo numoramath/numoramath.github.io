@@ -78,7 +78,8 @@
       best: Number(saved.best) || 0, mt: Number(saved.mt) || 0, tf: Number(saved.tf) || 0, ht: Number(saved.ht) || 0, ct: Number(saved.ct) || 0, me: Number(saved.me) || 0,
       row: Number(saved.row) || 0, bg: Array.isArray(saved.bg) ? saved.bg : [], tl: Number(saved.tl) || 0,
       dq: saved.dq && typeof saved.dq === 'object' ? saved.dq : {},
-      mw: Array.isArray(saved.mw) ? saved.mw : []
+      mw: Array.isArray(saved.mw) ? saved.mw : [],
+      hb: saved.hb && typeof saved.hb === 'object' ? saved.hb : {} // best scores on Easy and Hard, such as { 'mt-hard': 40 }
     };
     // Each level used to have 4 lessons. Whoever finished them keeps the badge now that there are more.
     if (!Array.isArray(saved.bg)) Object.entries(LEVEL_BADGES).forEach(([lv, name]) => { if ([0, 1, 2, 3].every(i => s.done.includes(lv + i))) s.bg.push(name); });
@@ -160,10 +161,21 @@
     showResult(right === total ? '🏆' : '🏁', `Weekly mix: ${right} of ${total}!`, first ? 'That’s your score for this week. A new week starts on Monday.' : `That was for practice. Your score this week is ${saved.s} of ${total}.`, btn('view:weekly', 'See my weekly scores', true));
   }
 
+  // ---------- Easy, Medium and Hard for the word games (the same choice as in the Game room) ----------
+  const hardNow = () => window.numoraGameRoom?.tools.hardId() || 'medium';
+  const byHard = (easy, medium, hard) => ({ easy, medium, hard }[hardNow()]);
+  const getBest = (s, key) => Number(hardNow() === 'medium' || key === 'tf' ? s[key] : s.hb[`${key}-${hardNow()}`]) || 0;
+  function setBest(s, key, value) { if (hardNow() === 'medium') s[key] = value; else s.hb = { ...s.hb, [`${key}-${hardNow()}`]: value }; }
+  const everBest = (s, key) => s[key] > 0 || s.hb[`${key}-easy`] > 0 || s.hb[`${key}-hard`] > 0;
+  function hardPicker(view) {
+    const list = window.numoraGameRoom?.tools.HARD;
+    return list ? `<div class="nsub-levels nsub-hard" role="group" aria-label="How hard">${Object.entries(list).map(([id, [icon, name]]) => `<button type="button" aria-pressed="${id === hardNow()}" class="${id === hardNow() ? 'active' : ''}" data-nsub-do="hard:${id}:${view}">${icon} ${name}</button>`).join('')}</div>` : '';
+  }
+
   // ---------- shared page pieces ----------
   // Every game page links to the other games.
   const GAME_VIEWS = ['match', 'scramble', 'truth', 'hunt', 'cross', 'memo'].map(id => VIEWS.find(v => v[0] === id));
-  const gameRow = title => (GAME_VIEWS.some(v => v[2] === title) ? `<div class="nsub-games" role="group" aria-label="Choose a game">${GAME_VIEWS.map(([id, icon, name]) => `<button type="button" class="nsub-pill ${name === title ? 'active' : ''}" aria-pressed="${name === title}" data-nsub-do="view:${id}">${icon} ${name}</button>`).join('')}</div>` : '');
+  const gameRow = title => (GAME_VIEWS.some(v => v[2] === title) ? `<div class="nsub-games" role="group" aria-label="Choose a game">${GAME_VIEWS.map(([id, icon, name]) => `<button type="button" class="nsub-pill ${name === title ? 'active' : ''}" aria-pressed="${name === title}" data-nsub-do="view:${id}">${icon} ${name}</button>`).join('')}</div>${hardPicker(GAME_VIEWS.find(v => v[2] === title)[0])}` : '');
   function page(title, eyebrow, heading, text, body, action = '') {
     if (pageTitle) pageTitle.textContent = `${sub().name} · ${title}`;
     content.innerHTML = `<div class="page-wrap nsub-page"><div class="hero-row"><div><span class="eyebrow">${esc(eyebrow)}</span><h1>${heading}</h1><p>${esc(text)}</p></div>${action}</div>${gameRow(title)}${body}</div>`;
@@ -295,10 +307,10 @@
       ['🌱', 'Elementary Expert', 'Finish every elementary lesson', levelDone('e')], ['🏅', 'Middle School Master', 'Finish every middle school lesson', levelDone('m')],
       ['🎓', 'High School Hero', 'Finish every high school lesson', levelDone('h')], ['🔥', 'On a Roll', 'Reach a 3-day streak', s.run >= 3],
       ['⚡', 'Speedy Thinker', 'Score 8 in a timed challenge', s.best >= 8], ['🧠', 'Precision', 'Get 10 answers right in a row', s.row >= 10],
-      ['🔗', 'Match Master', 'Finish a Match up in 60 seconds', s.mt > 0 && s.mt <= 60],
+      ['🔗', 'Match Master', 'Finish a Match up in 60 seconds', [s.mt, s.hb['mt-hard']].some(time => time > 0 && time <= 60)],
       ['⚖️', 'Fact Checker', 'Get 5 in a row in True or false', s.tf >= 5],
       ['🧩', 'Tool Master', TOOL_GOALS[subjectId]?.[0] || 'Get 7 of 8 in the ' + LABS2[subjectId], s.tl >= (TOOL_GOALS[subjectId]?.[1] || 7)],
-      ['🔎', 'Word Finder', 'Finish a Word search with no help', s.ht > 0], ['✏️', 'Crossword Champ', 'Finish a Crossword with no hints', s.ct > 0],
+      ['🔎', 'Word Finder', 'Finish a Word search with no help', everBest(s, 'ht')], ['✏️', 'Crossword Champ', 'Finish a Crossword with no hints', everBest(s, 'ct')],
       ['📅', 'Daily Thinker', 'Get 5 daily questions right', (Number(s.dq.n) || 0) >= 5]
     ].map(([icon, name, how, got]) => [icon, name, how, got || s.bg.includes(name)]);
     s.bg = list.filter(b => b[3]).map(b => b[1]);
@@ -471,8 +483,8 @@
   const gameWon = name => window.numoraGameRoom?.tools.won(name) || ''; // A win in the Game room: XP, trophies and the daily quest.
   let match = null;
   function startMatch() {
-    const facts = [];
-    shuffle(lessonsFor(state().lv).flatMap(l => l.facts)).forEach(f => { if (facts.length < 6 && !facts.some(g => g[0] === f[0] || g[1] === f[1])) facts.push(f); });
+    const facts = [], count = byHard(4, 6, 8);
+    shuffle(lessonsFor(state().lv).flatMap(l => l.facts)).forEach(f => { if (facts.length < count && !facts.some(g => g[0] === f[0] || g[1] === f[1])) facts.push(f); });
     match = { facts, words: shuffle(facts.map((_, i) => i)), clues: shuffle(facts.map((_, i) => i)), found: [], word: -1, clue: -1, slips: 0, start: Date.now(), note: 'Tap a word, then tap what it means.' };
     renderMatch();
   }
@@ -480,7 +492,7 @@
     const s = state(), over = match.found.length === match.facts.length;
     const tile = (side, i, text) => `<button type="button" class="${match.found.includes(i) ? 'found' : match[side] === i ? 'picked' : ''}" aria-pressed="${match[side] === i}" data-nsub-do="tile:${side}:${i}" ${match.found.includes(i) ? 'disabled' : ''}>${esc(text)}</button>`;
     const top = window.scrollY;
-    page('Match up', 'WORDS AND MEANINGS', 'Match up', `Match all 6 words with their meanings.${s.mt ? ` Your best time is ${s.mt} seconds.` : ''}`,
+    page('Match up', 'WORDS AND MEANINGS', 'Match up', `Match all ${match.facts.length} words with their meanings.${getBest(s, 'mt') ? ` Your best time is ${getBest(s, 'mt')} seconds.` : ''}`,
       `${levelPicker(s)}<section class="card nsub-match"><p role="status">${esc(match.note)}</p>${over ? `<div class="nsub-row">${btn('view:match', 'Play again →', true)}${btn('view:vocab', 'See all the words')}</div>` : ''}<div class="nsub-match-board"><div>${match.words.map(i => tile('word', i, match.facts[i][0])).join('')}</div><div>${match.clues.map(i => tile('clue', i, cap(match.facts[i][1]))).join('')}</div></div></section>`);
     if (focus) { window.scrollTo?.(0, over ? 0 : top); content.querySelector(`[data-nsub-do="${focus}"]:not(:disabled)`)?.focus({ preventScroll: true }); }
   }
@@ -495,8 +507,8 @@
       if (ok) { match.found.push(word); match.note = `✓ ${facts[word][0]}: ${facts[word][1]}.`; }
       else { match.slips++; match.note = `“${facts[word][0]}” doesn’t go with that one. Try again.`; }
       if (match.found.length === facts.length) {
-        const s = state(), time = Math.max(1, Math.round((Date.now() - match.start) / 1000)), record = !s.mt || time < s.mt;
-        if (record) { s.mt = time; saveState(s); }
+        const s = state(), time = Math.max(1, Math.round((Date.now() - match.start) / 1000)), record = !getBest(s, 'mt') || time < getBest(s, 'mt');
+        if (record) { setBest(s, 'mt', time); saveState(s); }
         match.note = `🎉 All matched in ${time} seconds${match.slips ? ` with ${match.slips} wrong ${match.slips === 1 ? 'try' : 'tries'}` : ' with no mistakes'}!${gameWon('Match up')}${record ? ' That’s your best time.' : ''}`;
         if (localStorage.getItem('numoraReduceMotion') !== 'true' && localStorage.getItem('numoraLessonCelebrations') !== 'false') window.launchNumoraConfetti?.();
       }
@@ -505,7 +517,6 @@
   }
 
   // ---------- word scramble: put the letters back in order ----------
-  const ROUND = 8;
   let scramble = null;
   const plain = text => String(text).toUpperCase().replace(/[^A-Z]/g, '');
   function mixLetters(word) {
@@ -514,9 +525,12 @@
     while (mixed === word) mixed = shuffle([...word]).join('');
     return mixed;
   }
+  const startLetter = fact => (fact && hardNow() === 'easy' ? `It starts with ${plain(fact[0])[0]}.` : '');
   function startScramble() {
-    const facts = shuffle(lessonsFor(state().lv).flatMap(l => l.facts).filter(([t]) => /^[A-Za-z]{3,14}$/.test(t))).filter((f, i, all) => all.findIndex(g => g[0] === f[0]) === i).slice(0, ROUND);
-    scramble = { facts, i: 0, right: 0, tries: 0, shown: false, note: '', letters: facts.length ? mixLetters(plain(facts[0][0])) : '' };
+    const pool = shuffle(lessonsFor(state().lv).flatMap(l => l.facts).filter(([t]) => /^[A-Za-z]{3,14}$/.test(t))).filter((f, i, all) => all.findIndex(g => g[0] === f[0]) === i);
+    // Easy has short words and gives the first letter. Hard has long words and no letter hints.
+    const fit = pool.filter(([t]) => byHard(t.length <= 6, true, t.length >= 8)), round = byHard(5, 8, 8), facts = (fit.length >= round ? fit : pool).slice(0, round);
+    scramble = { facts, i: 0, right: 0, tries: 0, shown: false, note: startLetter(facts[0]), letters: facts.length ? mixLetters(plain(facts[0][0])) : '' };
     renderScramble();
   }
   function renderScramble() {
@@ -524,7 +538,7 @@
     const xp = i >= facts.length && scramble.right === facts.length ? gameWon('Word scramble') : '';
     if (i >= facts.length) { showResult('🔤', 'You finished the scramble!', `You got ${scramble.right} of ${facts.length} words.${xp}`, btn('view:scramble', 'Play again →', true)); return; }
     page('Word scramble', `WORD ${i + 1} OF ${facts.length}`, 'Word scramble', 'Read the clue, then put the letters in order.',
-      `${levelPicker(s)}<form class="card nsub-scramble" data-nsub-scramble><p>${esc(cap(facts[i][1]))}</p><div class="nsub-letters" aria-label="Letters: ${letters.split('').join(' ')}">${[...letters].map(c => `<b>${c}</b>`).join('')}</div><label class="nsub-field">Your word<input id="nsub-word" type="text" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false" ${shown ? 'disabled' : ''}></label><p role="status">${esc(note)}</p><div class="nsub-row">${shown ? btn('scramble:next', 'Next word →', true) : `<button class="primary-btn">Check</button>${btn('scramble:hint', 'First letter')}${btn('scramble:mix', 'Mix again')}${btn('scramble:show', 'Show me')}`}</div></form>`);
+      `${levelPicker(s)}<form class="card nsub-scramble" data-nsub-scramble><p>${esc(cap(facts[i][1]))}</p><div class="nsub-letters" aria-label="Letters: ${letters.split('').join(' ')}">${[...letters].map(c => `<b>${c}</b>`).join('')}</div><label class="nsub-field">Your word<input id="nsub-word" type="text" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false" ${shown ? 'disabled' : ''}></label><p role="status">${esc(note)}</p><div class="nsub-row">${shown ? btn('scramble:next', 'Next word →', true) : `<button class="primary-btn">Check</button>${hardNow() === 'medium' ? btn('scramble:hint', 'First letter') : ''}${btn('scramble:mix', 'Mix again')}${btn('scramble:show', 'Show me')}`}</div></form>`);
     (shown ? content.querySelector('[data-nsub-do="scramble:next"]') : content.querySelector('#nsub-word'))?.focus({ preventScroll: true });
   }
   function checkScramble() {
@@ -542,7 +556,7 @@
     if (what === 'hint') scramble.note = `It starts with ${plain(word)[0]}.`;
     else if (what === 'mix') scramble.letters = mixLetters(plain(word));
     else if (what === 'show') { noteWord(word, false); scramble.shown = true; scramble.note = `The word is ${word}.`; }
-    else if (what === 'next') { scramble.i++; scramble.shown = false; scramble.note = ''; if (scramble.facts[scramble.i]) scramble.letters = mixLetters(plain(scramble.facts[scramble.i][0])); }
+    else if (what === 'next') { scramble.i++; scramble.shown = false; scramble.note = startLetter(scramble.facts[scramble.i]); if (scramble.facts[scramble.i]) scramble.letters = mixLetters(plain(scramble.facts[scramble.i][0])); }
     renderScramble();
   }
   content.addEventListener('submit', event => {
@@ -555,31 +569,34 @@
   const clockText = seconds => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
   function puzzleTime(key, from, helped) {
     if (helped) return ' Finish one with no help to win XP and set a best time.';
-    const s = state(), seconds = Math.max(1, Math.round((Date.now() - from) / 1000)), best = !s[key] || seconds < s[key];
-    if (best) { s[key] = seconds; badgeList(s); saveState(s); }
+    const s = state(), seconds = Math.max(1, Math.round((Date.now() - from) / 1000)), best = !getBest(s, key) || seconds < getBest(s, key);
+    if (best) { setBest(s, key, seconds); badgeList(s); saveState(s); }
     // A win here counts in the Game room too: XP, trophies and the daily quest.
     const xp = window.numoraGameRoom?.tools.won(key === 'ht' ? 'Word search' : 'Crossword') || '';
-    return `${xp} Time: ${clockText(seconds)}. ${best ? 'That’s your best time! 🏆' : `Your best is ${clockText(s[key])}.`}`;
+    return `${xp} Time: ${clockText(seconds)}. ${best ? 'That’s your best time! 🏆' : `Your best is ${clockText(getBest(s, key))}.`}`;
   }
-  const bestText = key => (state()[key] ? ` Your best time is ${clockText(state()[key])}.` : '');
+  const bestText = key => { const best = getBest(state(), key); return best ? ` Your best time is ${clockText(best)}.` : ''; };
 
   // ---------- word search: tap the first letter of a word, then the last ----------
   const HUNT = 9;
   let hunt = null;
   function startHunt() {
     const pool = shuffle(lessonsFor(state().lv).flatMap(l => l.facts).filter(([t]) => /^[A-Za-z]{3,9}$/.test(t)));
-    const facts = pool.filter((f, i) => pool.findIndex(g => g[0].toLowerCase() === f[0].toLowerCase()) === i).slice(0, 6);
+    const facts = pool.filter((f, i) => pool.findIndex(g => g[0].toLowerCase() === f[0].toLowerCase()) === i).slice(0, byHard(4, 6, 7));
     let grid = null;
-    while (!grid) grid = placeWords(facts.map(f => f[0].toUpperCase()));
-    hunt = { facts, grid, found: [], cells: [], first: -1, at: 0, shown: false, right: 0, helped: false, from: Date.now(), note: 'Tap the first letter of a word, then its last letter.' };
+    for (let tries = 0; !grid; tries++) grid = placeWords(facts.map(f => f[0].toUpperCase()), hardNow() === 'hard' && tries < 200 ? 2 : 0);
+    hunt = { facts, grid, ways: byHard('Words go across or down.', 'Words go across, down or slanted.', 'Words go across, down or slanted, and some are backwards!'), found: [], cells: [], first: -1, at: 0, shown: false, right: 0, helped: false, from: Date.now(), note: 'Tap the first letter of a word, then its last letter.' };
     renderHunt();
   }
-  function placeWords(list) {
-    const grid = Array(HUNT * HUNT).fill(''), any = n => Math.floor(Math.random() * n);
-    for (const word of [...list].sort((a, b) => b.length - a.length)) {
+  // The shortest words go in first when they must be slanted, because long slanted words leave no room.
+  function placeWords(list, slanted) {
+    const grid = Array(HUNT * HUNT).fill(''), any = n => Math.floor(Math.random() * n), order = [...list].sort((a, b) => b.length - a.length);
+    if (slanted) order.unshift(...order.splice(-slanted));
+    for (const [n, text] of order.entries()) {
+      const word = hardNow() === 'hard' && any(2) ? [...text].reverse().join('') : text;
       let placed = false;
       for (let tries = 0; tries < 200 && !placed; tries++) {
-        const [dr, dc] = [[0, 1], [1, 0], [1, 1]][any(3)], r = any(HUNT - dr * (word.length - 1)), c = any(HUNT - dc * (word.length - 1));
+        const [dr, dc] = [[0, 1], [1, 0], [1, 1]][n < slanted ? 2 : any(byHard(2, 3, 3))], r = any(HUNT - dr * (word.length - 1)), c = any(HUNT - dc * (word.length - 1));
         const cells = [...word].map((_, i) => (r + dr * i) * HUNT + c + dc * i);
         if (cells.every((cell, i) => !grid[cell] || grid[cell] === word[i])) { cells.forEach((cell, i) => { grid[cell] = word[i]; }); placed = true; }
       }
@@ -596,7 +613,7 @@
   }
   function renderHunt() {
     const { facts, grid, found, cells, first, note, shown } = hunt, over = found.length === facts.length;
-    page('Word search', 'FIND THE HIDDEN WORDS', 'Word search', `Read each clue, then find its word. Words go across, down or slanted.${bestText('ht')}`,
+    page('Word search', 'FIND THE HIDDEN WORDS', 'Word search', `Read each clue, then find its word. ${hunt.ways}${bestText('ht')}`,
       `${levelPicker(state())}<section class="card nsub-hunt"><p role="status">${esc(note)}</p><div class="nsub-hunt-grid" role="group" aria-label="Letters">${grid.map((letter, i) => `<button type="button" class="${cells.includes(i) ? 'found' : ''}${i === first ? ' picked' : ''}" data-nsub-do="hunt:cell:${i}" tabindex="${i === hunt.at ? 0 : -1}" aria-label="${letter}, row ${Math.floor(i / HUNT) + 1}, column ${i % HUNT + 1}${cells.includes(i) ? ', found' : ''}">${letter}</button>`).join('')}</div><div class="nsub-row">${over ? btn('view:hunt', 'Play again →', true) : `${btn('hunt:words', shown ? 'Hide the words' : 'Show the words')}${btn('hunt:reveal', 'Find one for me')}`}</div><ul>${facts.map(([term, clue], i) => `<li class="${found.includes(i) ? 'done' : ''}">${found.includes(i) || shown ? `<strong>${esc(term)}</strong>: ` : ''}${esc(cap(clue))} <small>(${term.length} letters)</small></li>`).join('')}</ul></section>`);
   }
   function huntFound(i, cells, mine) {
@@ -611,9 +628,9 @@
     if (what === 'words') { hunt.shown = !hunt.shown; hunt.helped = true; }
     else if (what === 'reveal' && left.length) {
       hunt.helped = true;
-      const i = left[0];
+      const i = left[0], back = [...words[i]].reverse().join('');
       for (let from = 0; from < HUNT * HUNT; from++) {
-        const cells = [1, HUNT, HUNT + 1].map(step => from + step * (words[i].length - 1)).filter(to => to < HUNT * HUNT).map(to => lineOf(from, to)).find(line => line?.map(c => hunt.grid[c]).join('') === words[i]);
+        const cells = [1, HUNT, HUNT + 1].map(step => from + step * (words[i].length - 1)).filter(to => to < HUNT * HUNT).map(to => lineOf(from, to)).find(line => [words[i], back].includes(line?.map(c => hunt.grid[c]).join('')));
         if (cells) { huntFound(i, cells, false); break; }
       }
       hunt.first = -1;
@@ -653,7 +670,8 @@
     const pool = shuffle(lessonsFor(state().lv).flatMap(l => l.facts).filter(([t]) => /^[A-Za-z]{3,9}$/.test(t)));
     const facts = pool.filter((f, i) => pool.findIndex(g => g[0].toLowerCase() === f[0].toLowerCase()) === i);
     let best = null;
-    for (let tries = 0; tries < 60 && (!best || best.words.length < 6); tries++) { const made = crossTry(shuffle(facts)); if (!best || made.words.length > best.words.length) best = made; }
+    const count = byHard(4, 6, 8);
+    for (let tries = 0; tries < 60 && (!best || best.words.length < count); tries++) { const made = crossTry(shuffle(facts)); if (!best || made.words.length > best.words.length) best = made; }
     // Move the puzzle to the top left corner, then number the words like a real crossword.
     const { words } = best, top = Math.min(...words.map(w => w.r)), left = Math.min(...words.map(w => w.c));
     words.forEach(w => { w.r -= top; w.c -= left; w.cells = [...w.text].map((_, i) => `${w.r + (w.down ? i : 0)},${w.c + (w.down ? 0 : i)}`); });
@@ -684,7 +702,7 @@
     const first = list.find(f => f[0].length > 5) || list[0];
     put(first, 4, Math.floor((CROSS - first[0].length) / 2), false);
     for (const fact of list) {
-      if (words.length === 6) break;
+      if (words.length === byHard(4, 6, 8)) break;
       if (fact === first) continue;
       const text = fact[0].toUpperCase(), spots = [];
       for (let r = 0; r < CROSS; r++) for (let c = 0; c < CROSS; c++) for (const down of [true, false]) if (fits(text, r, c, down)) spots.push([r, c, down]);
@@ -778,15 +796,15 @@
   let memo = null, memoDuo = false; // memoDuo: two people take turns on one screen, with no XP
   const MEMO_FACES = ['⭐', '🌙'];
   function startMemo() {
-    const facts = [];
+    const facts = [], count = byHard(4, 6, 8);
     // Short meanings only, so they fit on the cards.
-    shuffle(lessonsFor(state().lv).flatMap(l => l.facts).filter(([t, c]) => t.length < 15 && c.length < 50)).forEach(f => { if (facts.length < 6 && !facts.some(g => g[0] === f[0] || g[1] === f[1])) facts.push(f); });
+    shuffle(lessonsFor(state().lv).flatMap(l => l.facts).filter(([t, c]) => t.length < 15 && c.length < 50)).forEach(f => { if (facts.length < count && !facts.some(g => g[0] === f[0] || g[1] === f[1])) facts.push(f); });
     memo = { cards: shuffle(facts.flatMap(([term, clue], id) => [{ id, term, text: term, word: true }, { id, term, text: cap(clue) }])), open: [], turns: 0, turn: 0, points: [0, 0], over: false, note: `Find each word and its meaning. ${memoDuo ? '⭐ goes first!' : 'Tap a card to turn it over.'}` };
     renderMemo();
   }
   function renderMemo(focus = -1) {
     const s = state(), top = window.scrollY;
-    page('Word memory', 'WORDS AND MEANINGS', 'Word memory', memoDuo ? 'Take turns. Find a pair to go again. The most pairs wins!' : `Find all 6 pairs in as few turns as you can.${s.me ? ` Your best is ${s.me} turns.` : ''}`,
+    page('Word memory', 'WORDS AND MEANINGS', 'Word memory', memoDuo ? 'Take turns. Find a pair to go again. The most pairs wins!' : `Find all ${memo.cards.length / 2} pairs in as few turns as you can.${getBest(s, 'me') ? ` Your best is ${getBest(s, 'me')} turns.` : ''}`,
       `${levelPicker(s)}<section class="card nsub-memo"><div class="nsub-row nsub-duo" role="group" aria-label="Who is playing">${[['one', '🙂 One player'], ['two', '👫 Two players']].map(([id, text]) => `<button type="button" class="secondary-btn ${(id === 'two') === memoDuo ? 'on' : ''}" aria-pressed="${(id === 'two') === memoDuo}" data-nsub-do="duo:${id}">${text}</button>`).join('')}</div>${memoDuo ? `<small>Two players is just for fun, so it gives no XP.</small><div class="nsub-row nsub-duo" role="group" aria-label="Pairs found">${MEMO_FACES.map((face, i) => `<span class="${i === memo.turn && !memo.over ? 'on' : ''}" aria-label="${i ? 'Moon' : 'Star'}: ${memo.points[i]}">${face} <b>${memo.points[i]}</b></span>`).join('')}</div>` : ''}<p role="status">${esc(memo.note)}</p><div class="nsub-memo-grid">${memo.cards.map((card, i) => { const up = card.found || memo.open.includes(i); return `<button type="button" class="${card.found ? 'found' : up ? 'up' : ''}${up && card.word ? ' word' : ''}" data-nsub-do="memo:${i}" aria-label="Card ${i + 1}: ${up ? esc(card.text) : 'face down'}" ${card.found ? 'disabled' : ''}>${up ? esc(card.text) : '❔'}</button>`; }).join('')}</div>${memoDuo ? '' : `<div class="nsub-row"><strong>Turns: ${memo.turns}</strong></div>`}<div class="nsub-row">${btn('view:memo', memo.over ? 'Play again →' : 'New cards', memo.over)}</div></section>`);
     if (focus < 0) return;
     window.scrollTo(0, top);
@@ -816,9 +834,9 @@
           memo.over = true;
           memo.note = star === moon ? `It’s a tie, ${star} to ${moon}. Good game!` : `🎉 ${MEMO_FACES[first]} wins ${Math.max(star, moon)} to ${Math.min(star, moon)}! Good game, ${MEMO_FACES[1 - first]}.`;
         } else if (done) {
-          const s = state(), record = !s.me || memo.turns < s.me;
+          const s = state(), record = !getBest(s, 'me') || memo.turns < getBest(s, 'me');
           memo.over = true;
-          if (record) { s.me = memo.turns; saveState(s); }
+          if (record) { setBest(s, 'me', memo.turns); saveState(s); }
           memo.note = `🎉 You found every pair in ${memo.turns} turns!${window.numoraGameRoom?.tools.won('Word memory') || ''}${record ? ' That’s your best! 🏆' : ''}`;
         }
       }
@@ -844,7 +862,7 @@
   }
   function renderTruth() {
     const s = state(), { card, answered, note, row } = truth;
-    page('True or false', `${row} IN A ROW`, 'True or false', `Does the meaning go with the word?${s.tf ? ` Your best is ${s.tf} in a row.` : ''}`,
+    page('True or false', `${row} IN A ROW`, 'True or false', `Does the meaning go with the word? Get ${byHard(3, 5, 8)} in a row to win.${s.tf ? ` Your best is ${s.tf} in a row.` : ''}`,
       `${levelPicker(s)}<section class="card nsub-scramble"><span class="skill-tag">${esc(card.lesson)}</span><div class="nsub-lab-word">${esc(card.term)}</div><p>${esc(cap(card.clue))}</p><p role="status">${esc(note)}</p><div class="nsub-row">${answered ? btn('truth:next', 'Next one →', true) : `${btn('truth:yes', '✓ True', true)}${btn('truth:no', '✕ False')}`}</div></section>`);
     if (answered) content.querySelector('[data-nsub-do="truth:next"]')?.focus({ preventScroll: true });
   }
@@ -860,7 +878,7 @@
       const s = state();
       if (truth.row > s.tf) { s.tf = truth.row; saveState(s); }
       truth.note = card.real ? '✓ Yes, that’s true!' : `✓ Right, it’s false! ${card.term}: ${card.right}.`;
-      if (truth.row === 5) truth.note += ` 🎉 5 in a row!${gameWon('True or false')}`;
+      if (truth.row === byHard(3, 5, 8)) truth.note += ` 🎉 ${truth.row} in a row!${gameWon('True or false')}`;
     } else {
       truth.note = `${card.real ? 'It was true.' : `It was false. ${card.term}: ${card.right}.`}${truth.row > 1 ? ` You got ${truth.row} in a row!` : ''}`;
       truth.row = 0;
@@ -1174,7 +1192,14 @@
     else if (name === 'cross') crossAct(arg, Number(extra));
     else if (name === 'memo') flipMemo(Number(arg));
     else if (name === 'duo') { const y = window.scrollY; memoDuo = arg === 'two'; startMemo(); window.scrollTo(0, y); content.querySelector(`[data-nsub-do="duo:${arg}"]`)?.focus({ preventScroll: true }); }
-    else if (name === 'quit') openView('home');
+    else if (name === 'hard') {
+      if (arg === hardNow()) return;
+      const y = window.scrollY;
+      window.numoraGameRoom.tools.setHard(arg);
+      openView(extra);
+      window.scrollTo(0, y);
+      content.querySelector(`[data-nsub-do="hard:${arg}:${extra}"]`)?.focus({ preventScroll: true });
+    } else if (name === 'quit') openView('home');
     else if (name === 'mixed') { quiz = { kind: 'mixed', title: 'Mixed quiz', total: Number(arg), done: 0, queue: mixedQuestions(Number(arg)), right: 0, tries: 0 }; renderQuestion(); }
     else if (name === 'fix-mistakes') {
       const queue = readMistakes().slice(0, 10).map(m => ({ ...m, choices: shuffle(m.choices) }));
@@ -1248,7 +1273,7 @@
   // For Today’s plan (today-plan.js), which mixes every subject.
   window.numoraSubjects = {
     ids: Object.keys(DATA),
-    info: id => inSubject(id, () => { const s = state(); return { name: sub().name, icon: sub().icon, state: s, next: nextLesson(s), missed: s.mw.filter(findWord), daily: s.dq.d === dayKey() }; }),
+    info: id => inSubject(id, () => { const s = state(); return { name: sub().name, icon: sub().icon, state: s, best: key => getBest(s, key), next: nextLesson(s), missed: s.mw.filter(findWord), daily: s.dq.d === dayKey() }; }),
     today: () => dayKey(),
     // The two hands-on activities in each subject: [subject, page, name].
     labs: () => Object.keys(DATA).flatMap(id => [[id, 'lab', LABS[id]], [id, 'lab2', LABS2[id]]]),
