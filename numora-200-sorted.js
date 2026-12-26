@@ -127,7 +127,7 @@
     const shortcutLink = target.closest('.sidebar-shortcuts a');
     if (shortcutLink) {
       const href = shortcutLink.getAttribute('href') || '';
-      const isExternal = /^https?:/i.test(href) && !href.startsWith(location.origin);
+      const isExternal = shortcutLink.target === '_blank' || /^https?:/i.test(href) && !href.startsWith(location.origin);
       if (!isExternal && href) {
         event.preventDefault();
         document.querySelectorAll('.sidebar-shortcuts a, .sidebar-shortcuts button').forEach(el => el.classList.toggle('active', el === shortcutLink));

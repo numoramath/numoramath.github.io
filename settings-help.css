@@ -125,7 +125,7 @@ body[data-toast-position="bottom-center"] .toast.show{transform:translate(-50%,0
 body[data-toast-position="top-center"] .toast{bottom:auto;top:22px;right:auto;left:50%;transform:translate(-50%,-100px)}
 body[data-toast-position="top-center"] .toast.show{transform:translate(-50%,0)}
 body[data-show-messages-bell="false"] .messages-btn{display:none}
-body[data-show-external-games="false"] .sidebar-games-label,body[data-show-external-games="false"] .sidebar-shortcuts a[href*="mathplayground"],body[data-show-external-games="false"] .sidebar-shortcuts a[href*="coolmathgames"],body[data-show-external-games="false"] .sidebar-shortcuts a[href*="topmarks"]{display:none}
+body[data-show-external-games="false"] .sidebar-games-label:not(.sidebar-apps-label),body[data-show-external-games="false"] .sidebar-shortcuts a[href*="blacktide"],body[data-show-external-games="false"] .sidebar-shortcuts a[href*="mathplayground"],body[data-show-external-games="false"] .sidebar-shortcuts a[href*="coolmathgames"],body[data-show-external-games="false"] .sidebar-shortcuts a[href*="topmarks"]{display:none}
 .treasure-box-panel{text-align:center;max-width:460px}
 .treasure-chest-icon{font-size:60px;line-height:1.1;margin-bottom:8px;animation:finish-pop .7s cubic-bezier(.2,1.8,.4,1) both}
 .treasure-code-form{display:grid;gap:10px;margin-top:16px}

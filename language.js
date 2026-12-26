@@ -1,7 +1,7 @@
 (() => {
   if (window.numoraSharedWinMode) return;
   const es = {
-    'LEARN':'APRENDER','YOUR SPACE':'TU ESPACIO','QUICK LINKS':'ACCESOS RÁPIDOS','MATH GAMES':'JUEGOS DE MATEMÁTICAS',
+    'LEARN':'APRENDER','YOUR SPACE':'TU ESPACIO','QUICK LINKS':'ACCESOS RÁPIDOS','MATH GAMES':'JUEGOS DE MATEMÁTICAS','OTHER APPS':'OTRAS APLICACIONES',
     'My learning':'Mi aprendizaje','Skill library':'Biblioteca de habilidades','Saved skills':'Habilidades guardadas','Math vocabulary':'Vocabulario matemático','Word problem workshop':'Taller de problemas','Fraction studio':'Estudio de fracciones','Multiplication array lab':'Laboratorio de arreglos de multiplicación','Progress':'Progreso','Daily goal':'Meta diaria','Study plan':'Plan de estudio','Custom quiz':'Prueba personalizada','Leaderboard':'Clasificación','Badges':'Insignias','Mistake notebook':'Cuaderno de errores','My notes':'Mis notas','Spend your XP':'Usa tus XP','Settings':'Configuración','Help center':'Centro de ayuda','Browse skills':'Explorar habilidades','View progress':'Ver progreso','XP reward shop':'Tienda de recompensas XP','View visits':'Ver visitas',
     'Today':'Hoy','My learning / Today':'Mi aprendizaje / Hoy','Continue learning':'Continúa aprendiendo','Start learning':'Empezar a aprender','Recommended for you':'Recomendado para ti','Your first skills':'Tus primeras habilidades','See all skills →':'Ver todas las habilidades →','Recent activity':'Actividad reciente','Your snapshot':'Tu resumen','Answer accuracy':'Precisión de respuestas','Current streak':'Racha actual','Questions today':'Preguntas de hoy','Continue practice →':'Continuar práctica →','Start first lesson →':'Empezar primera lección →','Keep going':'Sigue así','Ready':'Listo','Ready to begin':'Listo para empezar','Find your next win':'Encuentra tu próximo logro','Search lessons or filter your collection to find what to practice next.':'Busca lecciones o filtra tu colección para elegir qué practicar.',
     'All skills':'Todas las habilidades','Not finished':'Sin terminar','Finished':'Terminadas','Saved':'Guardadas','Needs practice':'Necesitan práctica','Search skills':'Buscar habilidades','No matching skills. Try another search or filter.':'No hay habilidades que coincidan. Prueba otra búsqueda o filtro.','5 questions':'5 preguntas','10 questions':'10 preguntas','15 questions':'15 preguntas','20 questions':'20 preguntas','lessons':'lecciones','questions':'preguntas','questions completed':'preguntas completadas','of 10 questions completed':'de 10 preguntas completadas','You finished this lesson!':'¡Terminaste esta lección!','Not started':'Sin empezar','YOUR SHORTLIST':'TU LISTA','No saved skills yet':'Aún no hay habilidades guardadas','Tap the star on any lesson card to add it here.':'Toca la estrella de una lección para guardarla aquí.','Explore skills':'Explorar habilidades',
@@ -41,7 +41,7 @@
   const phrasePattern=new RegExp(phrases.map(([english])=>english.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|'),'g');
   const extraLanguages = {
     fr: {
-      'LEARN':'APPRENDRE','YOUR SPACE':'TON ESPACE','QUICK LINKS':'LIENS RAPIDES','MATH GAMES':'JEUX DE MATHS',
+      'LEARN':'APPRENDRE','YOUR SPACE':'TON ESPACE','QUICK LINKS':'LIENS RAPIDES','MATH GAMES':'JEUX DE MATHS','OTHER APPS':'AUTRES APPLIS',
       'My learning':'Mon apprentissage','Skill library':'Bibliothèque de compétences','Saved skills':'Compétences enregistrées','Practice queue':'File de pratique',
       'Math reference':'Référence mathématique','Math vocabulary':'Vocabulaire mathématique','Word problem workshop':'Atelier de problèmes','Fraction studio':'Studio de fractions',
       'Equation balance lab':'Balance d’équations','Multiplication array lab':'Tableaux de multiplication','Area & perimeter builder':'Aire et périmètre',
@@ -88,7 +88,7 @@
       'Good morning':'Bonjour','Good afternoon':'Bon après-midi','Good evening':'Bonsoir','Good night':'Bonne nuit'
     },
     de: {
-      'LEARN':'LERNEN','YOUR SPACE':'DEIN BEREICH','QUICK LINKS':'SCHNELLZUGRIFF','MATH GAMES':'MATHESPIELE',
+      'LEARN':'LERNEN','YOUR SPACE':'DEIN BEREICH','QUICK LINKS':'SCHNELLZUGRIFF','MATH GAMES':'MATHESPIELE','OTHER APPS':'WEITERE APPS',
       'My learning':'Mein Lernen','Skill library':'Themenbibliothek','Saved skills':'Gespeichert','Practice queue':'Übungsliste',
       'Math reference':'Formelsammlung','Math vocabulary':'Vokabular','Word problem workshop':'Textaufgaben','Fraction studio':'Bruch-Studio',
       'Equation balance lab':'Gleichungswaage','Multiplication array lab':'Einmaleins-Felder','Area & perimeter builder':'Fläche & Umfang',
@@ -116,7 +116,7 @@
       'Good morning':'Guten Morgen','Good afternoon':'Guten Tag','Good evening':'Guten Abend','Good night':'Gute Nacht'
     },
     pt: {
-      'LEARN':'APRENDER','YOUR SPACE':'SEU ESPAÇO','QUICK LINKS':'ATALHOS','MATH GAMES':'JOGOS DE MATEMÁTICA',
+      'LEARN':'APRENDER','YOUR SPACE':'SEU ESPAÇO','QUICK LINKS':'ATALHOS','MATH GAMES':'JOGOS DE MATEMÁTICA','OTHER APPS':'OUTROS APPS',
       'My learning':'Meu aprendizado','Skill library':'Biblioteca','Saved skills':'Salvos','Practice queue':'Fila de prática',
       'Math reference':'Referência','Math vocabulary':'Vocabulário','Word problem workshop':'Problemas','Fraction studio':'Estúdio de frações',
       'Equation balance lab':'Balança de equações','Multiplication array lab':'Multiplicação','Area & perimeter builder':'Área e perímetro',
@@ -140,7 +140,7 @@
       'Good morning':'Bom dia','Good afternoon':'Boa tarde','Good evening':'Boa noite','Good night':'Boa noite'
     },
     it: {
-      'LEARN':'IMPARA','YOUR SPACE':'IL TUO SPAZIO','QUICK LINKS':'LINK RAPIDI','MATH GAMES':'GIOCHI DI MATEMATICA',
+      'LEARN':'IMPARA','YOUR SPACE':'IL TUO SPAZIO','QUICK LINKS':'LINK RAPIDI','MATH GAMES':'GIOCHI DI MATEMATICA','OTHER APPS':'ALTRE APP',
       'My learning':'Il mio studio','Skill library':'Libreria','Saved skills':'Salvati','Practice queue':'Coda di pratica',
       'Scientific calculator':'Calcolatrice scientifica','Coordinate grapher':'Piano cartesiano','Percent visualizer':'Percentuali',
       'Factors, GCF & LCM':'Fattori, MCD e mcm','Probability lab':'Probabilità','Progress':'Progressi','Daily goal':'Obiettivo',
@@ -152,7 +152,7 @@
       'Good morning':'Buongiorno','Good afternoon':'Buon pomeriggio','Good evening':'Buonasera','Good night':'Buonanotte'
     },
     zh: {
-      'LEARN':'学习','YOUR SPACE':'个人空间','QUICK LINKS':'快捷链接','MATH GAMES':'数学游戏',
+      'LEARN':'学习','YOUR SPACE':'个人空间','QUICK LINKS':'快捷链接','MATH GAMES':'数学游戏','OTHER APPS':'其他应用',
       'My learning':'我的学习','Skill library':'技能库','Saved skills':'已保存技能','Practice queue':'练习队列',
       'Math reference':'数学参考','Math vocabulary':'数学词汇','Word problem workshop':'应用题工坊','Fraction studio':'分数工作室',
       'Equation balance lab':'方程天平','Multiplication array lab':'乘法阵列','Area & perimeter builder':'面积与周长',
@@ -176,7 +176,7 @@
       'Good morning':'早上好','Good afternoon':'下午好','Good evening':'晚上好','Good night':'晚安'
     },
     ja: {
-      'LEARN':'学ぶ','YOUR SPACE':'マイスペース','QUICK LINKS':'クイックリンク','MATH GAMES':'算数ゲーム',
+      'LEARN':'学ぶ','YOUR SPACE':'マイスペース','QUICK LINKS':'クイックリンク','MATH GAMES':'算数ゲーム','OTHER APPS':'ほかのアプリ',
       'My learning':'マイ学習','Skill library':'スキル一覧','Saved skills':'保存済み','Practice queue':'練習キュー',
       'Math reference':'算数リファレンス','Math vocabulary':'用語集','Word problem workshop':'文章題','Fraction studio':'分数スタジオ',
       'Equation balance lab':'方程式天秤','Multiplication array lab':'かけ算アレイ','Area & perimeter builder':'面積と周囲',
@@ -195,7 +195,7 @@
       'Good morning':'おはようございます','Good afternoon':'こんにちは','Good evening':'こんばんは','Good night':'おやすみなさい'
     },
     ko: {
-      'LEARN':'학습','YOUR SPACE':'내 공간','QUICK LINKS':'빠른 링크','MATH GAMES':'수학 게임',
+      'LEARN':'학습','YOUR SPACE':'내 공간','QUICK LINKS':'빠른 링크','MATH GAMES':'수학 게임','OTHER APPS':'다른 앱',
       'My learning':'내 학습','Skill library':'스킬 라이브러리','Saved skills':'저장된 스킬','Practice queue':'연습 대기열',
       'Scientific calculator':'공학용 계산기','Coordinate grapher':'좌표 그래프','Percent visualizer':'백분율 시각화',
       'Factors, GCF & LCM':'약수와 배수','Probability lab':'확률 실험실','Progress':'진도','Daily goal':'일일 목표',
@@ -208,7 +208,7 @@
       'Good morning':'좋은 아침입니다','Good afternoon':'안녕하세요','Good evening':'좋은 저녁입니다','Good night':'안녕히 주무세요'
     },
     hi: {
-      'LEARN':'सीखें','YOUR SPACE':'आपका स्थान','QUICK LINKS':'त्वरित लिंक','MATH GAMES':'गणित खेल',
+      'LEARN':'सीखें','YOUR SPACE':'आपका स्थान','QUICK LINKS':'त्वरित लिंक','MATH GAMES':'गणित खेल','OTHER APPS':'अन्य ऐप',
       'My learning':'मेरी पढ़ाई','Skill library':'कौशल पुस्तकालय','Saved skills':'सहेजे गए कौशल','Practice queue':'अभ्यास कतार',
       'Math reference':'गणित संदर्भ','Math vocabulary':'गणित शब्दावली','Word problem workshop':'शब्द समस्याएं','Fraction studio':'भिन्न स्टूडियो',
       'Equation balance lab':'समीकरण तराजू','Multiplication array lab':'गुणा सरणी','Area & perimeter builder':'क्षेत्रफल और परिमाप',
@@ -227,7 +227,7 @@
       'Good morning':'सुप्रभात','Good afternoon':'नमस्ते','Good evening':'शुभ संध्या','Good night':'शुभ रात्रि'
     },
     ar: {
-      'LEARN':'تعلّم','YOUR SPACE':'مساحتك','QUICK LINKS':'روابط سريعة','MATH GAMES':'ألعاب الرياضيات',
+      'LEARN':'تعلّم','YOUR SPACE':'مساحتك','QUICK LINKS':'روابط سريعة','MATH GAMES':'ألعاب الرياضيات','OTHER APPS':'تطبيقات أخرى',
       'My learning':'تعلّمي','Skill library':'مكتبة المهارات','Saved skills':'المهارات المحفوظة','Practice queue':'قائمة التدريب',
       'Scientific calculator':'الآلة الحاسبة العلمية','Coordinate grapher':'راسم الإحداثيات','Percent visualizer':'مختبر النسب المئوية',
       'Factors, GCF & LCM':'العوامل والمضاعفات','Probability lab':'مختبر الاحتمالات','Progress':'التقدم','Daily goal':'الهدف اليومي',
@@ -240,7 +240,7 @@
       'Good morning':'صباح الخير','Good afternoon':'مساء الخير','Good evening':'مساء الخير','Good night':'تصبح على خير'
     },
     ru: {
-      'LEARN':'ОБУЧЕНИЕ','YOUR SPACE':'ЛИЧНОЕ','QUICK LINKS':'ССЫЛКИ','MATH GAMES':'МАТЕМАТИЧЕСКИЕ ИГРЫ',
+      'LEARN':'ОБУЧЕНИЕ','YOUR SPACE':'ЛИЧНОЕ','QUICK LINKS':'ССЫЛКИ','MATH GAMES':'МАТЕМАТИЧЕСКИЕ ИГРЫ','OTHER APPS':'ДРУГИЕ ПРИЛОЖЕНИЯ',
       'My learning':'Моё обучение','Skill library':'Библиотека навыков','Saved skills':'Сохранённое','Practice queue':'Очередь практики',
       'Scientific calculator':'Научный калькулятор','Coordinate grapher':'Координатная плоскость','Percent visualizer':'Проценты',
       'Factors, GCF & LCM':'Множители, НОД и НОК','Probability lab':'Вероятность','Progress':'Прогресс','Daily goal':'Цель дня',
