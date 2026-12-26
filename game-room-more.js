@@ -2,7 +2,7 @@
 (() => {
   const room = window.numoraGameRoom;
   if (!room) return;
-  const { rand, shuffle, level, won, render, problem, best, setBest } = room.tools;
+  const { rand, shuffle, level, gradeLevel, byHard, playersHtml, won, render, problem, best, setBest } = room.tools;
 
   /* ---------- merge up: slide the tiles, equal tiles add together ---------- */
   let merge;
@@ -32,7 +32,7 @@
     return cells;
   }
   function newMerge() {
-    const target = [32, 64, 128, 256][level()];
+    const target = [16, 32, 64, 128, 256, 512][level() + 1];
     merge = { target, cells: drop(drop(Array(16).fill(0))), moves: 0, over: false, note: `Slide the tiles. Two equal tiles add together. Make ${target}!` };
   }
   function mergeMove(way) {
@@ -80,7 +80,7 @@
     const rows = mix(size / h, h), cols = mix(size / w, w);
     const answer = rows.flatMap(r => cols.map(c => names[((r % h) * w + Math.floor(r / h) + c) % size]));
     const cells = [...answer];
-    let left = size === 4 ? 9 : 20;
+    let left = size === 4 ? byHard(6, 9, 11) : byHard(14, 20, 24); // squares to empty
     for (const i of shuffle([...cells.keys()])) {
       if (!left) break;
       const old = cells[i];
@@ -90,7 +90,7 @@
     return { answer, cells };
   }
   function newSudoku() {
-    const size = level() < 2 ? 4 : 6, { answer, cells } = makeSudoku(size);
+    const size = gradeLevel() < 2 ? 4 : 6, { answer, cells } = makeSudoku(size);
     sudoku = { size, answer, given: cells.map(Boolean), cells, pick: cells.indexOf(0), over: false, note: `Every row, column and box needs the numbers 1 to ${size}, once each.` };
   }
   function clash(i) {
@@ -123,11 +123,10 @@
   }
 
   /* ---------- code breaker ---------- */
-  const TRIES = 8;
   let code;
   function newCode() {
-    const size = level() < 2 ? 3 : 4;
-    code = { size, secret: shuffle([1, 2, 3, 4, 5, 6]).slice(0, size), guess: [], rows: [], over: false, note: `Find the secret code: ${size} different numbers from 1 to 6. You get ${TRIES} tries.` };
+    const size = gradeLevel() < 2 ? 3 : 4, TRIES = byHard(10, 8, 6);
+    code = { size, tries: TRIES, secret: shuffle([1, 2, 3, 4, 5, 6]).slice(0, size), guess: [], rows: [], over: false, note: `Find the secret code: ${size} different numbers from 1 to 6. You get ${TRIES} tries.` };
   }
   const score = (guess, secret) => { const exact = guess.filter((n, i) => n === secret[i]).length; return { exact, near: guess.filter(n => secret.includes(n)).length - exact }; };
   function tryCode() {
@@ -136,8 +135,8 @@
     code.rows.push({ guess: code.guess, ...result });
     code.guess = [];
     if (result.exact === code.size) { code.over = true; code.note = `🎉 You cracked it in ${code.rows.length} ${code.rows.length === 1 ? 'try' : 'tries'}!${won('Code breaker')}`; }
-    else if (code.rows.length >= TRIES) { code.over = true; code.note = `Out of tries. The code was ${code.secret.join(' ')}.`; }
-    else { const left = TRIES - code.rows.length; code.note = `${result.exact} in the right place, ${result.near} in the wrong place. ${left} ${left === 1 ? 'try' : 'tries'} left.`; }
+    else if (code.rows.length >= code.tries) { code.over = true; code.note = `Out of tries. The code was ${code.secret.join(' ')}.`; }
+    else { const left = code.tries - code.rows.length; code.note = `${result.exact} in the right place, ${result.near} in the wrong place. ${left} ${left === 1 ? 'try' : 'tries'} left.`; }
   }
   function addDigit(n) { if (!code.over && code.guess.length < code.size && !code.guess.includes(n)) code.guess = [...code.guess, n]; }
   function codeHtml() {
@@ -151,7 +150,7 @@
 
   /* ---------- boss battle: right answers hit the boss, wrong answers cost a heart ---------- */
   const BOSSES = [['🐸', 'Hoppy the Frog'], ['🦀', 'Captain Pinch'], ['🐲', 'Smokey the Dragon'], ['👾', 'Glitch'], ['🧌', 'Grumble the Troll'], ['🦖', 'Count Rex']];
-  const POWER = 10, HEARTS = 3;
+  const POWER = 10;
   let boss;
   function nextHit() {
     let text, answer;
@@ -162,7 +161,8 @@
   }
   function newBoss() {
     const old = boss?.face, [face, name] = shuffle(BOSSES.filter(b => b[0] !== old))[0];
-    boss = { face, name, hp: POWER, hearts: HEARTS, row: 0, over: false, note: `${name} wants to battle! Pick the right answer to hit.` };
+    const HEARTS = byHard(5, 3, 2);
+    boss = { face, name, hp: POWER, hearts: HEARTS, full: HEARTS, row: 0, over: false, note: `${name} wants to battle! Pick the right answer to hit.` };
     nextHit();
   }
   function hitBoss(value) {
@@ -182,7 +182,7 @@
     nextHit();
   }
   const bossHtml = () => `<div class="gr-boss ${boss.over && !boss.hp ? 'beaten' : ''}"><span aria-hidden="true">${boss.over && !boss.hp ? '🏳️' : boss.face}</span><strong>${boss.name}</strong><div class="gr-power" role="img" aria-label="Boss power: ${boss.hp} of ${POWER}"><i style="width:${boss.hp / POWER * 100}%"></i></div></div>
-    <div role="img" aria-label="Your hearts: ${boss.hearts} of ${HEARTS}">${'❤️'.repeat(boss.hearts)}${'🤍'.repeat(HEARTS - boss.hearts)}</div>
+    <div role="img" aria-label="Your hearts: ${boss.hearts} of ${boss.full}">${'❤️'.repeat(boss.hearts)}${'🤍'.repeat(boss.full - boss.hearts)}</div>
     <p class="gr-note" role="status">${boss.note}</p>
     ${boss.over ? '' : `<div class="gr-target"><strong>${boss.text} = ?</strong></div><div class="gr-row">${boss.options.map(n => `<button type="button" class="gr-number" data-gr="hit:${n}">${n}</button>`).join('')}</div>`}
     <button type="button" class="${boss.over ? 'primary-btn' : 'secondary-btn'}" data-gr="new">New boss</button>`;
@@ -200,12 +200,13 @@
   }]);
 
   /* ---------- memory match: turn over a problem and its answer ---------- */
-  const PAIRS = 6;
-  let memory;
+  const FACES = ['⭐', '🌙'];
+  let memory, together = false; // together: two people take turns on one screen, with no XP
   function newMemory() {
-    const found = new Map();
+    const found = new Map(), PAIRS = byHard(4, 6, 8);
     while (found.size < PAIRS) { const [text, answer] = problem(); if (!found.has(answer)) found.set(answer, text); }
-    memory = { key: `memory-${level()}`, cards: shuffle([...found].flatMap(([id, text]) => [{ id, text }, { id, text: String(id) }])), open: [], turns: 0, over: false, note: 'Find each problem and its answer. Tap a card to turn it over.' };
+    // Each number of cards has its own best score.
+    memory = { key: `memory-${gradeLevel()}${byHard('-easy', '', '-hard')}`, cards: shuffle([...found].flatMap(([id, text]) => [{ id, text }, { id, text: String(id) }])), open: [], turns: 0, turn: 0, points: [0, 0], over: false, note: `Find each problem and its answer. ${together ? '⭐ goes first!' : 'Tap a card to turn it over.'}` };
   }
   function flipCard(i) {
     const { cards } = memory;
@@ -216,21 +217,36 @@
     if (memory.open.length === 1) { memory.note = `${cards[i].text}. Now find its match.`; return; }
     memory.turns++;
     const [a, b] = memory.open.map(n => cards[n]);
-    if (a.id !== b.id) { memory.note = `${a.text} and ${b.text} don’t match. Try to remember them!`; return; }
+    if (a.id !== b.id) {
+      if (together) memory.turn = 1 - memory.turn;
+      memory.note = `${a.text} and ${b.text} don’t match. ${together ? `${FACES[memory.turn]}, it’s your turn.` : 'Try to remember them!'}`;
+      return;
+    }
     a.found = b.found = true;
     memory.open = [];
-    memory.note = `✓ ${a.text.length > b.text.length ? `${a.text} = ${b.text}` : `${b.text} = ${a.text}`}`;
+    memory.points[memory.turn]++;
+    memory.note = `✓ ${a.text.length > b.text.length ? `${a.text} = ${b.text}` : `${b.text} = ${a.text}`}${together ? `. ${FACES[memory.turn]}, go again!` : ''}`;
     if (cards.some(card => !card.found)) return;
     memory.over = true;
+    if (together) {
+      const [star, moon] = memory.points;
+      memory.note = star === moon ? `It’s a tie, ${star} to ${moon}. Good game!` : `🎉 ${FACES[star > moon ? 0 : 1]} wins ${Math.max(star, moon)} to ${Math.min(star, moon)}! Good game, ${FACES[star > moon ? 1 : 0]}.`;
+      return;
+    }
     const old = best(memory.key), record = !old || memory.turns < old;
     if (record) setBest(memory.key, memory.turns);
     memory.note = `🎉 You found every pair in ${memory.turns} turns!${record && old ? ' New best!' : ''}${won('Memory match')}`;
   }
-  const memoryHtml = () => `<div class="gr-target"><span>Turns: <b>${memory.turns}</b>${best(memory.key) ? ` · Best ${best(memory.key)}` : ''}</span></div>
+  const scoreHtml = () => `<div class="gr-row gr-score" role="group" aria-label="Pairs found">${FACES.map((face, i) => `<span class="${i === memory.turn && !memory.over ? 'on' : ''}" aria-label="${i ? 'Moon' : 'Star'}: ${memory.points[i]}">${face} <b>${memory.points[i]}</b></span>`).join('')}</div>`;
+  const memoryHtml = () => `${playersHtml(together, '🙂 One player')}
+    ${together ? scoreHtml() : `<div class="gr-target"><span>Turns: <b>${memory.turns}</b>${best(memory.key) ? ` · Best ${best(memory.key)}` : ''}</span></div>`}
     <div class="gr-tiles gr-memory">${memory.cards.map((card, i) => { const up = card.found || memory.open.includes(i); return `<button type="button" class="gr-tile ${card.found ? 'found' : up ? 'on' : ''}" data-gr="flip:${i}" aria-label="Card ${i + 1}: ${up ? card.text : 'face down'}" ${card.found ? 'disabled' : ''}>${up ? card.text : '❔'}</button>`; }).join('')}</div>
     <p class="gr-note" role="status">${memory.note}</p>
     <button type="button" class="${memory.over ? 'primary-btn' : 'secondary-btn'}" data-gr="new">${memory.over ? 'Play again' : 'New cards'}</button>`;
-  room.add('memory', ['🧠', 'Memory match', 'Match each problem to its answer.', newMemory, memoryHtml, (act, value) => { if (act === 'flip') flipCard(Number(value)); }]);
+  room.add('memory', ['🧠', 'Memory match', 'Match each problem to its answer.', newMemory, memoryHtml, (act, value) => {
+    if (act === 'flip') flipCard(Number(value));
+    else if (act === 'players') { together = value === 'two'; newMemory(); }
+  }]);
 
   /* ---------- keys and swipes ---------- */
   document.addEventListener('keydown', event => {
