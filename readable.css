@@ -7,7 +7,7 @@ body[data-theme="dark"] { --violet-text: color-mix(in srgb, var(--violet) 32%, #
 .avatar, .mini-avatar { color: #7d3d1f; }
 .badge-count { color: #9a4410 !important; }
 .icon-btn, .icon-btn.messages-btn { color: var(--muted); }
-.breadcrumbs, .topbar .header-btn { color: var(--muted); }
+.breadcrumbs, .topbar .header-btn:not(.signup-btn) { color: var(--muted); }
 .skill-tag { background: color-mix(in srgb, var(--violet) 12%, var(--paper)); }
 .lesson-preview-button { background: var(--paper); }
 .lesson-preview-button:hover { background: var(--wash); }

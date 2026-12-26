@@ -1,5 +1,8 @@
 .notification-popover{position:absolute;right:5.5%;top:66px;width:250px;background:var(--paper);border:1px solid var(--line);border-radius:13px;padding:14px 16px;box-shadow:var(--shadow);z-index:10;color:var(--ink);transition:opacity .18s,transform .18s;touch-action:pan-y}
 .icon-btn.messages-btn{font:600 12px 'DM Sans',sans-serif;color:#758093;background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:9px 12px;white-space:nowrap}.icon-btn.messages-btn i{right:5px;top:5px}
+/* The mail sign on the button and in the message that opens. Phones show only the sign (phone.css). */
+.icon-btn.messages-btn::before{content:"✉";content:"✉" / "";margin-right:7px;font-size:17px;line-height:1;vertical-align:-1px}
+.notification-popover strong::before{content:"✉";content:"✉" / "";margin-right:7px;font-size:17px}
 .notification-popover.swipe-away{opacity:0;transform:translateX(120%)}
 .notification-close{float:right;border:0;background:none;color:var(--muted);font-size:20px;line-height:16px;cursor:pointer;padding:0}
 .notification-popover strong{font:700 13px 'Space Grotesk'}
