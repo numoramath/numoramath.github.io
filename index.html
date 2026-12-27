@@ -70,7 +70,7 @@
     <link rel="stylesheet" href="video-steps.css" />
     <link rel="stylesheet" href="auth-validation.css" />
     <link rel="stylesheet" href="badges.css" />
-    <link rel="stylesheet" href="ui-fixes.css?v=11" />
+    <link rel="stylesheet" href="ui-fixes.css?v=12" />
   <link rel="stylesheet" href="my-space.css?v=2" />
     <link rel="stylesheet" href="theme-gallery.css?v=3" /><link rel="stylesheet" href="game-room.css?v=8" />
   <link rel="stylesheet" href="readable.css?v=2">
@@ -95,61 +95,90 @@
         <div class="brand"><span class="brand-mark" aria-hidden="true"></span><span>numora</span></div>
         <div class="profile-chip"><div class="avatar">JS</div><div><strong>Jordan Smith</strong><small id="profile-grade">Pre-K Explorer</small></div><span class="chevron">⌄</span></div>
         <nav>
-          <p class="nav-label">LEARN</p>
-          <button class="nav-item active" data-view="home"><span>⌂</span> My learning</button>
-          <button class="nav-item" data-view="today-plan"><span>📋</span> Today’s plan</button>
-          <button class="nav-item" data-view="skills"><span>◈</span> Skill library</button>
-          <button class="nav-item" data-view="saved"><span>☆</span> Saved skills</button>
-          <button class="nav-item" data-view="practice-queue"><span>☷</span> Practice queue <em class="practice-queue-count">0</em></button>
-          <button class="nav-item" data-view="reference"><span>∑</span> Math reference</button>
-          <button class="nav-item" data-view="vocabulary"><span>▤</span> Math vocabulary</button>
-          <button class="nav-item" data-view="word-problems"><span>▣</span> Word problem workshop</button>
-          <button class="nav-item" data-view="fraction-studio"><span>½</span> Fraction studio</button>
-          <button class="nav-item" data-view="equation-lab"><span>⚖</span> Equation balance lab</button>
-          <button class="nav-item" data-view="array-lab"><span>▦</span> Multiplication array lab</button>
-          <button class="nav-item" data-view="area-builder"><span>▱</span> Area &amp; perimeter builder</button>
-          <button class="nav-item" data-view="decimal-lab"><span>0.1</span> Decimal place-value lab</button>
-          <button class="nav-item" data-view="number-line"><span>↔</span> Number line lab</button>
-          <button class="nav-item" data-view="money-lab"><span>＄</span> Money &amp; change lab</button>
-          <button class="nav-item" data-view="math-weekly"><span>🏁</span> Weekly mix</button>
-          <button class="nav-item" data-view="fact-drill"><span>✚</span> Math facts</button>
-          <button class="nav-item" data-view="data-explorer"><span>▥</span> Data explorer</button>
-          <button class="nav-item" data-view="geometry-explorer"><span>△</span> Geometry explorer</button>
-          <button class="nav-item" data-view="unit-converter"><span>⇄</span> Unit converter</button>
-          <button class="nav-item" data-view="calculator-lab"><span>🖩</span> Scientific calculator</button>
-          <button class="nav-item" data-view="graphing-lab"><span>📈</span> Coordinate grapher</button>
-          <button class="nav-item" data-view="percent-lab"><span>%</span> Percent visualizer</button>
-          <button class="nav-item" data-view="factor-lab"><span>#</span> Factors, GCF &amp; LCM</button>
-          <button class="nav-item" data-view="probability-lab"><span>🎲</span> Probability lab</button>
-          <button class="nav-item" data-view="quadratic-lab"><span>⌒</span> Quadratic &amp; parabola</button>
-          <button class="nav-item" data-view="pythagoras-lab"><span>📐</span> Pythagorean theorem</button>
-          <button class="nav-item" data-view="matrix-lab"><span>⊞</span> 2×2 Matrix lab</button>
-          <button class="nav-item" data-view="sequence-lab"><span>⋯</span> Sequences &amp; series</button>
-          <button class="nav-item" data-view="roman-lab"><span>Ⅻ</span> Roman &amp; bases</button>
-          <button class="nav-item" data-view="venn-lab"><span>◎</span> Venn diagram lab</button>
-          <button class="nav-item" data-view="time-lab"><span>🕒</span> Elapsed time lab</button>
-          <button class="nav-item" data-view="stats-lab"><span>📊</span> Statistics lab</button>
-          <button class="nav-item" data-view="volume3d-lab"><span>🧊</span> 3D Volume &amp; area</button>
-          <button class="nav-item" data-view="slope-quiz-lab"><span>⚡</span> Slope challenge</button>
-          <button class="nav-item" data-view="reports"><span>◒</span> Progress</button>
-          <button class="nav-item" data-view="challenge"><span>⏱</span> Timed challenge</button>
-          <button class="nav-item" data-view="review"><span>↺</span> Review lessons</button>
-          <button class="nav-item" data-view="daily-puzzle"><span>🧩</span> Daily math puzzle</button>
-          <button class="nav-item" data-view="game-room"><span>🎮</span> Game room</button>
-          <button class="nav-item" data-view="krishna-story"><span>📖</span> Krishna's story: how he built the app</button>
-          <button class="nav-item" data-view="krishna-vs-google"><span>🚀</span> Krishna will get a better app than Google: why story</button>
-          <p class="nav-label">YOUR SPACE</p>
-          <button class="nav-item" data-view="my-space"><span>👤</span> My space</button>
-          <button class="nav-item" data-view="goals"><span>⚑</span> Daily goal <em>3/5</em></button>
-          <button class="nav-item" data-view="plan"><span>🗓</span> Study plan</button>
-          <button class="nav-item" data-view="custom"><span>✎</span> Custom quiz</button>
-          <button class="nav-item" data-view="leaderboard"><span>🏆</span> Leaderboard</button>
-          <button class="nav-item" data-view="badges"><span>✹</span> Badges <em class="badge-count">4</em></button>
-          <button class="nav-item" data-view="mistakes"><span>📓</span> Mistake notebook</button>
-          <button class="nav-item" data-view="questions"><span>🔖</span> Saved questions</button>
-          <button class="nav-item" data-view="flashcards"><span>🗂</span> Flashcard review <em class="flashcard-due-count hidden">0</em></button>
-          <button class="nav-item" data-view="notes"><span>📝</span> My notes</button>
-          <button class="nav-item" data-action="spend-xp"><span>✧</span> Spend your XP</button>
+          <section class="nav-group" role="group" aria-label="LEARN">
+            <p class="nav-label">LEARN</p>
+            <button class="nav-item active" data-view="home"><span>⌂</span> My learning</button>
+            <button class="nav-item" data-view="today-plan"><span>📋</span> Today’s plan</button>
+            <button class="nav-item" data-view="skills"><span>◈</span> Skill library</button>
+            <button class="nav-item" data-view="saved"><span>☆</span> Saved skills</button>
+            <button class="nav-item" data-view="practice-queue"><span>☷</span> Practice queue <em class="practice-queue-count">0</em></button>
+          </section>
+          <section class="nav-group" role="group" aria-label="PRACTICE">
+            <p class="nav-label">PRACTICE</p>
+            <button class="nav-item" data-view="fact-drill"><span>✚</span> Math facts</button>
+            <button class="nav-item" data-view="word-problems"><span>▣</span> Word problem workshop</button>
+            <button class="nav-item" data-view="math-weekly"><span>🏁</span> Weekly mix</button>
+            <button class="nav-item" data-view="review"><span>↺</span> Review lessons</button>
+            <button class="nav-item" data-view="custom"><span>✎</span> Custom quiz</button>
+          </section>
+          <section class="nav-group" role="group" aria-label="NUMBERS">
+            <p class="nav-label">NUMBERS</p>
+            <button class="nav-item" data-view="number-line"><span>↔</span> Number line lab</button>
+            <button class="nav-item" data-view="decimal-lab"><span>0.1</span> Decimal place-value lab</button>
+            <button class="nav-item" data-view="array-lab"><span>▦</span> Multiplication array lab</button>
+            <button class="nav-item" data-view="factor-lab"><span>#</span> Factors, GCF &amp; LCM</button>
+            <button class="nav-item" data-view="roman-lab"><span>Ⅻ</span> Roman &amp; bases</button>
+          </section>
+          <section class="nav-group" role="group" aria-label="EVERYDAY MATH">
+            <p class="nav-label">EVERYDAY MATH</p>
+            <button class="nav-item" data-view="fraction-studio"><span>½</span> Fraction studio</button>
+            <button class="nav-item" data-view="percent-lab"><span>%</span> Percent visualizer</button>
+            <button class="nav-item" data-view="money-lab"><span>＄</span> Money &amp; change lab</button>
+            <button class="nav-item" data-view="time-lab"><span>🕒</span> Elapsed time lab</button>
+            <button class="nav-item" data-view="unit-converter"><span>⇄</span> Unit converter</button>
+          </section>
+          <section class="nav-group" role="group" aria-label="SHAPES AND GRAPHS">
+            <p class="nav-label">SHAPES AND GRAPHS</p>
+            <button class="nav-item" data-view="geometry-explorer"><span>△</span> Geometry explorer</button>
+            <button class="nav-item" data-view="area-builder"><span>▱</span> Area &amp; perimeter builder</button>
+            <button class="nav-item" data-view="volume3d-lab"><span>🧊</span> 3D Volume &amp; area</button>
+            <button class="nav-item" data-view="pythagoras-lab"><span>📐</span> Pythagorean theorem</button>
+            <button class="nav-item" data-view="graphing-lab"><span>📈</span> Coordinate grapher</button>
+          </section>
+          <section class="nav-group" role="group" aria-label="ALGEBRA">
+            <p class="nav-label">ALGEBRA</p>
+            <button class="nav-item" data-view="equation-lab"><span>⚖</span> Equation balance lab</button>
+            <button class="nav-item" data-view="slope-quiz-lab"><span>⚡</span> Slope challenge</button>
+            <button class="nav-item" data-view="quadratic-lab"><span>⌒</span> Quadratic &amp; parabola</button>
+            <button class="nav-item" data-view="sequence-lab"><span>⋯</span> Sequences &amp; series</button>
+            <button class="nav-item" data-view="matrix-lab"><span>⊞</span> 2×2 Matrix lab</button>
+          </section>
+          <section class="nav-group" role="group" aria-label="DATA AND CHANCE">
+            <p class="nav-label">DATA AND CHANCE</p>
+            <button class="nav-item" data-view="data-explorer"><span>▥</span> Data explorer</button>
+            <button class="nav-item" data-view="stats-lab"><span>📊</span> Statistics lab</button>
+            <button class="nav-item" data-view="probability-lab"><span>🎲</span> Probability lab</button>
+            <button class="nav-item" data-view="venn-lab"><span>◎</span> Venn diagram lab</button>
+          </section>
+          <section class="nav-group" role="group" aria-label="GAMES">
+            <p class="nav-label">GAMES</p>
+            <button class="nav-item" data-view="game-room"><span>🎮</span> Game room</button>
+            <button class="nav-item" data-view="daily-puzzle"><span>🧩</span> Daily math puzzle</button>
+            <button class="nav-item" data-view="challenge"><span>⏱</span> Timed challenge</button>
+          </section>
+          <section class="nav-group" role="group" aria-label="MY PROGRESS">
+            <p class="nav-label">MY PROGRESS</p>
+            <button class="nav-item" data-view="reports"><span>◒</span> Progress</button>
+            <button class="nav-item" data-view="goals"><span>⚑</span> Daily goal <em>3/5</em></button>
+            <button class="nav-item" data-view="badges"><span>✹</span> Badges <em class="badge-count">4</em></button>
+            <button class="nav-item" data-view="leaderboard"><span>🏆</span> Leaderboard</button>
+            <button class="nav-item" data-action="spend-xp"><span>✧</span> Spend your XP</button>
+          </section>
+          <section class="nav-group" role="group" aria-label="YOUR SPACE">
+            <p class="nav-label">YOUR SPACE</p>
+            <button class="nav-item" data-view="my-space"><span>👤</span> My space</button>
+            <button class="nav-item" data-view="plan"><span>🗓</span> Study plan</button>
+            <button class="nav-item" data-view="mistakes"><span>📓</span> Mistake notebook</button>
+            <button class="nav-item" data-view="questions"><span>🔖</span> Saved questions</button>
+            <button class="nav-item" data-view="notes"><span>📝</span> My notes</button>
+          </section>
+          <section class="nav-group" role="group" aria-label="TOOLS">
+            <p class="nav-label">TOOLS</p>
+            <button class="nav-item" data-view="calculator-lab"><span>🖩</span> Scientific calculator</button>
+            <button class="nav-item" data-view="reference"><span>∑</span> Math reference</button>
+            <button class="nav-item" data-view="vocabulary"><span>▤</span> Math vocabulary</button>
+            <button class="nav-item" data-view="flashcards"><span>🗂</span> Flashcard review <em class="flashcard-due-count hidden">0</em></button>
+          </section>
           <section class="sidebar-shortcuts" aria-labelledby="sidebar-shortcuts-title">
             <p class="nav-label" id="sidebar-shortcuts-title">QUICK LINKS</p>
             <a href="ai.html"><span aria-hidden="true">✦</span> Numora AI</a>
@@ -162,6 +191,11 @@
             <a href="https://www.mathplayground.com/" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">🧩</span> Math Playground</a>
             <a href="https://www.coolmathgames.com/" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">🎮</span> Coolmath Games</a>
             <a href="https://www.topmarks.co.uk/maths-games" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">🔢</span> Topmarks Maths</a>
+          </section>
+          <section class="nav-group" role="group" aria-label="STORIES">
+            <p class="nav-label">STORIES</p>
+            <button class="nav-item" data-view="krishna-story"><span>📖</span> Krishna's story: how he built the app</button>
+            <button class="nav-item" data-view="krishna-vs-google"><span>🚀</span> Krishna will get a better app than Google: why story</button>
           </section>
         </nav>
         <div class="sidebar-bottom"><div class="tip-card"><span>☀</span><div><strong>Keep your streak!</strong><small>2 more questions today</small></div></div><button class="nav-item muted" data-action="settings"><span>⚙</span> Settings</button><button class="nav-item muted" data-action="help"><span>?</span> Help center</button></div>
@@ -217,7 +251,7 @@
     <script src="auth-security.js?v=2"></script>
     <script src="krishna-story.js?v=2"></script>
     <script src="numora-subjects-data.js?v=6"></script>
-    <script src="numora-math-words.js?v=2"></script><script src="numora-subjects.js?v=16"></script>
+    <script src="numora-math-words.js?v=2"></script><script src="numora-subjects.js?v=17"></script>
     <script src="today-plan.js?v=2"></script>
     <script src="lesson-levels.js?v=1"></script>
     <script src="lesson-level-fallback.js?v=1"></script>
@@ -237,7 +271,7 @@
     <script src="clerk-auth.js?v=27"></script>
     <script src="auth-plus.js?v=1"></script>
     <script src="my-space.js?v=2"></script>
-    <script src="language.js?v=44"></script>
+    <script src="language.js?v=45"></script>
     <script src="voice-answer.js?v=3"></script>
     <script src="practice-calendar.js?v=1"></script>
     <script src="weekly-goal.js?v=1"></script>

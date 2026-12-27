@@ -24,6 +24,15 @@
     ['mistakes', '📓', 'Mistake notebook'], ['missed', '🎯', 'Words I missed'], ['weekly', '🏁', 'Weekly mix'], ['progress', '◒', 'Progress'], ['badges', '✹', 'Badges'], ['notes', '📝', 'My notes']
   ];
 
+  // The side menu, in boxes of about 5. The first box is named after the subject.
+  const MENU = [
+    ['', ['home', 'library', 'saved', 'lab', 'lab2']], ['PRACTICE', ['vocab', 'cards', 'mixed', 'weekly', 'review']],
+    ['GAMES', ['match', 'truth', 'challenge']], ['WORD GAMES', ['scramble', 'hunt', 'cross', 'memo']],
+    ['YOUR SPACE', ['progress', 'badges', 'mistakes', 'missed', 'notes']]
+  ];
+  const menuBox = (name, buttons) => `<section class="nav-group" role="group" aria-label="${name}"><p class="nav-label">${name}</p>${buttons}</section>`;
+  const menuButton = id => { const v = VIEWS.find(x => x[0] === id); return `<button type="button" class="nav-item" data-nsub-do="view:${id}"><span>${v[1]}</span> ${esc(viewName(v))}</button>`; };
+
   let subjectId = 'math';
   let mathGame = '';
   let quiz = null;
@@ -1184,7 +1193,7 @@
     document.body.style.setProperty('--violet', sub().color);
     document.body.style.setProperty('--violet-dark', sub().dark);
     nav.setAttribute('aria-label', `${sub().name} menu`);
-    nav.innerHTML = `<p class="nav-label">${esc(sub().name.toUpperCase())}</p>${VIEWS.map(([v, icon, name]) => `<button type="button" class="nav-item" data-nsub-do="view:${v}"><span>${icon}</span> ${esc(viewName([v, icon, name]))}</button>`).join('')}<p class="nav-label">MORE</p><button type="button" class="nav-item" data-view="today-plan"><span>📋</span> Today’s plan</button><button type="button" class="nav-item" data-nsub="math"><span>∑</span> Back to Math</button>`;
+    nav.innerHTML = MENU.map(([name, ids]) => menuBox(name || esc(sub().name.toUpperCase()), ids.map(menuButton).join(''))).join('') + menuBox('MORE', `<button type="button" class="nav-item" data-view="today-plan"><span>📋</span> Today’s plan</button><button type="button" class="nav-item" data-nsub="math"><span>∑</span> Back to Math</button>`);
     openView('home');
   }
 
@@ -1303,7 +1312,9 @@
     }
   });
   markPills();
-  mathNav.querySelector('[data-view="game-room"]')?.insertAdjacentHTML('afterend', GAME_VIEWS.map(([id, icon, name]) => `<button type="button" class="nav-item" data-nsub-do="view:${id}"><span>${icon}</span> ${name}</button>`).join(''));
+  const mathGames = mathNav.querySelector('[data-view="game-room"]');
+  mathGames?.insertAdjacentHTML('afterend', ['match', 'truth'].map(menuButton).join(''));
+  mathGames?.closest('.nav-group')?.insertAdjacentHTML('afterend', menuBox('WORD GAMES', ['scramble', 'hunt', 'cross', 'memo'].map(menuButton).join('')));
   // For Today’s plan (today-plan.js), which mixes every subject.
   window.numoraSubjects = {
     ids: Object.keys(DATA),

@@ -275,6 +275,8 @@
     const lang = language();
     if (lang === 'en' || !value || !value.trim()) return value;
     const trimmed = value.trim();
+    const title = menuTitle(lang, trimmed);
+    if (title) return value.replace(trimmed, title);
     if (lang !== 'es') {
       const bundle = getExtraTranslator(lang);
       if (!bundle) return value;
@@ -308,6 +310,29 @@
     'Keep a copy of your learning':'Guarda una copia de tu aprendizaje','Download your progress and preferences as a backup file. Passwords are never included.':'Descarga tu progreso y tus preferencias en un archivo de respaldo. Nunca se incluyen contraseñas.','Download my progress backup':'Descargar copia de seguridad de mi progreso','Your progress backup downloaded.':'Se descargó la copia de seguridad de tu progreso.','How do I download a copy of my progress?':'¿Cómo descargo una copia de mi progreso?','Open Settings and choose Download my progress backup. The JSON file contains your learning progress and preferences, but never your password.':'Abre Configuración y elige Descargar copia de seguridad de mi progreso. El archivo contiene tu progreso y preferencias, pero nunca tu contraseña.','What keyboard controls can I use in a lesson?':'¿Qué controles del teclado puedo usar en una lección?','Choose Space bar or Both under Answer controls. When the answer box is ready, Space submits your answer. Use Tab to move between lesson controls.':'Elige Barra espaciadora o Ambos en Controles de respuesta. Cuando el cuadro esté listo, pulsa Espacio para enviar tu respuesta. Usa Tab para moverte entre los controles.','What should I do if a lesson or page stops responding?':'¿Qué hago si una lección o página deja de responder?','Close the frozen tab, reopen Numora, and refresh the page. If one lesson keeps freezing, note its grade and title so you can find it again.':'Cierra la pestaña bloqueada, vuelve a abrir Numora y actualiza la página. Si una lección sigue bloqueándose, anota su grado y título para encontrarla.'
   });
   Object.assign(es,{'Scientific calculator':'Calculadora científica','Coordinate grapher':'Plano cartesiano','Percent visualizer':'Visualizador de porcentajes','Factors, GCF & LCM':'Factores, MCD y MCM','Probability lab':'Laboratorio de probabilidad','Picked from your recent answers and lesson progress.':'Elegido según tus respuestas recientes y el progreso de tus lecciones.'});
+  // Names of the side menu boxes, in this order.
+  const menuNames=['PRACTICE','NUMBERS','EVERYDAY MATH','SHAPES AND GRAPHS','ALGEBRA','DATA AND CHANCE','GAMES','WORD GAMES','MY PROGRESS','TOOLS','STORIES','MORE'];
+  const menuWords={
+    es:'PRÁCTICA|NÚMEROS|MATEMÁTICAS DIARIAS|FORMAS Y GRÁFICAS|ÁLGEBRA|DATOS Y AZAR|JUEGOS|JUEGOS DE PALABRAS|MI PROGRESO|HERRAMIENTAS|HISTORIAS|MÁS',
+    fr:'PRATIQUE|NOMBRES|MATHS DU QUOTIDIEN|FORMES ET GRAPHIQUES|ALGÈBRE|DONNÉES ET HASARD|JEUX|JEUX DE MOTS|MES PROGRÈS|OUTILS|HISTOIRES|PLUS',
+    de:'ÜBEN|ZAHLEN|MATHE IM ALLTAG|FORMEN UND GRAPHEN|ALGEBRA|DATEN UND ZUFALL|SPIELE|WORTSPIELE|MEIN FORTSCHRITT|WERKZEUGE|GESCHICHTEN|MEHR',
+    pt:'PRÁTICA|NÚMEROS|MATEMÁTICA DO DIA A DIA|FORMAS E GRÁFICOS|ÁLGEBRA|DADOS E ACASO|JOGOS|JOGOS DE PALAVRAS|MEU PROGRESSO|FERRAMENTAS|HISTÓRIAS|MAIS',
+    it:'PRATICA|NUMERI|MATEMATICA QUOTIDIANA|FORME E GRAFICI|ALGEBRA|DATI E PROBABILITÀ|GIOCHI|GIOCHI DI PAROLE|I MIEI PROGRESSI|STRUMENTI|STORIE|ALTRO',
+    zh:'练习|数字|日常数学|图形与图像|代数|数据与概率|游戏|文字游戏|我的进度|工具|故事|更多',
+    ja:'練習|数|くらしの算数|図形とグラフ|代数|データと確率|ゲーム|ことばゲーム|わたしの進み具合|道具|お話|その他',
+    ko:'연습|수|생활 수학|도형과 그래프|대수|자료와 확률|게임|낱말 게임|나의 진도|도구|이야기|더 보기',
+    hi:'अभ्यास|संख्याएँ|रोज़ का गणित|आकृतियाँ और ग्राफ़|बीजगणित|आँकड़े और संभावना|खेल|शब्द खेल|मेरी प्रगति|उपकरण|कहानियाँ|और',
+    ar:'تدريب|الأعداد|رياضيات يومية|الأشكال والرسوم البيانية|الجبر|البيانات والاحتمالات|ألعاب|ألعاب الكلمات|تقدمي|أدوات|قصص|المزيد',
+    ru:'ПРАКТИКА|ЧИСЛА|МАТЕМАТИКА КАЖДЫЙ ДЕНЬ|ФИГУРЫ И ГРАФИКИ|АЛГЕБРА|ДАННЫЕ И ВЕРОЯТНОСТЬ|ИГРЫ|ИГРЫ СО СЛОВАМИ|МОЙ ПРОГРЕСС|ИНСТРУМЕНТЫ|ИСТОРИИ|ЕЩЁ',
+    nl:'OEFENEN|GETALLEN|DAGELIJKS REKENEN|VORMEN EN GRAFIEKEN|ALGEBRA|DATA EN KANS|SPELLEN|WOORDSPELLEN|MIJN VOORTGANG|HULPMIDDELEN|VERHALEN|MEER',
+    tr:'ALIŞTIRMA|SAYILAR|GÜNLÜK MATEMATİK|ŞEKİLLER VE GRAFİKLER|CEBİR|VERİ VE OLASILIK|OYUNLAR|KELİME OYUNLARI|İLERLEMEM|ARAÇLAR|HİKÂYELER|DAHA FAZLA',
+    pl:'ĆWICZENIA|LICZBY|MATEMATYKA NA CO DZIEŃ|FIGURY I WYKRESY|ALGEBRA|DANE I PRAWDOPODOBIEŃSTWO|GRY|GRY SŁOWNE|MOJE POSTĘPY|NARZĘDZIA|HISTORIE|WIĘCEJ',
+    vi:'LUYỆN TẬP|SỐ|TOÁN HẰNG NGÀY|HÌNH VÀ ĐỒ THỊ|ĐẠI SỐ|DỮ LIỆU VÀ XÁC SUẤT|TRÒ CHƠI|TRÒ CHƠI TỪ NGỮ|TIẾN ĐỘ CỦA TÔI|CÔNG CỤ|CÂU CHUYỆN|THÊM',
+    ta:'பயிற்சி|எண்கள்|அன்றாடக் கணிதம்|வடிவங்களும் வரைபடங்களும்|இயற்கணிதம்|தரவும் நிகழ்தகவும்|விளையாட்டுகள்|சொல் விளையாட்டுகள்|என் முன்னேற்றம்|கருவிகள்|கதைகள்|மேலும்',
+    te:'అభ్యాసం|సంఖ్యలు|రోజువారీ గణితం|ఆకారాలు మరియు గ్రాఫ్‌లు|బీజగణితం|డేటా మరియు సంభావ్యత|ఆటలు|పదాల ఆటలు|నా పురోగతి|సాధనాలు|కథలు|మరిన్ని'
+  };
+  // Only the whole title is swapped, so these stay out of the word-by-word patterns.
+  const menuTitle=(lang,text)=>{const at=menuNames.indexOf(text);return at<0?'':(menuWords[lang]||'').split('|')[at]||'';};
   const originalText = new WeakMap();
   const translatedText = new WeakMap();
   const originalAttributes = new WeakMap();
