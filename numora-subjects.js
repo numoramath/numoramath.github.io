@@ -702,7 +702,7 @@
 
   // ---------- crossword ----------
   const CROSS = 9;
-  let cross = null;
+  let cross = null, crossDuo = false; // crossDuo: two people take turns, one word each time
   function startCross() {
     const pool = shuffle(lessonsFor(state().lv).flatMap(l => l.facts).filter(([t]) => /^[A-Za-z]{3,9}$/.test(t)));
     const facts = pool.filter((f, i) => pool.findIndex(g => g[0].toLowerCase() === f[0].toLowerCase()) === i);
@@ -718,7 +718,7 @@
     words.sort((a, b) => a.down - b.down || a.num - b.num);
     const letters = {};
     words.forEach(w => w.cells.forEach((cell, i) => { letters[cell] = w.text[i]; }));
-    cross = { words, rows, cols, starts, letters, typed: {}, shown: new Set(), wrong: new Set(), at: words[0].cells[0], word: 0, from: Date.now(), note: 'Tap a clue or a square, then type.' };
+    cross = { words, rows, cols, starts, letters, typed: {}, shown: new Set(), wrong: new Set(), at: words[0].cells[0], word: 0, from: Date.now(), turn: 0, points: [0, 0], note: crossDuo ? `${DUO_FACES[0]} goes first! Pick a clue and fill in its word.` : 'Tap a clue or a square, then type.' };
     renderCross();
   }
   function crossTry(list) {
@@ -760,36 +760,51 @@
     }
     const clues = down => words.map((w, i) => ({ w, i })).filter(x => x.w.down === down).map(({ w, i }) => `<li><button type="button" class="${w.done ? 'done' : ''}${i === word && !over ? ' on' : ''}" data-nsub-do="cross:clue:${i}"><b>${w.num}</b> ${w.done ? `<strong>${esc(w.term)}</strong>: ` : ''}${esc(cap(w.clue))} <small>(${w.text.length})</small></button></li>`).join('');
     const group = (name, down) => (clues(down) ? `<h2>${name}</h2><ul>${clues(down)}</ul>` : '');
-    page('Crossword', 'FILL IN THE WORDS', 'Crossword', `Use the clues to fill in the squares.${bestText('ct')}`,
-      `${levelPicker(state())}<section class="card nsub-cross"><p role="status">${esc(note)}</p><div class="nsub-cross-grid" style="--cols:${cols}">${squares}</div><div class="nsub-row">${over ? btn('view:cross', 'New crossword →', true) + (shown.size ? '' : harder('cross')) : `${btn('cross:check', 'Check', true)}${btn('cross:letter', '💡 Show a letter')}`}</div><div class="nsub-cross-clues">${group('Across', 0)}${group('Down', 1)}</div></section>`);
+    page('Crossword', 'FILL IN THE WORDS', 'Crossword', crossDuo ? 'Take turns. Fill in one word on your turn to get a point!' : `Use the clues to fill in the squares.${bestText('ct')}`,
+      `${levelPicker(state())}<section class="card nsub-cross">${duoHtml('cross', crossDuo, cross.points, over ? -1 : cross.turn)}<p role="status">${esc(note)}</p><div class="nsub-cross-grid" style="--cols:${cols}">${squares}</div><div class="nsub-row">${over ? btn('view:cross', 'New crossword →', true) + (shown.size || crossDuo ? '' : harder('cross')) : `${crossDuo ? btn('cross:pass', 'Pass') : btn('cross:check', 'Check', true)}${btn('cross:letter', '💡 Show a letter')}`}</div><div class="nsub-cross-clues">${group('Across', 0)}${group('Down', 1)}</div></section>`);
     if (over) content.querySelector('[data-nsub-do="view:cross"]')?.focus({ preventScroll: true });
     else if (cross.active) content.querySelector(`[data-cross="${at}"]`)?.focus({ preventScroll: true });
   }
   function drawCross() { const top = window.scrollY; renderCross(); window.scrollTo(0, top); }
   // Marks finished words. Words the hints filled in completely don't count as answers.
-  function settleCross() {
+  function settleCross(hint = false) {
+    const face = DUO_FACES[cross.turn];
+    let got = '';
     for (const w of cross.words) {
       if (w.done || !crossDone(w)) continue;
       w.done = true;
+      if (crossDuo) { if (!hint) cross.points[cross.turn]++; got += `${got && ' and '}${w.term}`; continue; }
       const mine = w.cells.some(cell => !cross.shown.has(cell));
       if (mine) recordAnswer(true);
       noteWord(w.term, mine);
       cross.note = `✓ ${w.term}!`;
     }
-    if (cross.words.every(w => w.done)) cross.note = `🎉 You finished the crossword!${puzzleTime('ct', cross.from, cross.shown.size > 0)}`;
-    else if (cross.words[cross.word].done) { cross.word = cross.words.findIndex(w => !w.done); const w = cross.words[cross.word]; cross.at = w.cells.find(cell => cross.typed[cell] !== cross.letters[cell]); }
+    const over = cross.words.every(w => w.done);
+    if (crossDuo && (got || hint)) {
+      crossTurn(hint ? `There’s one letter${got ? `, and the word is ${got}` : ''}.` : `✓ ${got}! ${face} scores.`);
+      if (over) cross.note = duoEnd(cross.points);
+    } else if (over) cross.note = `🎉 You finished the crossword!${puzzleTime('ct', cross.from, cross.shown.size > 0)}`;
+    if (!over && cross.words[cross.word].done) { cross.word = cross.words.findIndex(w => !w.done); const w = cross.words[cross.word]; cross.at = w.cells.find(cell => cross.typed[cell] !== cross.letters[cell]); }
+  }
+  // Two players: letters that aren’t in a finished word are cleared before the other one goes.
+  function crossTurn(why) {
+    cross.typed = Object.fromEntries(Object.entries(cross.typed).filter(([cell]) => cross.shown.has(cell) || cross.words.some(w => w.done && w.cells.includes(cell))));
+    cross.turn = 1 - cross.turn;
+    cross.at = cross.words[cross.word].cells.find(cell => !cross.typed[cell]) || cross.at;
+    cross.note = `${why} ${DUO_FACES[cross.turn]}, it’s your turn.`;
   }
   function crossAct(what, i) {
     const { words, typed, letters } = cross;
     cross.active = true;
     if (what === 'clue') { cross.word = i; cross.at = words[i].cells.find(cell => !typed[cell]) || words[i].cells[0]; cross.note = `${words[i].num} ${words[i].down ? 'down' : 'across'}: ${cap(words[i].clue)}`; }
+    else if (what === 'pass') crossTurn(`${DUO_FACES[cross.turn]} passed.`);
     else if (what === 'check') {
       cross.wrong = new Set(Object.keys(typed).filter(cell => typed[cell] && typed[cell] !== letters[cell]));
       const empty = Object.keys(letters).filter(cell => !typed[cell]).length;
       cross.note = cross.wrong.size ? `${cross.wrong.size} letter${cross.wrong.size === 1 ? ' is' : 's are'} wrong. They’re marked in red.` : empty === Object.keys(letters).length ? 'Type some letters first!' : 'So far, so good!';
     } else if (what === 'letter') {
       const w = words[cross.word], cell = [cross.at, ...w.cells].find(c => w.cells.includes(c) && typed[c] !== letters[c]);
-      if (cell) { typed[cell] = letters[cell]; cross.shown.add(cell); cross.wrong.delete(cell); cross.at = w.cells.find(c => typed[c] !== letters[c]) || cell; cross.note = 'There’s one letter for you.'; settleCross(); }
+      if (cell) { typed[cell] = letters[cell]; cross.shown.add(cell); cross.wrong.delete(cell); cross.at = w.cells.find(c => typed[c] !== letters[c]) || cell; cross.note = 'There’s one letter for you.'; settleCross(true); }
     }
     drawCross();
   }
@@ -818,6 +833,7 @@
     event.target.parentElement.classList.remove('wrong');
     if (!letter) return;
     if (cross.words.some(x => !x.done && crossDone(x))) { settleCross(); drawCross(); return; }
+    if (crossDuo && w.cells.every(x => cross.typed[x])) { crossTurn(`${cap(w.cells.map(x => cross.typed[x]).join('').toLowerCase())} isn’t it.`); drawCross(); return; }
     crossGo(w.cells.slice(w.cells.indexOf(cell) + 1).find(c => !cross.words.some(x => x.done && x.cells.includes(c)) && !cross.shown.has(c)));
   });
   content.addEventListener('keydown', event => {
@@ -1234,7 +1250,7 @@
     else if (name === 'hunt') huntAct(arg, Number(extra));
     else if (name === 'cross') crossAct(arg, Number(extra));
     else if (name === 'memo') flipMemo(Number(arg));
-    else if (name === 'duo') { const y = window.scrollY; if (extra === 'truth') { truthDuo = arg === 'two'; startTruth(); } else if (extra === 'scramble') { scrambleDuo = arg === 'two'; startScramble(); } else { memoDuo = arg === 'two'; startMemo(); } window.scrollTo(0, y); content.querySelector(`[data-nsub-do="duo:${arg}:${extra}"]`)?.focus({ preventScroll: true }); }
+    else if (name === 'duo') { const y = window.scrollY; if (extra === 'truth') { truthDuo = arg === 'two'; startTruth(); } else if (extra === 'cross') { crossDuo = arg === 'two'; startCross(); } else if (extra === 'scramble') { scrambleDuo = arg === 'two'; startScramble(); } else { memoDuo = arg === 'two'; startMemo(); } window.scrollTo(0, y); content.querySelector(`[data-nsub-do="duo:${arg}:${extra}"]`)?.focus({ preventScroll: true }); }
     else if (name === 'hard') {
       if (arg === hardNow()) return;
       const y = window.scrollY;

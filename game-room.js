@@ -40,6 +40,14 @@
   const yesterday = () => { const d = new Date(); d.setDate(d.getDate() - 1); return localDay(d); };
   // Days in a row with an opened chest. Missing a day starts it again.
   const chestRun = () => { const s = saved(); return s.chest === s.day || s.chest === yesterday() ? s.run : 0; };
+  // Season bosses you have beaten. The others stay in the dark.
+  function bossShelf() {
+    const beaten = saved().bosses;
+    return `<div class="gr-shelf" role="group" aria-label="Season bosses">${Object.entries(window.numoraGameRoom?.seasonBosses || {}).map(([id, [face, name]]) => {
+      const times = Number(beaten[id]) || 0;
+      return `<div class="${times ? '' : 'dark'}"><span aria-hidden="true">${face}</span><strong>${times ? name : '???'}</strong><small>${times ? `Beaten ${times === 1 ? 'once' : `${times} times`}` : `Beat the ${id} boss`}</small></div>`;
+    }).join('')}</div>`;
+  }
   function trophies() {
     const s = saved(), counts = Object.values(s.total).map(n => Number(n) || 0), all = counts.reduce((a, b) => a + b, 0), kinds = counts.filter(Boolean).length, words = Object.values(WORD_GAMES).reduce((sum, [, name]) => sum + (Number(s.total[name]) || 0), 0);
     const tough = Object.values(s.tough).map(n => Number(n) || 0), toughAll = tough.reduce((a, b) => a + b, 0), toughKinds = tough.filter(Boolean).length, bosses = ['winter', 'spring', 'summer', 'fall'].filter(id => Number(s.bosses[id]) > 0).length;
@@ -312,7 +320,7 @@
       <div class="gr-tabs" role="group" aria-label="Choose a game">${Object.entries(GAMES).map(([id, [icon, name, text]]) => `<button type="button" class="card ${id === game && !wordGame ? 'on' : ''}" aria-pressed="${id === game && !wordGame}" data-gr="game:${id}"><span>${icon}</span><strong>${id === 'make' && gradeLevel() === 0 ? 'Make 10' : name}</strong><small>${text}</small></button>`).join('')}${Object.entries(window.numoraSubjects ? WORD_GAMES : {}).map(([id, [icon, name, text]]) => `<button type="button" class="card ${id === wordGame ? 'on' : ''}" aria-pressed="${id === wordGame}" data-gr="word:${id}"><span>${icon}</span><strong>${name}</strong><small>${text}</small></button>`).join('')}</div>
       <section class="card gr-play">${hardHtml()}${wordGame ? wordHtml() : GAMES[game][4]()}${harderHtml()}</section>
       ${window.numoraSubjects ? `<section class="gr-more"><h2>🎒 Games from the other subjects</h2><div class="gr-tabs">${window.numoraSubjects.labs().map(([id, view, name]) => `<button type="button" class="card" data-gr="lab:${id}-${view}"><span>${window.numoraSubjects.info(id).icon}</span><strong>${name}</strong><small>${window.numoraSubjects.info(id).name}</small></button>`).join('')}</div></section>` : ''}
-      <section class="card gr-trophies"><div class="gr-quest-head"><h2>🏆 Trophies</h2><span>${trophies().filter(t => t.done).length} of ${trophies().length}</span></div><ul>${trophies().map(t => `<li class="${t.done ? 'done' : ''}"><span aria-hidden="true">${t.done ? '🏆' : '🔒'}</span><strong>${t.name}</strong><small>${t.text}${t.done ? '' : ` (${t.have} of ${t.need})`}</small></li>`).join('')}</ul></section>
+      <section class="card gr-trophies"><div class="gr-quest-head"><h2>🏆 Trophies</h2><span>${trophies().filter(t => t.done).length} of ${trophies().length}</span></div>${bossShelf()}<ul>${trophies().map(t => `<li class="${t.done ? 'done' : ''}"><span aria-hidden="true">${t.done ? '🏆' : '🔒'}</span><strong>${t.name}</strong><small>${t.text}${t.done ? '' : ` (${t.have} of ${t.need})`}</small></li>`).join('')}</ul></section>
       <section class="card gr-quests"></section></div>`;
     refreshQuests();
     if (focus) root.querySelector(`[data-gr="${focus}"]:not([disabled])`)?.focus({ preventScroll: true });

@@ -99,3 +99,9 @@
 .gr-score span { padding: 8px 18px; border: 2px solid var(--line); border-radius: 12px; font-size: 20px; }
 .gr-day small b { color: var(--ink); }
 .gr-day-home { margin: 0 0 18px; }
+.gr-shelf { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; margin-top: 14px; }
+.gr-shelf div { display: grid; justify-items: center; gap: 3px; padding: 12px 8px; border: 1px solid var(--line); border-radius: 12px; text-align: center; }
+.gr-shelf span { font-size: 44px; line-height: 1.15; }
+.gr-shelf small { color: var(--muted); }
+.gr-shelf .dark span { filter: grayscale(1) brightness(.35); opacity: .45; }
+body[data-theme="dark"] .gr-shelf .dark span { filter: grayscale(1); }

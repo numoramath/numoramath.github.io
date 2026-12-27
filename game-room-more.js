@@ -156,6 +156,7 @@
   const BOSSES = [['🐸', 'Hoppy the Frog'], ['🦀', 'Captain Pinch'], ['🐲', 'Smokey the Dragon'], ['👾', 'Glitch'], ['🧌', 'Grumble the Troll'], ['🦖', 'Count Rex'], ['🐙', 'Inky Eight-Arms'], ['🤖', 'Robo Max'], ['🦁', 'King Roar']];
   // One special boss for each season. It comes first and has 2 more power.
   const SEASON_BOSSES = { winter: ['⛄', 'Frosty the Freezer', '❄️ Winter boss'], spring: ['🐝', 'Queen Buzz', '🌷 Spring boss'], summer: ['🦈', 'Splash the Shark', '☀️ Summer boss'], fall: ['🎃', 'Pumpkin Jack', '🍂 Fall boss'] };
+  room.seasonBosses = SEASON_BOSSES; // for the pictures in the Game room
   let boss, team = false; // team: two people take turns against one boss, with no XP
   function nextHit() {
     let text, answer;
