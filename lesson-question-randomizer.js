@@ -126,13 +126,19 @@
   // The same kind of question with other numbers, or null when the lesson has no other one.
   window.questionLikeThis = function (prompt) {
     const lesson = String(window.currentActiveLesson || window.activeLesson || '').trim();
-    const kind = text => String(text).replace(/\d+(?:[.,:]\d+)*/g, '#').replace(/s\b/g, '');
-    const grade = localStorage.getItem('numoraGrade') || 'Pre-K';
+    const others = window.questionsLikeThis(prompt, lesson, localStorage.getItem('numoraGrade') || 'Pre-K');
+    return others.length ? others[randomInt(0, others.length - 1)] : null;
+  };
+  // Questions are the same kind when only the numbers, little pictures or shape names are different.
+  const kind = window.questionKind = text => String(text)
+    .replace(/symmetry does .+ have/, 'symmetry does # have').replace(/^A shape has .+ Is it .+/, 'A shape has # Is it #')
+    .replace(/(?:\p{Extended_Pictographic}\uFE0F?)+/gu, '#').replace(/\b(?:triangle|square|pentagon|hexagon)(?=s?\. How many sides)/, '#')
+    .replace(/\d+(?:[.,:]\d+)*/g, '#').replace(/s\b/g, '');
+  window.questionsLikeThis = function (prompt, lesson, grade) {
     const list = lesson.toLowerCase().includes('long division')
       ? Array.from({ length: 6 }, () => window.makeThreeDigitDivisionQuestion())
       : lesson && window.gradeLessonQuestion ? Array.from({ length: 10 }, (_, q) => window.gradeLessonQuestion(grade, lesson, q)) : [];
-    const others = list.filter(item => item && item.prompt !== prompt && kind(item.prompt) === kind(prompt));
-    return others.length ? others[randomInt(0, others.length - 1)] : null;
+    return list.filter(item => item && item.prompt !== prompt && kind(item.prompt) === kind(prompt));
   };
   window.askQuestion = function (question) {
     chosenQuestion = question;

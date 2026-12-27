@@ -504,19 +504,19 @@
 
   // ---------- match up: tap a word, then its meaning ----------
   const gameWon = name => window.numoraGameRoom?.tools.won(name) || ''; // A win in the Game room: XP, trophies and the daily quest.
-  let match = null;
+  let match = null, matchDuo = false; // matchDuo: two people take turns, one try each time
   function startMatch() {
     const facts = [], count = byHard(4, 6, 8);
     shuffle(lessonsFor(state().lv).flatMap(l => l.facts)).forEach(f => { if (facts.length < count && !facts.some(g => g[0] === f[0] || g[1] === f[1])) facts.push(f); });
-    match = { facts, words: shuffle(facts.map((_, i) => i)), clues: shuffle(facts.map((_, i) => i)), found: [], word: -1, clue: -1, slips: 0, start: Date.now(), note: 'Tap a word, then tap what it means.' };
+    match = { facts, words: shuffle(facts.map((_, i) => i)), clues: shuffle(facts.map((_, i) => i)), found: [], word: -1, clue: -1, slips: 0, turn: 0, points: [0, 0], start: Date.now(), note: `${matchDuo ? `${DUO_FACES[0]} goes first! ` : ''}Tap a word, then tap what it means.` };
     renderMatch();
   }
   function renderMatch(focus = '') {
     const s = state(), over = match.found.length === match.facts.length;
     const tile = (side, i, text) => `<button type="button" class="${match.found.includes(i) ? 'found' : match[side] === i ? 'picked' : ''}" aria-pressed="${match[side] === i}" data-nsub-do="tile:${side}:${i}" ${match.found.includes(i) ? 'disabled' : ''}>${esc(text)}</button>`;
     const top = window.scrollY;
-    page('Match up', 'WORDS AND MEANINGS', 'Match up', `Match all ${match.facts.length} words with their meanings.${getBest(s, 'mt') ? ` Your best time is ${getBest(s, 'mt')} seconds.` : ''}`,
-      `${levelPicker(s)}<section class="card nsub-match"><p role="status">${esc(match.note)}</p>${over ? `<div class="nsub-row">${btn('view:match', 'Play again →', true)}${harder('match')}${btn('view:vocab', 'See all the words')}</div>` : ''}<div class="nsub-match-board"><div>${match.words.map(i => tile('word', i, match.facts[i][0])).join('')}</div><div>${match.clues.map(i => tile('clue', i, cap(match.facts[i][1]))).join('')}</div></div></section>`);
+    page('Match up', 'WORDS AND MEANINGS', 'Match up', matchDuo ? 'Take turns. Match a word with its meaning on your turn to get a point!' : `Match all ${match.facts.length} words with their meanings.${getBest(s, 'mt') ? ` Your best time is ${getBest(s, 'mt')} seconds.` : ''}`,
+      `${levelPicker(s)}<section class="card nsub-match">${duoHtml('match', matchDuo, match.points, over ? -1 : match.turn)}<p role="status">${esc(match.note)}</p>${over ? `<div class="nsub-row">${btn('view:match', 'Play again →', true)}${matchDuo ? '' : harder('match')}${btn('view:vocab', 'See all the words')}</div>` : ''}<div class="nsub-match-board"><div>${match.words.map(i => tile('word', i, match.facts[i][0])).join('')}</div><div>${match.clues.map(i => tile('clue', i, cap(match.facts[i][1]))).join('')}</div></div></section>`);
     if (focus) { window.scrollTo?.(0, over ? 0 : top); content.querySelector(`[data-nsub-do="${focus}"]:not(:disabled)`)?.focus({ preventScroll: true }); }
   }
   function tapTile(side, i) {
@@ -525,6 +525,14 @@
     if (word >= 0 && clue >= 0) {
       const ok = word === clue;
       match.word = match.clue = -1;
+      if (matchDuo) {
+        const face = DUO_FACES[match.turn];
+        if (ok) { match.found.push(word); match.points[match.turn]++; }
+        match.turn = 1 - match.turn;
+        match.note = `${ok ? `✓ ${facts[word][0]}! ${face} scores.` : `“${facts[word][0]}” doesn’t go with that one.`} ${match.found.length === facts.length ? duoEnd(match.points) : `${DUO_FACES[match.turn]}, it’s your turn.`}`;
+        renderMatch(`tile:${side}:${i}`);
+        return;
+      }
       recordAnswer(ok);
       noteWord(facts[word][0], ok);
       if (ok) { match.found.push(word); match.note = `✓ ${facts[word][0]}: ${facts[word][1]}.`; }
@@ -1264,7 +1272,7 @@
     else if (name === 'hunt') huntAct(arg, Number(extra));
     else if (name === 'cross') crossAct(arg, Number(extra));
     else if (name === 'memo') flipMemo(Number(arg));
-    else if (name === 'duo') { const y = window.scrollY; if (extra === 'truth') { truthDuo = arg === 'two'; startTruth(); } else if (extra === 'cross') { crossDuo = arg === 'two'; startCross(); } else if (extra === 'hunt') { huntDuo = arg === 'two'; startHunt(); } else if (extra === 'scramble') { scrambleDuo = arg === 'two'; startScramble(); } else { memoDuo = arg === 'two'; startMemo(); } window.scrollTo(0, y); content.querySelector(`[data-nsub-do="duo:${arg}:${extra}"]`)?.focus({ preventScroll: true }); }
+    else if (name === 'duo') { const y = window.scrollY; if (extra === 'truth') { truthDuo = arg === 'two'; startTruth(); } else if (extra === 'cross') { crossDuo = arg === 'two'; startCross(); } else if (extra === 'hunt') { huntDuo = arg === 'two'; startHunt(); } else if (extra === 'match') { matchDuo = arg === 'two'; startMatch(); } else if (extra === 'scramble') { scrambleDuo = arg === 'two'; startScramble(); } else { memoDuo = arg === 'two'; startMemo(); } window.scrollTo(0, y); content.querySelector(`[data-nsub-do="duo:${arg}:${extra}"]`)?.focus({ preventScroll: true }); }
     else if (name === 'hard') {
       if (arg === hardNow()) return;
       const y = window.scrollY;

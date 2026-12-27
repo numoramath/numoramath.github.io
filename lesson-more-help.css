@@ -31,3 +31,24 @@
 .lmh-blocks .o { width: 9px; height: 9px; background: #10b981; }
 .lmh-area { gap: 0; border: 2px solid var(--ink); }
 .lmh-area i { border: 1px solid var(--paper); border-radius: 0; background: var(--lmh-a); }
+.lmh-svg { width: 150px; height: 150px; max-width: 100%; fill: none; stroke: var(--ink); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.lmh-svg.wide { width: 260px; height: auto; }
+.lmh-svg text { fill: var(--ink); stroke: none; font: 700 10px 'DM Sans', sans-serif; text-anchor: middle; }
+.lmh-svg.wide text { font-size: 13px; }
+.lmh-svg g.a { stroke: var(--lmh-a); }
+.lmh-svg g.b { stroke: var(--lmh-b); }
+.lmh-svg polygon.a, .lmh-svg path.a { fill: color-mix(in srgb, var(--lmh-a) 35%, transparent); }
+.lmh-svg path.b { fill: color-mix(in srgb, var(--lmh-b) 45%, transparent); }
+.lmh-boxes .lmh-svg { width: 120px; height: 120px; }
+.lmh-coin { display: grid; place-items: center; width: 62px; height: 62px; border: 3px solid #94a3b8; border-radius: 50%; background: #e2e8f0; color: #1e293b; font: 700 16px 'DM Sans', sans-serif; }
+.lmh-coin.small { align-self: center; width: 46px; height: 46px; font-size: 13px; }
+.lmh-things { font-size: 28px; line-height: 1.5; letter-spacing: 3px; }
+.lmh-steps b { min-width: 58px; padding: 14px 8px; }
+.lmh-steps b.b { border-style: dashed; }
+
+/* Tricky questions page */
+.tricky-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 16px; }
+.tricky-card { display: flex; flex-direction: column; gap: 12px; padding: 20px; }
+.tricky-card h2 { flex: 1; margin: 0; font-size: 18px; line-height: 1.4; overflow-wrap: anywhere; }
+.tricky-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.tricky-top small { color: var(--muted); font-weight: 700; }

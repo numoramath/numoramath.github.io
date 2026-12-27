@@ -5,7 +5,7 @@
   if (!content) return;
   const say = (en, es) => (localStorage.getItem('numoraLanguage') === 'es'
     ? es.replace(/\b1 puntos (azul|naranja)(?:e?s)\b/g, '1 punto $1').replace(/\b1 puntos\b/g, '1 punto').replace(/\b1 filas\b/g, '1 fila')
-    : en.replace(/\b1 ((?:blue |orange )?dot|row|square|hundred|ten|one)s\b/g, '1 $1'));
+    : en.replace(/\b1 ((?:blue |orange )?dot|row|square|hundred|ten|one|big number)s\b/g, '1 $1'));
 
   // Dots in rows of ten. `color(i)` names the class for each dot.
   const dots = (count, color, wide = 10) => `<span class="lmh-dots" style="--wide:${Math.min(wide, count)}">${Array.from({ length: count }, (_, i) => `<i class="${color(i)}"></i>`).join('')}</span>`;
@@ -72,8 +72,74 @@
       crossed ? say(`${colored} of the ${whole} equal parts are colored. Cross out ${crossed}. How many are left?`, `${colored} de las ${whole} partes iguales tienen color y se tachan ${crossed}. ¿Cuántas quedan?`) : say(`The bar has ${whole} equal parts. How many are colored in?`, `La barra tiene ${whole} partes iguales. ¿Cuántas tienen color?`));
   }
 
+  // A clock face. The short hand moves a little past the hour as the minutes go by.
+  function clock(hour, minute) {
+    const hand = (turn, long, wide) => { const a = turn * Math.PI * 2; return `<line x1="50" y1="50" x2="${(50 + long * Math.sin(a)).toFixed(1)}" y2="${(50 - long * Math.cos(a)).toFixed(1)}" stroke-width="${wide}"/>`; };
+    const numbers = Array.from({ length: 12 }, (_, i) => { const a = (i + 1) / 12 * Math.PI * 2; return `<text x="${(50 + 37 * Math.sin(a)).toFixed(1)}" y="${(50 - 37 * Math.cos(a) + 3.5).toFixed(1)}">${i + 1}</text>`; }).join('');
+    return `<svg class="lmh-svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="47"/>${numbers}<g class="a">${hand((hour % 12 + minute / 60) / 12, 21, 5)}</g><g class="b">${hand(minute / 60, 30, 3)}</g></svg>`;
+  }
+  const timeText = (hour, minute) => `${hour}:${String(minute).padStart(2, '0')}`;
+  function laterPicture(hour, minute, more, unit) {
+    return picture(say(`A clock showing ${timeText(hour, minute)}`, `Un reloj que marca las ${timeText(hour, minute)}`), clock(hour, minute),
+      /hour/.test(unit) ? say(`The clock shows ${timeText(hour, minute)}. Move the short blue hand ahead ${more} big numbers.`, `El reloj marca las ${timeText(hour, minute)}. Avanza la aguja corta azul ${more} ${more === 1 ? 'número grande' : 'números grandes'}.`)
+        : say(`The clock shows ${timeText(hour, minute)}. ${more} minutes is ${more / 5} big numbers for the long orange hand.`, `El reloj marca las ${timeText(hour, minute)}. ${more} minutos son ${more / 5} números grandes para la aguja larga naranja.`));
+  }
+  function betweenPicture(h1, m1, h2, m2) {
+    return picture(say(`Two clocks, showing ${timeText(h1, m1)} and ${timeText(h2, m2)}`, `Dos relojes, con las ${timeText(h1, m1)} y las ${timeText(h2, m2)}`), `<span class="lmh-boxes">${clock(h1, m1)}${clock(h2, m2)}</span>`,
+      say('Count by 5s as the long orange hand moves from one big number to the next. All the way around is 60 minutes.', 'Cuenta de 5 en 5 mientras la aguja larga naranja pasa de un número grande al siguiente. Una vuelta entera son 60 minutos.'));
+  }
+  function coinPicture(quarters, dimes) {
+    if (quarters + dimes > 20) return null;
+    return picture(say(`Coins: ${quarters} of 25 cents and ${dimes} of 10 cents`, `Monedas: ${quarters} de 25 centavos y ${dimes} de 10 centavos`), `<span class="lmh-boxes">${'<i class="lmh-coin">25¢</i>'.repeat(quarters)}${'<i class="lmh-coin small">10¢</i>'.repeat(dimes)}</span>`,
+      say('Count the big coins by 25, then keep counting by 10 for the small ones.', 'Cuenta las monedas grandes de 25 en 25 y luego sigue de 10 en 10 con las pequeñas.'));
+  }
+  const drawing = points => `<svg class="lmh-svg" viewBox="0 0 100 100"><polygon class="a" points="${points}"/></svg>`;
+  // A shape with equal sides. The flat side is at the bottom.
+  const regular = sides => drawing(Array.from({ length: sides }, (_, i) => { const a = Math.PI + (i + .5) / sides * Math.PI * 2; return `${(50 + 44 * Math.sin(a)).toFixed(1)},${(50 - 44 * Math.cos(a)).toFixed(1)}`; }).join(' '));
+  const SIDES = { triangle: 3, square: 4, pentagon: 5, hexagon: 6, heptagon: 7, octagon: 8, nonagon: 9, decagon: 10 };
+  function shapePicture(count, name) {
+    if (!SIDES[name] || count > 8) return null;
+    return picture(say(`A drawing of ${count} ${name}${count === 1 ? '' : 's'}`, 'Un dibujo de la figura'), `<span class="lmh-boxes">${regular(SIDES[name]).repeat(count)}</span>`, say('Touch each side as you count it.', 'Toca cada lado mientras lo cuentas.'));
+  }
+  function foldPicture(name) {
+    const sides = SIDES[(name.match(/^(?:a|an) (?:regular |equilateral )?(\w+)(?: \(\d+ sides\))?$/) || [])[1]];
+    const art = sides ? regular(sides) : /^a rectangle/.test(name) ? drawing('6,25 94,25 94,75 6,75') : /^an isosceles/.test(name) ? drawing('50,6 74,94 26,94') : '';
+    return art && picture(say(`A drawing of ${name}`, 'Un dibujo de la figura'), art, say('Pretend it’s paper. How many ways can you fold it so both halves match?', 'Imagina que es de papel. ¿De cuántas formas puedes doblarla para que las mitades coincidan?'));
+  }
+  function thingsPicture(one, two, a, b) {
+    if (a + b > 40) return null;
+    return picture(`${a} ${one}, ${b} ${two}`, `<span class="lmh-things">${one.repeat(a)}<br>${two.repeat(b)}</span>`, say('Count only the ones the question asks about.', 'Cuenta solo los que pide la pregunta.'));
+  }
+  function patternPicture(list) {
+    const parts = list.split(',').map(part => part.trim());
+    return picture(say(`Number boxes: ${parts.join(', ').replace('?', 'empty')}`, `Cajas con números: ${parts.join(', ').replace('?', 'vacía')}`), `<span class="lmh-boxes lmh-steps">${parts.map(part => `<b class="${part === '?' ? 'b' : 'a'}">${part}</b>`).join('')}</span>`,
+      say('How much bigger is each box than the one before it? Do the same to fill the empty box.', '¿Cuánto aumenta cada caja respecto a la anterior? Haz lo mismo para llenar la caja vacía.'));
+  }
+  function anglePicture(angle) {
+    if (angle < 15 || angle > 165) return null;
+    const a = angle * Math.PI / 180, at = (r, turn) => `${(100 + r * Math.cos(turn)).toFixed(1)}`, up = (r, turn) => `${(100 - r * Math.sin(turn)).toFixed(1)}`, rest = (a + Math.PI) / 2;
+    return picture(say(`A straight line cut into an angle of ${angle} degrees and another angle`, `Una línea recta dividida en un ángulo de ${angle} grados y otro ángulo`),
+      `<svg class="lmh-svg wide" viewBox="0 0 200 112"><path class="a" d="M100 100 L136 100 A36 36 0 0 0 ${at(36, a)} ${up(36, a)} Z"/><path class="b" d="M100 100 L${at(28, a)} ${up(28, a)} A28 28 0 0 0 72 100 Z"/><line x1="8" y1="100" x2="192" y2="100" stroke-width="3"/><line x1="100" y1="100" x2="${at(88, a)}" y2="${up(88, a)}" stroke-width="3"/><text x="${at(54, a / 2)}" y="${up(54, a / 2)}">${angle}°</text><text x="${at(46, rest)}" y="${up(46, rest)}">?</text></svg>`,
+      say('The blue and orange angles together make a straight line, and that is 180°.', 'Los ángulos azul y naranja juntos forman una línea recta, que mide 180°.'));
+  }
+  function trianglePicture(base, height) {
+    return picture(say(`A triangle with base ${base} and height ${height}, inside a rectangle`, `Un triángulo de base ${base} y altura ${height}, dentro de un rectángulo`),
+      `<svg class="lmh-svg wide" viewBox="0 0 200 124"><rect x="30" y="8" width="130" height="90" stroke-dasharray="5 4"/><polygon class="a" points="30,98 160,98 75,8"/><line x1="75" y1="8" x2="75" y2="98" stroke-width="2" stroke-dasharray="4 3"/><text x="95" y="117">${base}</text><text x="86" y="66">${height}</text></svg>`,
+      say('The triangle fills half of the rectangle around it.', 'El triángulo ocupa la mitad del rectángulo que lo rodea.'));
+  }
+
   // Each kind of question with the picture that fits it. The numbers come from the brackets.
   const KINDS = [
+    [/^It is (\d+):(\d\d)\. What time will it be in (\d+) (hours?|minutes)\?/, laterPicture],
+    [/^How many minutes pass from (\d+):(\d\d) to (\d+):(\d\d)\?/, betweenPicture],
+    [/^You have (\d+) quarters? and (\d+) dimes?\. How many cents/, coinPicture],
+    [/^A picture has (\d+) (\w+?)s?\. How many sides/, shapePicture],
+    [/^How many lines of symmetry does (.+) have\?$/, foldPicture],
+    [/^A box has (\d+) apples? and (\d+) balls?\. You put only/, (a, b) => thingsPicture('🍎', '⚽', a, b)],
+    [/^There are (\d+) red blocks? and (\d+) blue blocks?\. You sort/, (a, b) => thingsPicture('🟥', '🟦', a, b)],
+    [/(?:next|missing|^Count by \d+s): ((?:(?:\d+|\?), )+(?:\d+|\?))$/, patternPicture],
+    [/^A straight angle is 180°\. One angle is (\d+)°/, anglePicture],
+    [/^A triangle has base (\d+) and height (\d+)\. What is its area/, trianglePicture],
     [/^(?:What is|[^:]+: solve) (\d+) \+ (\d+)[?.]$/, addPicture],
     [/^(?:What is|[^:]+: solve) (\d+) [−-] (\d+)[?.]$/, takePicture],
     [/^(?:What is|[^:]+: solve) (\d+) × (\d+)[?.]$/, (a, b) => timesPicture(Math.min(a, b), Math.max(a, b))],
@@ -115,7 +181,7 @@
   function pictureFor(prompt) {
     for (const [pattern, draw] of KINDS) {
       const found = String(prompt || '').match(pattern);
-      if (found) return draw(...found.slice(1).map(Number));
+      if (found) return draw(...found.slice(1).map(part => (/^\d+$/.test(part) ? Number(part) : part))) || null;
     }
     return null;
   }
