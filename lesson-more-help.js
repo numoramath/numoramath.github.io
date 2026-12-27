@@ -183,7 +183,7 @@
       const found = String(prompt || '').match(pattern);
       if (found) return draw(...found.slice(1).map(part => (/^\d+$/.test(part) ? Number(part) : part))) || null;
     }
-    return null;
+    return window.numoraHighPicture?.(prompt) || null;
   }
   const prompt = () => (typeof currentQuestion === 'object' && currentQuestion ? String(currentQuestion.prompt || '') : '');
   const inLesson = () => content.querySelector('.practice-shell .explain') && !content.querySelector('[data-challenge-time]');

@@ -150,8 +150,13 @@
     ['derivative|calculus', 'A derivative tells how fast something is changing.', 'Bring the power down in front, and make the power one smaller.', 'Then put in the x-value.'],
     ['model', 'A model is a rule that stands for something real.', 'Find which number goes in for the letter.', 'Put it in and work it out.'],
     ['function', 'A function is a machine. A number goes in and one number comes out.', 'Put the number in place of x.', 'If you know what came out, undo each step to find x.']
-  ].map(([words, ...lines]) => [new RegExp(words), lines]);
-  const howTo = lesson => (HOW.find(([words]) => words.test(lesson.toLowerCase())) || [null, ['First, find what the question is asking for.', 'Next, write down the numbers you know.', 'Then do one step at a time, and check your answer.']])[1];
+  ].map(([words, ...lines]) => [new RegExp(words), lines, words]);
+  const isEs = () => localStorage.getItem('numoraLanguage') === 'es';
+  // The Spanish words are in lesson-teacher-es.js, under the same lesson names.
+  function howTo(lesson) {
+    const row = HOW.find(([words]) => words.test(lesson.toLowerCase())) || [null, ['First, find what the question is asking for.', 'Next, write down the numbers you know.', 'Then do one step at a time, and check your answer.'], ''];
+    return (isEs() && window.numoraTeacherEs?.lines[row[2]]) || row[1];
+  }
 
   // Math signs as words for the voice.
   const spoken = text => String(text)
@@ -164,6 +169,25 @@
     .replace(/²/g, ' squared').replace(/³/g, ' cubed').replace(/\^/g, ' to the power of ').replace(/√/g, ' the square root of ').replace(/π/g, ' pi ')
     .replace(/(,|:)\s*\?/g, '$1 what?').replace(/\s+/g, ' ').trim();
 
+  // The same for Spanish.
+  const spokenEs = text => String(text)
+    .replace(/\p{Extended_Pictographic}|\uFE0F/gu, '').replace(/[“”«»]/g, '')
+    .replace(/\$(\d[\d,.]*\d|\d)/g, '$1 dólares').replace(/(\d)¢/g, '$1 centavos').replace(/°/g, ' grados').replace(/(\d)%/g, '$1 por ciento')
+    .replace(/(\d)\s*\/\s*(\d)/g, '$1 sobre $2').replace(/f′/g, 'f prima').replace(/→/g, ' va a ').replace(/∫/g, ' la integral de ')
+    .replace(/×|·/g, ' por ').replace(/÷/g, ' entre ').replace(/=/g, ' es igual a ').replace(/≈/g, ' es más o menos ')
+    .replace(/≤/g, ' es como mucho ').replace(/≥/g, ' es por lo menos ').replace(/ < /g, ' es menor que ').replace(/ > /g, ' es mayor que ')
+    .replace(/\+/g, ' más ').replace(/−/g, ' menos ').replace(/(^|[\s(,])-(?=\d)/g, '$1menos ').replace(/(\d)\s+-\s+(?=\d)/g, '$1 menos ')
+    .replace(/²/g, ' al cuadrado').replace(/³/g, ' al cubo').replace(/\^/g, ' elevado a ').replace(/√/g, ' la raíz cuadrada de ').replace(/π/g, ' pi ')
+    .replace(/(,|:)\s*\?/g, '$1 ¿qué número?').replace(/\s+/g, ' ').trim();
+  /* The questions are written in English. In Spanish mode a line is only used when all of it is
+     in Spanish (or is just math). The rest stays in English and is read by an English voice. */
+  function inSpanish(line) {
+    const changed = window.numoraTranslate?.(line) || line;
+    const words = changed.toLowerCase().replace(/\b(sin|cos|tan|log|lim|cm|dx|dy)\b/g, '').match(/[a-záéíóúñü]{2,}/g) || [];
+    if (changed === line) return words.length ? null : line;
+    return /\b(the|is|are|of|what|how|many|and|you|to|in|with|for|from|by|has|have|there|then|when|if|it|its|on|at|each|both|give|write|find|does|do|so|your|that|this|which|one|two|add|side|sides|number|point|angle|value|line)\b/.test(words.join(' ')) ? null : changed;
+  }
+
   const TEACHER = `<svg class="teacher" viewBox="0 0 130 160" aria-hidden="true"><path class="t-hair" d="M28 62C22 18 94 8 100 58l3 30H26z"/><path class="t-shirt" d="M14 160c0-34 20-46 50-46s50 12 50 46z"/><path class="t-skin" d="M53 98h22v20c-4 8-18 8-22 0z"/><circle class="t-skin" cx="64" cy="66" r="33"/><path class="t-hair" d="M30 62c4-26 26-34 42-28 14 4 24 12 26 28-16-2-28-8-34-18-6 10-18 17-34 18z"/><g class="t-eyes"><circle cx="52" cy="68" r="4"/><circle cx="77" cy="68" r="4"/></g><g class="t-glasses"><circle cx="52" cy="68" r="10"/><circle cx="77" cy="68" r="10"/><path d="M62 67h5"/></g><circle class="t-cheek" cx="42" cy="82" r="5"/><circle class="t-cheek" cx="87" cy="82" r="5"/><path class="t-smile" d="M56 86q8 8 17 0"/><ellipse class="t-mouth" cx="64.500" cy="87" rx="7" ry="5.500"/><g class="t-arm"><path d="M100 138L118 112"/><circle class="t-skin" cx="119" cy="110" r="7"/></g></svg>`;
 
   let show = null; // the example being taught: { video, steps, at, playing, turn }
@@ -175,22 +199,31 @@
   }
   function makeSteps() {
     const lesson = String(window.currentActiveLesson || '').trim(), grade = localStorage.getItem('numoraGrade') || 'Pre-K';
-    const example = pickExample(lesson, grade), how = howTo(lesson), steps = [];
-    const drawing = window.numoraLessonArt?.(lesson).svg || '', heading = `<h3>${esc(lesson || 'How to do it')}</h3>${drawing}`;
-    steps.push({ text: !lesson ? 'Hi, I’m Miss Numi! Let’s see how to do this kind of question.' : `Hi, I’m Miss Numi! Let’s learn about ${lesson.toLowerCase().replace(/\b(2d|3d)\b/g, d => d.toUpperCase()).replace('pythagorean', 'Pythagorean').replace('bayesian', 'Bayesian')}.`, board: heading });
+    const example = pickExample(lesson, grade), how = howTo(lesson), steps = [], es = isEs() && window.numoraTeacherEs;
+    const nameEs = es && window.numoraTranslate?.(lesson) || lesson;
+    const drawing = es ? es.drawing(window.numoraLessonArt?.(lesson).svg || '') : window.numoraLessonArt?.(lesson).svg || '', heading = `<h3>${esc((es ? nameEs : lesson) || say('How to do it', 'Cómo se hace'))}</h3>${drawing}`;
+    if (es) steps.push({ text: `¡Hola, soy la señorita Numi! ${lesson && nameEs !== lesson ? `Vamos a aprender esto: ${nameEs}.` : 'Vamos a ver cómo se hace este tipo de pregunta.'}`, board: heading });
+    else steps.push({ text: !lesson ? 'Hi, I’m Miss Numi! Let’s see how to do this kind of question.' : `Hi, I’m Miss Numi! Let’s learn about ${lesson.toLowerCase().replace(/\b(2d|3d)\b/g, d => d.toUpperCase()).replace('pythagorean', 'Pythagorean').replace('bayesian', 'Bayesian')}.`, board: heading });
     how.forEach((text, i) => steps.push({ text, board: `${heading}<ol>${how.slice(0, i + 1).map(line => `<li>${esc(line)}</li>`).join('')}</ol>` }));
     if (!example) return steps;
     const art = window.numoraPictureFor?.(example.prompt), top = `<h3>${esc(example.prompt)}</h3>${art ? `<div class="lmh teach-art" role="img" aria-label="${esc(art.label)}">${art.art}</div>` : drawing}`;
-    steps.push({ text: `Here’s an example. ${example.prompt}`, board: top });
-    if (art) steps.push({ text: `Look at the picture. ${art.text}`, board: top });
+    if (es) {
+      const asked = inSpanish(example.prompt);
+      steps.push({ text: asked ? `Mira este ejemplo. ${asked}` : 'Mira este ejemplo. La pregunta está en inglés, así que la leo en inglés.', board: top });
+      if (!asked) steps.push({ text: example.prompt, board: top, lang: 'en' });
+    } else steps.push({ text: `Here’s an example. ${example.prompt}`, board: top });
+    if (art) steps.push({ text: `${say('Look at the picture.', 'Mira el dibujo.')} ${art.text}`, board: top });
     const plain = document.createElement('textarea'), lines = [];
     String(example.explanation || '').split(/<br\s*\/?>/i).forEach(part => {
       plain.innerHTML = part.replace(/<[^>]*>/g, '');
       lines.push(...plain.value.split(/(?<=[^.\s][.!?])\s+(?=[A-Z0-9(√])/).map(line => line.trim()).filter(Boolean));
     });
     const work = count => `${top}<div class="teach-work">${lines.slice(0, count).map(line => `<p>${esc(line)}</p>`).join('')}</div>`;
-    lines.forEach((text, i) => steps.push({ text, board: work(i + 1) }));
-    steps.push({ text: `So the answer is ${example.answer}. Now you try one!`, board: `${work(lines.length)}<p class="teach-answer">${esc(example.answer)}</p>` });
+    lines.forEach((text, i) => {
+      const line = es ? inSpanish(text) : text;
+      steps.push({ text: line || text, board: work(i + 1), lang: line ? '' : 'en' });
+    });
+    steps.push({ text: say(`So the answer is ${example.answer}. Now you try one!`, `Entonces la respuesta es ${example.answer}. ¡Ahora te toca a ti!`), board: `${work(lines.length)}<p class="teach-answer">${esc(example.answer)}</p>` });
     return steps;
   }
 
@@ -228,13 +261,16 @@
     hush();
     draw();
     if (!show.playing) return;
-    const turn = show.turn, mine = () => show && show.turn === turn, text = spoken(show.steps[show.at].text);
+    const step = show.steps[show.at], spanish = isEs() && window.numoraTeacherEs && step.lang !== 'en';
+    const turn = show.turn, mine = () => show && show.turn === turn, text = (spanish ? spokenEs : spoken)(step.text);
     const reading = Math.max(2500, text.split(' ').length * 420);
     const next = () => { if (mine()) finishStep(); };
     if (quiet()) { show.timer = setTimeout(next, reading); return; }
     const line = new SpeechSynthesisUtterance(text);
     let started = false;
-    line.lang = 'en-US';
+    line.lang = spanish ? 'es-US' : 'en-US';
+    // Pick a voice that really speaks Spanish, so it doesn't sound like English.
+    if (spanish) { const voices = synth.getVoices().filter(v => /^es/i.test(v.lang)); line.voice = voices.find(v => /US|MX|419/i.test(v.lang)) || voices[0] || null; if (line.voice) line.lang = line.voice.lang; }
     line.onstart = () => { started = true; if (mine()) show.video.classList.add('talking'); };
     line.onend = () => { if (mine()) { show.talking = false; show.video.classList.remove('talking'); show.timer = setTimeout(next, 450); } };
     // Something else started talking, like Read question, so the teacher waits. A broken voice falls back to reading.
@@ -256,6 +292,7 @@
       box = document.createElement('div');
       box.className = 'teach';
       box.innerHTML = `<div class="teach-stage">${TEACHER}<p class="teach-says" aria-live="polite"></p></div><div class="teach-board"></div><div class="teach-bar" aria-hidden="true"><i></i></div><div class="teach-row"><span class="teach-count"></span><button type="button" data-teach="back">◀ ${say('Back', 'Atrás')}</button><button type="button" data-teach="play"></button><button type="button" data-teach="next">${say('Next', 'Siguiente')} ▶</button><button type="button" data-teach="voice"></button><button type="button" data-teach="close">✕ ${say('Close', 'Cerrar')}</button></div>`;
+      if (isEs()) box.dataset.keepWords = '';
       video.append(box);
     }
     show = { video, steps, at: 0, playing: true, turn: 0, done: false };
@@ -304,5 +341,5 @@
   new MutationObserver(dress).observe(content, { childList: true, subtree: true });
   window.addEventListener('pagehide', () => hush());
   dress();
-  window.numoraTeacher = { howTo, spoken, matched: lesson => HOW.some(([words]) => words.test(lesson.toLowerCase())), makeSteps };
+  window.numoraTeacher = { howTo, spoken, matched: lesson => HOW.some(([words]) => words.test(lesson.toLowerCase())), makeSteps, spokenEs, rows: HOW.map(row => row[2]) };
 })();

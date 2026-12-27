@@ -95,11 +95,11 @@
     { id: 'mod', label: 'Remainder', gen: () => { const b = 3 + Math.floor(Math.random() * 7), a = 10 + Math.floor(Math.random() * 40); return [`${a} mod ${b}`, a % b]; } }
   ];
 
-  /* ====== 101–110: 10 THEME MOOD PRESETS ====== */
+  /* ====== 101–110: 10 COLOR DOTS. They are the button colors from Settings, so the choice is saved. ====== */
   const moods = [
-    ['Classic Violet', '#6356eb'], ['Ocean Focus', '#2563eb'], ['Forest Calm', '#0e9f7e'],
-    ['Sunset Energy', '#e05b48'], ['Gold Hour', '#ca8a04'], ['Plum Studio', '#7c3aed'],
-    ['Sky Bright', '#0284c7'], ['Rose Pop', '#e11d48'], ['Mint Fresh', '#14b8a6'], ['Slate Pro', '#475569']
+    ['Classic Violet', '#6356eb', 'violet'], ['Ocean Focus', '#2563eb', 'ocean'], ['Forest Calm', '#047857', 'emerald'],
+    ['Sunset Energy', '#c2412d', 'coral'], ['Gold Hour', '#8f6200', 'gold'], ['Plum Studio', '#7c3aed', 'plum'],
+    ['Sky Bright', '#0369a1', 'sky'], ['Rose Pop', '#e11d48', 'rose'], ['Mint Fresh', '#14b8a6', 'mint'], ['Slate Pro', '#475569', 'slate']
   ];
 
   /* ====== THE CALCULATORS AND FORMULAS LIVE ON THEIR OWN PAGES ====== */
@@ -197,7 +197,7 @@
           </div>
           <div class="fp200-subcard">
             <div class="fp-widget-head"><strong>🎨 Colors &amp; Rank</strong><span>Lv.${level} · ${acc}%</span></div>
-            <div class="fp200-moods">${moods.map(([name, col]) => `<button type="button" class="fp200-mood-dot" style="background:${col}" title="${esc(name)}" data-fp200-mood="${col}"></button>`).join('')}</div>
+            <div class="fp200-moods">${moods.map(([name, col, id]) => `<button type="button" class="fp200-mood-dot" style="background:${col}" title="${esc(name)}" aria-label="${esc(name)}" aria-pressed="${localStorage.getItem('numoraAccentColor') === id}" data-fp200-mood="${id}"></button>`).join('')}</div>
             <small class="fp-muted">Solved: ${completed} · XP to next lv: ${100 - (xp % 100)}</small>
           </div>
         </div>
@@ -344,10 +344,8 @@
 
     const moodBtn = t.closest('[data-fp200-mood]');
     if (moodBtn) {
-      const col = moodBtn.dataset.fp200Mood;
-      document.documentElement.style.setProperty('--violet', col);
-      document.documentElement.style.setProperty('--accent', col);
-      window.showToast?.('Theme mood applied!');
+      window.numoraPickAccent?.(moodBtn.dataset.fp200Mood);
+      document.querySelectorAll('[data-fp200-mood]').forEach(dot => dot.setAttribute('aria-pressed', String(dot === moodBtn)));
       return;
     }
 

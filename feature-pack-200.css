@@ -16,7 +16,8 @@
 .fp200-checklist { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 8px; font-size: 11px; }
 .fp200-chk { display: flex; align-items: center; gap: 5px; cursor: pointer; }
 .fp200-moods { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0; }
-.fp200-mood-dot { width: 22px; height: 22px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,.18); cursor: pointer; }
+.fp200-mood-dot[aria-pressed="true"] { outline: 3px solid var(--ink); outline-offset: 2px; }
+.fp200-mood-dot { width: 28px; height: 28px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,.18); cursor: pointer; }
 .fp200-sym-bar { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; margin-top: 10px; }
 .fp200-combo { font-size: 12px; font-weight: 700; color: #b76a22; padding: 3px 8px; border-radius: 999px; background: #fff6e9; }
 .fp200-skill-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: -6px 0 16px; }

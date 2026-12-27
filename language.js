@@ -337,7 +337,11 @@
   const translatedText = new WeakMap();
   const originalAttributes = new WeakMap();
   const translatedAttributes = new WeakMap();
+  window.numoraTranslate = translateText;
+  // Words inside [data-keep-words] are already in the right language, like what the Spanish teacher says.
+  const keeps = node => (node.nodeType === Node.ELEMENT_NODE ? node : node.parentElement)?.closest('[data-keep-words]');
   const translateNode = (node) => {
+    if (keeps(node)) return;
     if(node.nodeType===Node.TEXT_NODE){
       const current=node.nodeValue;
       if(language()==='en'){

@@ -29,6 +29,15 @@
     document.body.dataset.accentColor = found.id;
   }
 
+  // Used by Settings and by the color dots on the home page.
+  function pickAccent(id) {
+    localStorage.setItem('numoraAccentColor', id);
+    applyAccent(id);
+    window.saveCurrentAccountProgress?.();
+    window.showToast?.(isEs() ? 'Color de acento actualizado.' : 'Accent color updated.');
+  }
+  window.numoraPickAccent = pickAccent;
+
   function applyFontStyle(style) {
     document.body.dataset.fontStyle = style === 'friendly' ? 'friendly' : 'standard';
   }
@@ -601,12 +610,8 @@
 
     const accentBtn = target.closest('[data-accent-choice]');
     if (accentBtn) {
-      const id = accentBtn.dataset.accentChoice;
-      localStorage.setItem('numoraAccentColor', id);
-      applyAccent(id);
-      window.saveCurrentAccountProgress?.();
+      pickAccent(accentBtn.dataset.accentChoice);
       document.querySelectorAll('[data-accent-choice]').forEach(btn => btn.classList.toggle('active', btn === accentBtn));
-      window.showToast?.(isEs() ? 'Color de acento actualizado.' : 'Accent color updated.');
       refreshSettingsCodeDisplay();
       return;
     }

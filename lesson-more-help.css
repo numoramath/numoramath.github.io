@@ -53,3 +53,20 @@
 .tricky-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
 .tricky-top small { color: var(--muted); font-weight: 700; }
 .lmh-less { margin-top: 12px; }
+
+/* Pictures for the higher grades (lesson-high-pictures.js) */
+.lmh-svg :is(.sa, .sb) { stroke-width: 3; }
+.lmh-svg .sa { stroke: var(--lmh-a); }
+.lmh-svg .sb { stroke: var(--lmh-b); }
+.lmh-svg .sg { stroke-width: 1.5; stroke-dasharray: 4 4; opacity: .7; }
+.lmh-svg .grid { stroke-width: 1; opacity: .13; }
+.lmh-svg .fa { fill: var(--lmh-a); stroke: none; }
+.lmh-svg .fb { fill: var(--lmh-b); stroke: none; }
+.lmh-svg .hole { fill: var(--paper); stroke: var(--lmh-b); }
+.lmh-svg :is(rect, circle, ellipse).a { fill: color-mix(in srgb, var(--lmh-a) 35%, transparent); }
+.lmh-svg :is(rect, ellipse).b, .lmh-svg polygon.b { fill: color-mix(in srgb, var(--lmh-b) 45%, transparent); }
+.lmh-svg.graph { width: 320px; }
+.lmh-svg.graph text { font-size: 9px; }
+.lmh-sum { display: inline-grid; text-align: right; font: 700 28px/1.4 ui-monospace, Consolas, monospace; border-bottom: 3px solid currentColor; padding: 0 6px; }
+.lmh-places small { display: block; margin-top: 4px; font-size: 12px; font-weight: 600; }
+.lmh-times { display: block; margin-top: 10px; font-size: 18px; }
