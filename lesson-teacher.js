@@ -176,8 +176,8 @@
   function makeSteps() {
     const lesson = String(window.currentActiveLesson || '').trim(), grade = localStorage.getItem('numoraGrade') || 'Pre-K';
     const example = pickExample(lesson, grade), how = howTo(lesson), steps = [];
-    const drawing = window.numoraLessonArt?.(lesson).svg || '', heading = `<h3>${esc(lesson)}</h3>${drawing}`;
-    steps.push({ text: `Hi, I’m Miss Numi! Let’s learn about ${lesson.toLowerCase().replace(/\b(2d|3d)\b/g, d => d.toUpperCase()).replace('pythagorean', 'Pythagorean').replace('bayesian', 'Bayesian')}.`, board: heading });
+    const drawing = window.numoraLessonArt?.(lesson).svg || '', heading = `<h3>${esc(lesson || 'How to do it')}</h3>${drawing}`;
+    steps.push({ text: !lesson ? 'Hi, I’m Miss Numi! Let’s see how to do this kind of question.' : `Hi, I’m Miss Numi! Let’s learn about ${lesson.toLowerCase().replace(/\b(2d|3d)\b/g, d => d.toUpperCase()).replace('pythagorean', 'Pythagorean').replace('bayesian', 'Bayesian')}.`, board: heading });
     how.forEach((text, i) => steps.push({ text, board: `${heading}<ol>${how.slice(0, i + 1).map(line => `<li>${esc(line)}</li>`).join('')}</ol>` }));
     if (!example) return steps;
     const art = window.numoraPictureFor?.(example.prompt), top = `<h3>${esc(example.prompt)}</h3>${art ? `<div class="lmh teach-art" role="img" aria-label="${esc(art.label)}">${art.art}</div>` : drawing}`;
@@ -296,7 +296,8 @@
     const art = content.querySelector('.lesson-video .video-art');
     if (!art || art.querySelector('.teacher')) return;
     art.insertAdjacentHTML('afterbegin', TEACHER);
-    const line = art.parentElement.querySelector('.video-copy small');
+    const line = art.parentElement.querySelector('.video-copy small'), title = art.parentElement.querySelector('.video-copy strong');
+    if (title && !window.currentActiveLesson) title.textContent = say('Watch: how to do it', 'Mira cómo se hace');
     if (line) line.textContent = say('Miss Numi shows you how, with a picture and her voice.', 'Miss Numi te enseña cómo, con un dibujo y su voz.');
     art.querySelector('.video-play').setAttribute('aria-label', say('Play the example lesson', 'Ver el ejemplo'));
   }
