@@ -1,6 +1,26 @@
 /* Shared by the main page (app.js, clerk-auth.js) and the Numora AI page (ai-auth.js, ai-clerk.js),
    so both agree on what belongs to an account. */
-function isNumoraProgressKey(key){return /^(numoraGrade$|numoraFreshStart$|numoraCompleted$|numoraStreak$|numoraAccuracyAttempts$|numoraAccuracyCorrect$|numoraTodayDate$|numoraTodayCompleted$|numoraMonthKey$|numoraMonthCompleted$|numoraBadgeProgress$|numoraXP$|numoraLifetimeXP$|numoraXpHistory$|numoraDailyQuestionHistory$|numoraHintTokens$|numoraHintPacks$|numoraHintCycle:|numoraXpAvatarStar$|numoraXpAvatarItem$|numoraXpOwnedRewards$|numoraDoubleXpAnswers$|numoraLessonIndex_|numoraPausedLesson_|numoraTheme$|numoraAnswerControl$|numoraClickToTypeAnswer$|numoraSavedSkills$|numoraMistakes$|numoraLessonNotes$|numoraDailyGoal$|numoraWeeklyGoal$|numoraAutoRead$|numoraAutoFocusAnswer$|numoraAutoExplain$|numoraReduceMotion$|numoraHighContrast$|numoraSoundEffects$|numoraReadingSize$|numoraLessonCelebrations$|numoraLanguage$|numoraCustomQuizLesson$|numoraCustomQuizCount$|numoraStudyPlan$|numoraWeeklyLessonPlan$|numoraQuestionBookmarks$|numoraFactDrillHistory$|numoraDataExplorerHistory$|numoraGeometryHistory$|numoraUnitConverterFavorites$|numoraDailyPuzzleState$|numoraPracticeQueue$|numoraSavedPlaylists$|numoraAccentColor$|numoraFontStyle$|numoraShowTimer$|numoraSpeechRate$|numoraCompactSidebar$|numoraShowStreakTip$|numoraFocusMode$|numoraDefaultLessonLength$|numoraTreasureCodes$|numoraTreasureMilestones$|numoraTreasureSixthRoll$|numoraRedeemedBonusCodes$|numoraMySpace(?:Log)?$|numoraSeasonBook$|numoraThemePlus$|numoraGameRoom$|numoraPinnedLessons$|numoraBlitzBest$|numoraLastSpinDate$|numoraHomeChallengeDate$|numoraSubject(?:Completed$|_|Mistakes_|Notes_))/.test(key)||(Array.isArray(window.numoraAllSettingKeys)&&window.numoraAllSettingKeys.includes(key));}
+function isNumoraProgressKey(key){return /^(numoraGrade$|numoraFreshStart$|numoraCompleted$|numoraStreak$|numoraAccuracyAttempts$|numoraAccuracyCorrect$|numoraTodayDate$|numoraTodayCompleted$|numoraMonthKey$|numoraMonthCompleted$|numoraBadgeProgress$|numoraXP$|numoraLifetimeXP$|numoraXpHistory$|numoraDailyQuestionHistory$|numoraHintTokens$|numoraHintPacks$|numoraHintCycle:|numoraXpAvatarStar$|numoraXpAvatarItem$|numoraXpOwnedRewards$|numoraDoubleXpAnswers$|numoraLessonIndex_|numoraPausedLesson_|numoraTheme$|numoraAnswerControl$|numoraClickToTypeAnswer$|numoraSavedSkills$|numoraMistakes$|numoraLessonNotes$|numoraDailyGoal$|numoraWeeklyGoal$|numoraAutoRead$|numoraAutoFocusAnswer$|numoraAutoExplain$|numoraReduceMotion$|numoraHighContrast$|numoraSoundEffects$|numoraReadingSize$|numoraLessonCelebrations$|numoraLanguage$|numoraCustomQuizLesson$|numoraCustomQuizCount$|numoraStudyPlan$|numoraWeeklyLessonPlan$|numoraQuestionBookmarks$|numoraFactDrillHistory$|numoraDataExplorerHistory$|numoraGeometryHistory$|numoraUnitConverterFavorites$|numoraDailyPuzzleState$|numoraPracticeQueue$|numoraSavedPlaylists$|numoraAccentColor$|numoraFontStyle$|numoraShowTimer$|numoraSpeechRate$|numoraCompactSidebar$|numoraShowStreakTip$|numoraFocusMode$|numoraDefaultLessonLength$|numoraTreasureCodes$|numoraTreasureMilestones$|numoraTreasureSixthRoll$|numoraRedeemedBonusCodes$|numoraMySpace(?:Log)?$|numoraSeasonBook$|numoraThemePlus$|numoraGameRoom$|numoraPinnedLessons$|numoraDailyChecks$|numoraChallengeHistory$|numoraBestChallenge(?:Streak)?$|numoraStreakFreezes$|numoraCustomTitle$|numoraFreeHints$|numoraBlitzBest$|numoraLastSpinDate$|numoraHomeChallengeDate$|numoraSubject(?:Completed$|_|Mistakes_|Notes_))/.test(key)||(Array.isArray(window.numoraAllSettingKeys)&&window.numoraAllSettingKeys.includes(key));}
+/* Logging out must leave no name or email behind, on this page or on the Numora AI page.
+   Saved work stays in numoraAccounts, which is only read after that person logs in again. */
+function numoraForgetIdentity(){
+  ['numoraLocalSession','numoraActiveEmail','numoraUser','numoraEmail','numoraPassword','numoraAIUser','numoraAIEmail'].forEach(key=>localStorage.removeItem(key));
+  ['numoraSignupDraft','numoraPendingSetup'].forEach(key=>sessionStorage.removeItem(key));
+}
+/* Streak freezes, titles and challenge scores used to belong to the device. If someone is logged out and only
+   one account was ever used here, they are that person's, so keep them in that account. Runs once. */
+(()=>{
+  if(localStorage.getItem('numoraDeviceExtrasMoved'))return;
+  localStorage.setItem('numoraDeviceExtrasMoved','1');
+  if(localStorage.getItem('numoraActiveEmail'))return;
+  try{
+    const accounts=JSON.parse(localStorage.getItem('numoraAccounts')||'{}'),emails=Object.keys(accounts);
+    if(emails.length!==1)return;
+    const progress=accounts[emails[0]].progress=accounts[emails[0]].progress||{};
+    ['numoraDailyChecks','numoraChallengeHistory','numoraBestChallenge','numoraBestChallengeStreak','numoraStreakFreezes','numoraCustomTitle'].forEach(key=>{const value=localStorage.getItem(key);if(value!==null&&!(key in progress))progress[key]=value;});
+    localStorage.setItem('numoraAccounts',JSON.stringify(accounts));
+  }catch{}
+})();
 function numoraProgressScore(progress){
   if(!progress||typeof progress!=='object')return -1;
   const keys=Object.keys(progress).length;

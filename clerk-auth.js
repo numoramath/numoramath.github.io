@@ -50,11 +50,7 @@
   }
 
   function clearCurrentSession() {
-    localStorage.removeItem('numoraLocalSession');
-    localStorage.removeItem('numoraActiveEmail');
-    localStorage.removeItem('numoraUser');
-    localStorage.removeItem('numoraEmail');
-    localStorage.removeItem('numoraPassword');
+    numoraForgetIdentity();
     if (typeof numoraProgressKeys === 'function') numoraProgressKeys().forEach(key => localStorage.removeItem(key));
     localStorage.setItem('numoraLanguage', 'en');
     userName = 'Guest';
@@ -97,6 +93,7 @@
       'numoraTodayCompleted', 'numoraMonthKey', 'numoraMonthCompleted',
       'numoraXP', 'numoraLifetimeXP', 'numoraBadgeProgress', 'numoraSavedSkills',
       'numoraTheme', 'numoraLanguage', 'numoraDailyGoal', 'numoraWeeklyGoal',
+      'numoraStreakFreezes', 'numoraCustomTitle', 'numoraBestChallenge', 'numoraBestChallengeStreak',
       'numoraSeasonalTheme', 'numoraSeasonBook', 'numoraThemePreset', 'numoraThemePlus', 'numoraGameRoom', 'numoraAccentColor',
       ...Object.keys(progress).filter(k => k.startsWith('numoraSubject_') && progress[k].length <= 1200)
     ];
@@ -238,16 +235,49 @@
     if (target.closest('.logout-btn')) {
       event.preventDefault();
       event.stopImmediatePropagation();
-      if (typeof saveCurrentAccountProgress === 'function') saveCurrentAccountProgress();
-      Promise.resolve(clerk?.signOut?.())
-        .catch(error => console.error('Clerk sign-out failed:', error))
-        .finally(() => {
-          appliedClerkUserId = null;
-          clearCurrentSession();
-          location.reload();
-        });
+      logOut();
     }
   }, true);
+
+  // Covers the page right away, saves the last bit of work, ends the Clerk log in, then clears everything.
+  let loggingOut = false;
+  async function logOut() {
+    if (loggingOut) return;
+    if (!clerk && !hasLocalSession()) {
+      // Clerk would log the person straight back in, so don't pretend it worked.
+      window.showToast?.(clerkFailed ? 'You’re offline. Connect to the internet to log out.' : 'Still loading. Try again in a moment.');
+      return;
+    }
+    loggingOut = true;
+    const cover = document.createElement('div');
+    cover.setAttribute('role', 'status');
+    cover.style.cssText = 'position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;background:var(--paper,#fff);color:var(--ink,#192433);font:700 20px "DM Sans",sans-serif;';
+    cover.textContent = localStorage.getItem('numoraLanguage') === 'es' ? 'Cerrando sesión…' : 'Logging you out…';
+    document.body.appendChild(cover);
+    const within = (work, ms) => Promise.race([work, new Promise((_, reject) => setTimeout(() => reject(new Error('Took too long.')), ms))]);
+    try {
+      saveCurrentAccountProgress();
+      clearTimeout(clerkSyncTimer);
+      if (clerk?.user && !isGuestSession()) {
+        const saved = findNumoraAccount(localStorage.getItem('numoraActiveEmail'))?.progress;
+        if (saved) await within(clerk.user.update({ unsafeMetadata: { ...(clerk.user.unsafeMetadata || {}), numoraProgress: compactProgressForClerk(saved) } }), 4000).catch(() => {});
+      }
+      if (clerk) await within(clerk.signOut(), 12000);
+    } catch (error) {
+      console.error('Clerk sign-out failed:', error);
+      if (clerk?.user) {
+        loggingOut = false;
+        cover.remove();
+        window.showToast?.('Log out didn’t work. Check your internet and try again.');
+        return;
+      }
+    }
+    appliedClerkUserId = null;
+    clearCurrentSession();
+    location.reload();
+  }
+  // The Back button can bring back an old copy of the page from before logging out.
+  window.addEventListener('pageshow', event => { if (event.persisted) location.reload(); });
 
   (async function initializeClerk() {
     try {

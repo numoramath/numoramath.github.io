@@ -23,7 +23,9 @@
   window.logNumoraSecurityEvent = logSecurityEvent;
   window.readNumoraSecurityLog = () => {
     const logs = readJson(LOG_KEY, []);
-    return Array.isArray(logs) ? logs : [];
+    // Only your own activity is shown, and nothing at all when you are logged out.
+    const me = (localStorage.getItem('numoraActiveEmail') || '').toLowerCase();
+    return me && Array.isArray(logs) ? logs.filter(item => !String(item.detail).includes('@') || String(item.detail).toLowerCase() === me) : [];
   };
 
   function passwordStrength(pw) {

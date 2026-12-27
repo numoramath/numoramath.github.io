@@ -48,16 +48,12 @@
 
     const logoutButton = target.closest('.logout-btn');
     // Clerk sign-ins must really be ended by Clerk (clerk-auth.js), or a refresh logs the person back in.
-    if (logoutButton && window.Clerk?.user) return;
+    if (logoutButton && window.numoraClerk) return;
     if (logoutButton) {
       event.preventDefault();
       event.stopImmediatePropagation();
       saveCurrentAccountProgress();
-      localStorage.removeItem('numoraActiveEmail');
-      localStorage.removeItem('numoraLocalSession');
-      localStorage.removeItem('numoraUser');
-      localStorage.removeItem('numoraEmail');
-      localStorage.removeItem('numoraPassword');
+      numoraForgetIdentity();
       numoraProgressKeys().forEach(key => localStorage.removeItem(key));
       userName = 'Guest';
       selectedGrade = 'Pre-K';
