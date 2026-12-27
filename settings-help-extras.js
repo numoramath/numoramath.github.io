@@ -74,7 +74,7 @@
     b.showLessonBar = localStorage.getItem('numoraShowLessonBar') === 'false' ? 'false' : 'true';
     b.showTryAnother = localStorage.getItem('numoraShowTryAnother') === 'false' ? 'false' : 'true';
     b.showCombo = localStorage.getItem('numoraShowCombo') === 'false' ? 'false' : 'true';
-    b.showSymBar = localStorage.getItem('numoraShowSymBar') === 'false' ? 'false' : 'true';
+    b.lessonLess = localStorage.getItem('numoraLessonLess') === 'true' ? 'true' : 'false';
     b.solidCards = localStorage.getItem('numoraSolidCards') === 'true' ? 'true' : 'false';
     b.hideHeadingEmoji = localStorage.getItem('numoraHideHeadingEmoji') === 'true' ? 'true' : 'false';
     b.keyHints = localStorage.getItem('numoraKeyHints') === 'false' ? 'false' : 'true';
@@ -135,7 +135,7 @@
     { k:'numoraPenColor', cat:'practice', type:'select', label:'17. Default scratchpad pen color', opts:[['#26324a','Black'],['#4263eb','Blue'],['#e05b48','Red']] },
     { k:'numoraPenSize', cat:'practice', type:'select', label:'18. Default scratchpad pen size', opts:[['3','Medium'],['2','Thin'],['5','Thick']] },
     { k:'numoraShowCombo', cat:'practice', type:'check', label:'19. Show combo multiplier badge', def:'true' },
-    { k:'numoraShowSymBar', cat:'practice', type:'check', label:'20. Show math symbol bar in lessons', def:'true' },
+    { k:'numoraLessonLess', cat:'practice', type:'check', label:'20. Hide extra tools in lessons (Show less)', def:'false' },
     { k:'numoraAutoFocusNext', cat:'practice', type:'check', label:'21. Focus Next button after correct answer', def:'false' },
     { k:'numoraConfirmLeaveLesson', cat:'practice', type:'check', label:'22. Confirm before leaving active lesson', def:'false' },
     { k:'numoraNumberPad', cat:'practice', type:'check', label:'Show on-screen math number pad', def:'false' },

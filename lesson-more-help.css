@@ -52,3 +52,4 @@
 .tricky-card h2 { flex: 1; margin: 0; font-size: 18px; line-height: 1.4; overflow-wrap: anywhere; }
 .tricky-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
 .tricky-top small { color: var(--muted); font-weight: 700; }
+.lmh-less { margin-top: 12px; }

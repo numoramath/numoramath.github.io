@@ -188,12 +188,25 @@
   const prompt = () => (typeof currentQuestion === 'object' && currentQuestion ? String(currentQuestion.prompt || '') : '');
   const inLesson = () => content.querySelector('.practice-shell .explain') && !content.querySelector('[data-challenge-time]');
 
+  // "Show less" hides the extra tools under a question. The choice is kept for every lesson.
+  const isLess = () => localStorage.getItem('numoraLessonLess') === 'true';
+  function nameLess() {
+    const button = content.querySelector('[data-lmh="less"]');
+    if (!button) return;
+    button.textContent = isLess() ? say('Show more ▾', 'Mostrar más ▾') : say('Show less ▴', 'Mostrar menos ▴');
+    button.setAttribute('aria-expanded', String(!isLess()));
+  }
   function addRow() {
     if (!inLesson() || content.querySelector('.lmh')) return;
     const box = document.createElement('div');
     box.className = 'lmh';
     box.innerHTML = `<div class="lmh-row">${pictureFor(prompt()) ? `<button type="button" class="secondary-btn" data-lmh="picture" aria-expanded="false">🎨 ${say('Show me a picture', 'Muéstrame un dibujo')}</button>` : ''}</div><div class="lmh-picture" hidden></div>`;
     content.querySelector('.practice-shell .explain').after(box);
+    const less = document.createElement('div');
+    less.className = 'lmh-row lmh-less';
+    less.innerHTML = '<button type="button" class="secondary-btn" data-lmh="less"></button>';
+    content.querySelector('.practice-shell .practice-controls').after(less);
+    nameLess();
   }
 
   // The "one like this" button comes after a miss and stays until the next question.
@@ -214,6 +227,14 @@
       button.setAttribute('aria-expanded', String(!box.hidden));
       button.textContent = `🎨 ${box.hidden ? say('Show me a picture', 'Muéstrame un dibujo') : say('Hide the picture', 'Ocultar el dibujo')}`;
       if (!box.hidden) box.scrollIntoView({ block: 'nearest' });
+    } else if (what === 'less') {
+      const y = event.target.getBoundingClientRect().top;
+      localStorage.setItem('numoraLessonLess', String(!isLess()));
+      document.body.dataset.lessonLess = String(isLess());
+      nameLess();
+      // Keep the button under the finger when the page gets shorter or longer.
+      window.scrollBy({ top: event.target.getBoundingClientRect().top - y, behavior: 'instant' });
+      if (typeof saveCurrentAccountProgress === 'function') saveCurrentAccountProgress();
     } else if (what === 'like') {
       const next = window.questionLikeThis(prompt());
       if (!next) return;

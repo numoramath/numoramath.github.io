@@ -97,7 +97,8 @@ body[data-show-q-counter="false"] .practice-meta span:last-child{display:none}
 body[data-show-lesson-bar="false"] .practice-shell .progress-line{display:none}
 body[data-show-try-another="false"] [data-action="skip-question"]{display:none}
 body[data-show-combo="false"] #fp200-combo,body[data-show-combo="false"] .fp200-combo{display:none}
-body[data-show-sym-bar="false"] .fp200-sym-bar{display:none}
+/* "Show less" in lessons keeps only the main buttons */
+body[data-lesson-less="true"] .practice-shell .practice-controls>button:not(.check-btn,.explain-btn,.read-question-btn,.xp-hint-button,.next-lesson-btn,[data-action="skip-question"]),body[data-lesson-less="true"] .practice-shell :is(.focus-clock,.fp-numpad,.fp500-aids,.lesson-notes,.n200-ref-bar,.n200-ref-box){display:none!important}
 body[data-solid-cards="true"] .card,body[data-solid-cards="true"] .skill-card,body[data-solid-cards="true"] .answer-setting{border:2px solid var(--ink)}
 body[data-hide-heading-emoji="true"] .hero-row h1 span,body[data-hide-heading-emoji="true"] .nav-item>span:first-child{display:none}
 body[data-key-hints="false"] .fp-key-hint,body[data-key-hints="false"] .help-shortcuts{display:none}

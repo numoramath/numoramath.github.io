@@ -111,7 +111,7 @@
     ['81. Learner Rank & Level','82. XP to Next Level','83. Answer Accuracy %','84. Total Questions Solved','85. Grade Mastery Bar','86. 7-Day Streak Dots','87. Nearby Grade Switcher','88. Recent XP Feed','89. Surprise Lab Launcher','90. Daily Math Quote'].forEach(l => items.push({ label: l, type: 'home-tab', val: 'progress' }));
     checklistItems.forEach(l => items.push({ label: l, type: 'home-tab', val: 'habits' }));
     moods.forEach(([name], i) => items.push({ label: `${101 + i}. Mood: ${name}`, type: 'home-tab', val: 'habits' }));
-    ['111. Symbol +','112. Symbol −','113. Symbol ×','114. Symbol ÷','115. Symbol /','116. Symbol .','117. Symbol -','118. Symbol (','119. Symbol )','120. Symbol ^','121. Question Timer','122. Session Accuracy Pill','123. Copy Question','124. On-Screen Keypad','125. Queue & Skip','126. Operation Nudge','127. Formula Peek','128. Live Combo Streak','129. Speak Answer','130. Read Question Aloud','131. Step-by-Step Scratchpad','132. Calculator Offer (4 Misses)','133. Mini Lesson Calculator','134. Lesson Preview Modal','135. Hint Token Button','136. Auto-Explain Toggle','137. Auto-Focus Input','138. Celebration Animations','139. Lesson Notes','140. Confidence & Practice Flow','141. Replay Lesson','142. Share Win Link','143. Next Queued Lesson','144. Keyboard Enter Submit','145. Spacebar Answer Control'].forEach(l => items.push({ label: l, type: 'lesson', val: '' }));
+    ['111. Dot Pictures','112. Number Line Pictures','113. Clock Pictures','114. Coin Pictures','115. Shape Pictures','116. Fraction Bar Pictures','117. Place Value Blocks','118. Give Me One Like This','119. Explanation Offer (2 Misses)','120. Show Less Button','121. Question Timer','122. Session Accuracy Pill','123. Copy Question','124. On-Screen Keypad','125. Queue & Skip','126. Operation Nudge','127. Formula Peek','128. Live Combo Streak','129. Speak Answer','130. Read Question Aloud','131. Step-by-Step Scratchpad','132. Calculator Offer (2 Misses)','133. Mini Lesson Calculator','134. Lesson Preview Modal','135. Hint Token Button','136. Auto-Explain Toggle','137. Auto-Focus Input','138. Celebration Animations','139. Lesson Notes','140. Confidence & Practice Flow','141. Replay Lesson','142. Share Win Link','143. Next Queued Lesson','144. Keyboard Enter Submit','145. Spacebar Answer Control'].forEach(l => items.push({ label: l, type: 'lesson', val: '' }));
     ['All','Add','Subtract','Multiply','Divide','Fraction','Decimal','Percent','Ratio','Equation','Geometry','Graph','Time','Money','Pattern'].forEach((tp, i) => items.push({ label: `${146 + i}. Skill Filter: ${tp}`, type: 'skill-topic', val: tp }));
     ['161. Grade Rating (A+–F)','162. Export CSV Report','163. Estimated Study Time','164. Print / Save PDF','165. Monthly Practice Calendar','166. Weekly Goal Tracker','167. Accuracy Snapshot','168. Streak History','169. Lessons Finished Count','170. Questions Today Count','171. Download Progress Backup','172. Grade Progress Bar','173. Next Badge Spotlight','174. Badge Filter: Earned','175. Badge Filter: Locked'].forEach((l, i) => items.push({ label: l, type: i >= 12 ? 'view' : 'view', val: i >= 12 ? 'badges' : 'reports' }));
     ['176. Mistake Study Sheet Export','177. Mistake Notebook Review','178. Spaced Flashcard Review','179. Review All Flashcards','180. Quick Study Note','181. Note Template: Slope','182. Note Template: Pythagoras','183. Note Template: Circle','184. Note Template: Quadratic','185. Export Lesson Notes','186. Saved Skills Search','187. Remove Finished Saved','188. Practice Queue Builder','189. Shuffle Queue','190. Save Queue as Plan'].forEach((l, i) => items.push({ label: l, type: 'view', val: i < 2 ? 'mistakes' : i < 4 ? 'flashcards' : i < 10 ? 'notes' : i < 12 ? 'saved' : 'practice-queue' }));
@@ -267,11 +267,9 @@
     if (!shell || content.querySelector('[data-challenge-time]')) return;
     const input = shell.querySelector('.answer-input');
     if (input && !shell.querySelector('.fp200-sym-bar')) {
-      const syms = ['+', '−', '×', '÷', '/', '.', '-', '(', ')', '^'];
       const bar = document.createElement('div');
       bar.className = 'fp200-sym-bar';
-      bar.innerHTML = syms.map(s => `<button type="button" class="fp-chip" data-fp200-sym="${s}">${s}</button>`).join('')
-        + `<span class="fp200-combo" id="fp200-combo">🔥 Combo: ${combo}×</span>`;
+      bar.innerHTML = `<span class="fp200-combo" id="fp200-combo">🔥 Combo: ${combo}×</span>`;
       input.after(bar);
     }
     const controls = shell.querySelector('.practice-controls');
@@ -401,12 +399,6 @@
       return;
     }
 
-    const symBtn = t.closest('[data-fp200-sym]');
-    if (symBtn) {
-      const inp = content.querySelector('.practice-shell .answer-input');
-      if (inp) { inp.value += symBtn.dataset.fp200Sym; inp.focus(); }
-      return;
-    }
 
     const topicBtn = t.closest('[data-fp200-topic]');
     if (topicBtn) {
