@@ -59,3 +59,8 @@ body[data-theme="dark"] .sidebar-shortcuts a:hover,body[data-theme="dark"] .side
   .top-actions .fpp-topbar-blitz,.top-actions .numora-theme-wrap,.top-actions .numora-season-wrap,.top-actions .fp-topbar-tools,.top-actions .fp30-lv-pill{order:2}
   .top-actions:not(.show-more) .fpp-topbar-blitz,.top-actions:not(.show-more) .numora-theme-wrap,.top-actions:not(.show-more) .numora-season-wrap,.top-actions:not(.show-more) .fp-topbar-tools,.top-actions:not(.show-more) .fp30-lv-pill{display:none!important}
 }
+
+/* Math vocabulary: the example box stuck out of its card and the text touched the edge */
+.math-vocabulary-page .vocabulary-card { min-height: 0; padding: 22px; }
+.math-vocabulary-page .vocabulary-card .skill-tag { margin-top: 0; }
+.math-vocabulary-page .vocabulary-card .reference-example { height: auto; }
