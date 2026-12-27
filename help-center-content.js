@@ -4,6 +4,7 @@ window.numoraHelpArticles = [
   {category:'Lessons',question:'Can I continue a lesson later?',answer:'Numora saves the question you reached in this browser account. Choose Continue practice to resume.'},
   {category:'Lessons',question:'How many questions are in a lesson?',answer:'A standard lesson has 10 questions. Your progress is shown on the lesson card.'},
   {category:'Lessons',question:'How do I try a different question?',answer:'Choose Try another question in a lesson to get a new example from the same topic.'},
+  {category:'Lessons',question:'What help can I get when a question is hard?',answer:'Choose Show me a picture to see the question as dots, blocks, bars or a number line. It shows up when Numora has a picture for that question. After a miss, choose Give me one like this to practice the same kind of question with new numbers. After two misses, Numora offers the explanation or the calculator.'},
   {category:'Lessons',question:'What happens when I finish a lesson?',answer:'You see a completion screen, earn any progress rewards, and can move to the next lesson.'},
   {category:'Lessons',question:'Can I practice a lesson again?',answer:'Yes. Open the lesson from Skill library or your saved skills whenever you want more practice.'},
   {category:'Lessons',question:'How do I hear a question read aloud?',answer:'Use Read question on the lesson screen. You can also enable automatic reading in Settings.'},

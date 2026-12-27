@@ -4,6 +4,7 @@
   let cachedKey = '';
   let cachedQuestion = null;
   let refreshNumber = 0;
+  let chosenQuestion = null;
   const lastPromptByLesson = new Map();
   // How many questions each lesson has shown, so ten in a row never repeat.
   const servedByLesson = new Map();
@@ -72,6 +73,13 @@
     const answered = Math.max(0, Number(window.currentLessonQuestionCount) || 0);
     const key = `${grade}|${lesson}|${answered}|${refreshNumber}`;
     if (key === cachedKey && cachedQuestion) return cachedQuestion;
+    if (chosenQuestion) {
+      cachedQuestion = chosenQuestion;
+      chosenQuestion = null;
+      cachedKey = key;
+      lastPromptByLesson.set(lessonKey, cachedQuestion.prompt);
+      return cachedQuestion;
+    }
     const questionNumber = servedByLesson.get(lessonKey) || 0;
     servedByLesson.set(lessonKey, questionNumber + 1);
 
@@ -113,6 +121,22 @@
     lastPromptByLesson.set(lessonKey, cachedQuestion.prompt);
     cachedKey = key;
     return cachedQuestion;
+  };
+
+  // The same kind of question with other numbers, or null when the lesson has no other one.
+  window.questionLikeThis = function (prompt) {
+    const lesson = String(window.currentActiveLesson || window.activeLesson || '').trim();
+    const kind = text => String(text).replace(/\d+(?:[.,:]\d+)*/g, '#').replace(/s\b/g, '');
+    const grade = localStorage.getItem('numoraGrade') || 'Pre-K';
+    const list = lesson.toLowerCase().includes('long division')
+      ? Array.from({ length: 6 }, () => window.makeThreeDigitDivisionQuestion())
+      : lesson && window.gradeLessonQuestion ? Array.from({ length: 10 }, (_, q) => window.gradeLessonQuestion(grade, lesson, q)) : [];
+    const others = list.filter(item => item && item.prompt !== prompt && kind(item.prompt) === kind(prompt));
+    return others.length ? others[randomInt(0, others.length - 1)] : null;
+  };
+  window.askQuestion = function (question) {
+    chosenQuestion = question;
+    window.renderLessonQuestion();
   };
 
   function makeDifferentTopicVariant(lessonName, index) {

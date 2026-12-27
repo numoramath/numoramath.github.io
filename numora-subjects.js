@@ -616,13 +616,13 @@
 
   // ---------- word search: tap the first letter of a word, then the last ----------
   const HUNT = 9;
-  let hunt = null;
+  let hunt = null, huntDuo = false; // huntDuo: two people take turns, one word each time
   function startHunt() {
     const pool = shuffle(lessonsFor(state().lv).flatMap(l => l.facts).filter(([t]) => /^[A-Za-z]{3,9}$/.test(t)));
     const facts = pool.filter((f, i) => pool.findIndex(g => g[0].toLowerCase() === f[0].toLowerCase()) === i).slice(0, byHard(4, 6, 7));
     let grid = null;
     for (let tries = 0; !grid; tries++) grid = placeWords(facts.map(f => f[0].toUpperCase()), hardNow() === 'hard' && tries < 200 ? 2 : 0);
-    hunt = { facts, grid, ways: byHard('Words go across or down.', 'Words go across, down or slanted.', 'Words go across, down or slanted, and some are backwards!'), found: [], cells: [], first: -1, at: 0, shown: false, right: 0, helped: false, from: Date.now(), note: 'Tap the first letter of a word, then its last letter.' };
+    hunt = { facts, grid, ways: byHard('Words go across or down.', 'Words go across, down or slanted.', 'Words go across, down or slanted, and some are backwards!'), found: [], cells: [], first: -1, at: 0, shown: false, right: 0, helped: false, turn: 0, points: [0, 0], from: Date.now(), note: huntDuo ? `${DUO_FACES[0]} goes first! Tap the first letter of a word, then its last letter.` : 'Tap the first letter of a word, then its last letter.' };
     renderHunt();
   }
   // The shortest words go in first when they must be slanted, because long slanted words leave no room.
@@ -650,19 +650,32 @@
   }
   function renderHunt() {
     const { facts, grid, found, cells, first, note, shown } = hunt, over = found.length === facts.length;
-    page('Word search', 'FIND THE HIDDEN WORDS', 'Word search', `Read each clue, then find its word. ${hunt.ways}${bestText('ht')}`,
-      `${levelPicker(state())}<section class="card nsub-hunt"><p role="status">${esc(note)}</p><div class="nsub-hunt-grid" role="group" aria-label="Letters">${grid.map((letter, i) => `<button type="button" class="${cells.includes(i) ? 'found' : ''}${i === first ? ' picked' : ''}" data-nsub-do="hunt:cell:${i}" tabindex="${i === hunt.at ? 0 : -1}" aria-label="${letter}, row ${Math.floor(i / HUNT) + 1}, column ${i % HUNT + 1}${cells.includes(i) ? ', found' : ''}">${letter}</button>`).join('')}</div><div class="nsub-row">${over ? btn('view:hunt', 'Play again →', true) + (hunt.helped ? '' : harder('hunt')) : `${btn('hunt:words', shown ? 'Hide the words' : 'Show the words')}${btn('hunt:reveal', 'Find one for me')}`}</div><ul>${facts.map(([term, clue], i) => `<li class="${found.includes(i) ? 'done' : ''}">${found.includes(i) || shown ? `<strong>${esc(term)}</strong>: ` : ''}${esc(cap(clue))} <small>(${term.length} letters)</small></li>`).join('')}</ul></section>`);
+    page('Word search', 'FIND THE HIDDEN WORDS', 'Word search', huntDuo ? `Take turns. Find a word on your turn to get a point! ${hunt.ways}` : `Read each clue, then find its word. ${hunt.ways}${bestText('ht')}`,
+      `${levelPicker(state())}<section class="card nsub-hunt">${duoHtml('hunt', huntDuo, hunt.points, over ? -1 : hunt.turn)}<p role="status">${esc(note)}</p><div class="nsub-hunt-grid" role="group" aria-label="Letters">${grid.map((letter, i) => `<button type="button" class="${cells.includes(i) ? 'found' : ''}${i === first ? ' picked' : ''}" data-nsub-do="hunt:cell:${i}" tabindex="${i === hunt.at ? 0 : -1}" aria-label="${letter}, row ${Math.floor(i / HUNT) + 1}, column ${i % HUNT + 1}${cells.includes(i) ? ', found' : ''}">${letter}</button>`).join('')}</div><div class="nsub-row">${over ? btn('view:hunt', 'Play again →', true) + (hunt.helped || huntDuo ? '' : harder('hunt')) : `${btn('hunt:words', shown ? 'Hide the words' : 'Show the words')}${huntDuo ? btn('hunt:pass', 'Pass') : btn('hunt:reveal', 'Find one for me')}`}</div><ul>${facts.map(([term, clue], i) => `<li class="${found.includes(i) ? 'done' : ''}">${found.includes(i) || shown ? `<strong>${esc(term)}</strong>: ` : ''}${esc(cap(clue))} <small>(${term.length} letters)</small></li>`).join('')}</ul></section>`);
   }
   function huntFound(i, cells, mine) {
     const term = hunt.facts[i][0], wins = hunt.found.push(i) === hunt.facts.length;
     hunt.cells.push(...cells);
+    if (huntDuo) {
+      const face = DUO_FACES[hunt.turn];
+      hunt.points[hunt.turn]++;
+      if (wins) hunt.note = `✓ ${term}! ${face} scores. ${duoEnd(hunt.points)}`;
+      else huntTurn(`✓ ${term}! ${face} scores.`);
+      return;
+    }
     if (mine) { hunt.right++; recordAnswer(true); }
     noteWord(term, mine);
     hunt.note = `${mine ? '✓ You found' : 'Here it is:'} ${term}!${wins ? ` All done. You found ${hunt.right} of ${hunt.facts.length} yourself.${puzzleTime('ht', hunt.from, hunt.helped)}` : ''}`;
   }
+  function huntTurn(why) {
+    hunt.turn = 1 - hunt.turn;
+    hunt.first = -1;
+    hunt.note = `${why} ${DUO_FACES[hunt.turn]}, it’s your turn.`;
+  }
   function huntAct(what, cell) {
     const top = window.scrollY, words = hunt.facts.map(f => f[0].toUpperCase()), left = words.map((w, i) => i).filter(i => !hunt.found.includes(i));
     if (what === 'words') { hunt.shown = !hunt.shown; hunt.helped = true; }
+    else if (what === 'pass' && left.length) huntTurn(`${DUO_FACES[hunt.turn]} passed.`);
     else if (what === 'reveal' && left.length) {
       hunt.helped = true;
       const i = left[0], back = [...words[i]].reverse().join('');
@@ -679,7 +692,8 @@
         const cells = lineOf(hunt.first, cell), text = cells ? cells.map(c => hunt.grid[c]).join('') : '', back = [...text].reverse().join('');
         const i = left.find(n => words[n] === text || words[n] === back);
         hunt.first = -1;
-        if (i === undefined) hunt.note = cells ? 'That’s not one of the words. Try again!' : 'Words are in a straight line. Try again!';
+        if (i === undefined && cells && huntDuo) huntTurn('That’s not one of the words.');
+        else if (i === undefined) hunt.note = cells ? 'That’s not one of the words. Try again!' : 'Words are in a straight line. Try again!';
         else huntFound(i, cells, true);
       }
     }
@@ -1250,7 +1264,7 @@
     else if (name === 'hunt') huntAct(arg, Number(extra));
     else if (name === 'cross') crossAct(arg, Number(extra));
     else if (name === 'memo') flipMemo(Number(arg));
-    else if (name === 'duo') { const y = window.scrollY; if (extra === 'truth') { truthDuo = arg === 'two'; startTruth(); } else if (extra === 'cross') { crossDuo = arg === 'two'; startCross(); } else if (extra === 'scramble') { scrambleDuo = arg === 'two'; startScramble(); } else { memoDuo = arg === 'two'; startMemo(); } window.scrollTo(0, y); content.querySelector(`[data-nsub-do="duo:${arg}:${extra}"]`)?.focus({ preventScroll: true }); }
+    else if (name === 'duo') { const y = window.scrollY; if (extra === 'truth') { truthDuo = arg === 'two'; startTruth(); } else if (extra === 'cross') { crossDuo = arg === 'two'; startCross(); } else if (extra === 'hunt') { huntDuo = arg === 'two'; startHunt(); } else if (extra === 'scramble') { scrambleDuo = arg === 'two'; startScramble(); } else { memoDuo = arg === 'two'; startMemo(); } window.scrollTo(0, y); content.querySelector(`[data-nsub-do="duo:${arg}:${extra}"]`)?.focus({ preventScroll: true }); }
     else if (name === 'hard') {
       if (arg === hardNow()) return;
       const y = window.scrollY;
