@@ -120,3 +120,9 @@ body.dark .usage-stat{background:#191a24}
 .composer.usage-locked{opacity:.75;background:#f1f5f9}
 .composer.usage-locked button:disabled{opacity:.45;cursor:not-allowed}
 body.dark .composer.usage-locked{background:#181922}
+
+/* Fast, Normal and Careful */
+.ai-model{height:31px;border:0;border-radius:9px;padding:0 6px;background:var(--soft);color:var(--purple);font:700 12px 'DM Sans',sans-serif;cursor:pointer}
+.ai-model option{background:var(--card);color:var(--ink)}
+.ai-model:focus-visible{outline:2px solid var(--purple);outline-offset:2px}
+@media(max-width:480px){.composer>div{flex-wrap:wrap;gap:6px}.composer-actions{margin-left:auto}}

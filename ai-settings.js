@@ -299,7 +299,9 @@
   function syncGeminiUI() {
     const cfg = window.numoraGeminiConfig ? window.numoraGeminiConfig() : {};
     const key = (localStorage.getItem('numoraGeminiApiKey') || '').trim();
-    const model = localStorage.getItem('numoraGeminiModel') || 'gemini-3.5-flash-lite';
+    // Some older choices in this list never answered, so they are gone now.
+    const saved = localStorage.getItem('numoraGeminiModel');
+    const model = [...(geminiModelSelect?.options || [])].some(option => option.value === saved) ? saved : 'gemini-3.5-flash-lite';
     if (geminiKeyInput) geminiKeyInput.value = key;
     if (geminiModelSelect) geminiModelSelect.value = model;
     if (geminiStatusText) {

@@ -40,7 +40,7 @@
     const status = room.statusOf(item);
     const before = replay || shown.id !== item.id ? { steps: 0, answer: false } : shown;
     const gap = reduced ? 0 : 0.45;
-    const facts = [item.topic, item.helper && `Helped by ${item.helper}`, status === 'done' ? `Thought for ${seconds(item.took)}` : status === 'stopped' ? 'Stopped before it finished' : 'Thinking now'].filter(Boolean);
+    const facts = [item.topic, item.model && `${item.model} model`, item.helper && `Helped by ${item.helper}`, status === 'done' ? `Thought for ${seconds(item.took)}` : status === 'stopped' ? 'Stopped before it finished' : 'Thinking now'].filter(Boolean);
     const steps = item.steps.map((step, i) => {
       const style = i < before.steps ? 'animation:none' : `animation-delay:${(i - before.steps) * gap}s`;
       return `<li style="${style}"${status === 'thinking' && i === item.steps.length - 1 ? ' class="now"' : ''}><time>${seconds(step.at)}</time><strong>${escape(step.label)}</strong>${step.detail ? `<p>${escape(numoraCleanMath(step.detail))}</p>` : ''}</li>`;

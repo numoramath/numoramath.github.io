@@ -62,13 +62,13 @@
     return named.length ? named : collect(/^\d+[.)]\s+/);
   }
 
-  function start({ question, hasImage = false, earlier = 0, onStep } = {}) {
+  function start({ question, hasImage = false, earlier = 0, model = '', onStep } = {}) {
     const key = accountKey();
     const startedAt = Date.now();
     const item = {
       id: `${startedAt}-${Math.random().toString(36).slice(2, 7)}`,
       question: String(question || '').slice(0, 1000), topic: hasImage ? 'Picture' : topicOf(question || ''),
-      hasImage, startedAt, status: 'thinking', helper: '', steps: [], answer: ''
+      hasImage, model, startedAt, status: 'thinking', helper: '', steps: [], answer: ''
     };
     const step = (label, detail = '') => {
       item.steps.push({ label, detail: String(detail).slice(0, 600), at: Date.now() - startedAt });
@@ -112,11 +112,18 @@
     };
   }
 
+  // True when a question is a plain sum and the calculator has a number for it.
+  function checkSum(question) {
+    const sum = plainSum(String(question || ''));
+    if (!sum || typeof window.numoraEnhancedAnswer !== 'function') return false;
+    try { const value = finalAnswer(window.numoraEnhancedAnswer(sum)).replace(/,/g, ''); return value !== '' && Number.isFinite(Number(value)); } catch { return false; }
+  }
+
   // A question left "thinking" because its page was closed is shown as stopped.
   const statusOf = item => (item.status === 'thinking' && Date.now() - item.startedAt > STALE_MS ? 'stopped' : item.status);
 
   window.numoraThinking = {
-    start, read, statusOf, accountKey,
+    start, read, checkSum, statusOf, accountKey,
     clear: () => localStorage.removeItem(accountKey()),
     open: id => window.open(`thinking.html${id ? `#${id}` : ''}`, 'numoraThinkingRoom')
   };

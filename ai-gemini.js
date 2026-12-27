@@ -49,7 +49,14 @@
     const { proxyUrl, apiKey, model, enabled } = getConfig();
     if (!enabled || (!proxyUrl && !apiKey)) return null;
 
-    const textInput = String(question || '').trim() || 'Please solve or explain what is in this picture step by step.';
+    const asked = String(question || '').trim() || 'Please solve or explain what is in this picture step by step.';
+    // Answers Numora worked out by itself were never sent online, so include the latest ones.
+    const missed = [];
+    const before = (chatObj?.messages || []).slice(0, -2);
+    for (let i = before.length - 1; i > 0 && missed.length < 3 && before[i].via === 'Numora'; i -= 2) {
+      missed.unshift(`Student: ${String(before[i - 1].text).slice(0, 500)}\nYou: ${String(before[i].text).slice(0, 700)}`);
+    }
+    const textInput = missed.length ? `Earlier in this chat:\n${missed.join('\n')}\n\nThe student now says: ${asked}` : asked;
     const inputPayload = imageData?.base64
       ? [
           { type: 'text', text: textInput },
@@ -57,54 +64,69 @@
         ]
       : textInput;
 
-    const payload = {
-      model,
-      input: inputPayload,
-      system_instruction: SYSTEM_INSTRUCTION
-    };
-    if (chatObj?.geminiInteractionId) {
-      payload.previous_interaction_id = chatObj.geminiInteractionId;
-    }
-
+    const picked = window.numoraAIModel?.() || { main: model, backup: '', wait: 5000, limit: 20000, rule: '' };
+    const system = picked.rule ? `${SYSTEM_INSTRUCTION}\n${picked.rule}` : SYSTEM_INSTRUCTION;
     const endpoint = proxyUrl || 'https://generativelanguage.googleapis.com/v1/interactions';
     const headers = { 'Content-Type': 'application/json' };
     if (!proxyUrl && apiKey) {
       headers['x-goog-api-key'] = apiKey;
     }
 
-    try {
-      const response = await fetch(endpoint, {
-        method: 'POST',
-        headers,
-        body: JSON.stringify(payload)
-      });
-
-      if (!response.ok) {
-        const errData = await response.json().catch(() => ({}));
-        const msg = errData?.error?.message || `HTTP ${response.status}`;
-        console.warn('Gemini API fallback:', msg);
-        if (window.numoraRecordUsage) {
-          window.numoraRecordUsage({ source: 'builtin', limitHit: response.status === 429, error: msg });
-        }
-        if (typeof toast === 'function') toast('Gemini limit/key error — using built-in Numora solver');
-        return null;
-      }
-
-      const data = await response.json();
-      if (chatObj && data?.id) {
-        chatObj.geminiInteractionId = data.id;
-      }
-      if (window.numoraRecordUsage) {
-        window.numoraRecordUsage({ source: 'gemini', tokens: data?.usage?.total_tokens || 0 });
-      }
+    const stop = new AbortController();
+    const post = async (name, previous) => {
+      const payload = { model: name, input: inputPayload, system_instruction: system };
+      if (previous) payload.previous_interaction_id = previous;
+      const response = await fetch(endpoint, { method: 'POST', headers, body: JSON.stringify(payload), signal: stop.signal });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw Object.assign(new Error(data?.error?.message || `HTTP ${response.status}`), { status: response.status });
       const text = extractTextFromInteraction(data);
-      return text || null;
+      if (!text) throw new Error('Empty answer');
+      return { data, text };
+    };
+    const ask = async name => {
+      const previous = chatObj?.geminiInteractionId;
+      try { return await post(name, previous); }
+      catch (error) {
+        // An old chat can be forgotten online. Ask again as a new one.
+        if (previous && (error.status === 400 || error.status === 404)) return post(name, '');
+        throw error;
+      }
+    };
+
+    // The first good answer wins. The backup starts when the first helper is slow or fails.
+    let backupTimer, limitTimer;
+    try {
+      const { data, text } = await new Promise((resolve, reject) => {
+        const errors = [];
+        let waiting = 0, backup = picked.backup;
+        const start = name => {
+          waiting++;
+          ask(name).then(resolve, error => {
+            errors.push(error);
+            waiting--;
+            if (backup) startBackup();
+            else if (!waiting) reject(errors.find(e => e.status === 429) || errors[0]);
+          });
+        };
+        const startBackup = () => { const name = backup; backup = ''; clearTimeout(backupTimer); if (name) start(name); };
+        backupTimer = setTimeout(startBackup, picked.wait);
+        limitTimer = setTimeout(() => reject(new Error('Took too long')), picked.limit);
+        start(picked.main);
+      });
+      if (chatObj && data.id) chatObj.geminiInteractionId = data.id;
+      window.numoraRecordUsage?.({ source: 'gemini', tokens: data.usage?.total_tokens || 0 });
+      return text;
     } catch (error) {
-      console.warn('Gemini API network fallback:', error);
+      console.warn('Gemini API fallback:', error.message);
+      if (error.status) window.numoraRecordUsage?.({ source: 'builtin', limitHit: error.status === 429, error: error.message });
+      if (typeof toast === 'function') toast('The online helper is busy, so Numora is using its own solver');
       return null;
+    } finally {
+      clearTimeout(backupTimer);
+      clearTimeout(limitTimer);
+      stop.abort();
     }
   }
-
   window.numoraGeminiConfig = getConfig;
   window.askGeminiNumora = askGeminiNumora;
 })();
