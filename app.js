@@ -381,7 +381,8 @@ const readQuestionObserver=new MutationObserver(()=>{if(content.querySelector('[
     if(!('speechSynthesis' in window)||typeof SpeechSynthesisUtterance==='undefined'){showToast('Read aloud is not available in this browser.');return;}
     if(window.speechSynthesis.speaking&&spokenQuestionText===text){window.speechSynthesis.cancel();spokenQuestionText='';button.textContent='🔊 Read question';button.setAttribute('aria-label','Read question aloud');return;}
     window.speechSynthesis.cancel();
-    const utterance=new SpeechSynthesisUtterance(text);utterance.rate=Number(localStorage.getItem('numoraSpeechRate')||1);utterance.pitch=Number(localStorage.getItem('numoraVoicePitch')||1);spokenQuestionText=text;button.textContent='■ Stop reading';button.setAttribute('aria-label','Stop reading question');
+    const shown=question.textContent.trim(),inSpanish=localStorage.getItem('numoraLanguage')==='es'&&shown!==String(currentQuestion?.prompt||'').trim();
+    const utterance=new SpeechSynthesisUtterance(inSpanish?window.numoraTeacher?.spokenEs(shown)||shown:text);utterance.lang=inSpanish?'es-US':'en-US';utterance.rate=Number(localStorage.getItem('numoraSpeechRate')||1);utterance.pitch=Number(localStorage.getItem('numoraVoicePitch')||1);spokenQuestionText=text;button.textContent='■ Stop reading';button.setAttribute('aria-label','Stop reading question');
     const reset=()=>{if(spokenQuestionText===text){spokenQuestionText='';button.textContent='🔊 Read question';button.setAttribute('aria-label','Read question aloud');}};
     utterance.onend=reset;utterance.onerror=reset;window.speechSynthesis.speak(utterance);
   });

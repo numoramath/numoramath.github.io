@@ -181,7 +181,8 @@
   function pictureFor(prompt) {
     for (const [pattern, draw] of KINDS) {
       const found = String(prompt || '').match(pattern);
-      if (found) return draw(...found.slice(1).map(part => (/^\d+$/.test(part) ? Number(part) : part))) || null;
+      const art = found && draw(...found.slice(1).map(part => (/^\d+$/.test(part) ? Number(part) : part)));
+      if (art) return art;
     }
     return window.numoraHighPicture?.(prompt) || null;
   }

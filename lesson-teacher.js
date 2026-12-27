@@ -182,6 +182,8 @@
   /* The questions are written in English. In Spanish mode a line is only used when all of it is
      in Spanish (or is just math). The rest stays in English and is read by an English voice. */
   function inSpanish(line) {
+    const lesson = window.numoraLessonSpanish?.(line);
+    if (lesson) return lesson;
     const changed = window.numoraTranslate?.(line) || line;
     const words = changed.toLowerCase().replace(/\b(sin|cos|tan|log|lim|cm|dx|dy)\b/g, '').match(/[a-záéíóúñü]{2,}/g) || [];
     if (changed === line) return words.length ? null : line;
@@ -206,9 +208,9 @@
     else steps.push({ text: !lesson ? 'Hi, I’m Miss Numi! Let’s see how to do this kind of question.' : `Hi, I’m Miss Numi! Let’s learn about ${lesson.toLowerCase().replace(/\b(2d|3d)\b/g, d => d.toUpperCase()).replace('pythagorean', 'Pythagorean').replace('bayesian', 'Bayesian')}.`, board: heading });
     how.forEach((text, i) => steps.push({ text, board: `${heading}<ol>${how.slice(0, i + 1).map(line => `<li>${esc(line)}</li>`).join('')}</ol>` }));
     if (!example) return steps;
-    const art = window.numoraPictureFor?.(example.prompt), top = `<h3>${esc(example.prompt)}</h3>${art ? `<div class="lmh teach-art" role="img" aria-label="${esc(art.label)}">${art.art}</div>` : drawing}`;
+    const asked = es ? inSpanish(example.prompt) : '';
+    const art = window.numoraPictureFor?.(example.prompt), top = `<h3>${esc(asked || example.prompt)}</h3>${art ? `<div class="lmh teach-art" role="img" aria-label="${esc(art.label)}">${art.art}</div>` : drawing}`;
     if (es) {
-      const asked = inSpanish(example.prompt);
       steps.push({ text: asked ? `Mira este ejemplo. ${asked}` : 'Mira este ejemplo. La pregunta está en inglés, así que la leo en inglés.', board: top });
       if (!asked) steps.push({ text: example.prompt, board: top, lang: 'en' });
     } else steps.push({ text: `Here’s an example. ${example.prompt}`, board: top });
@@ -218,7 +220,7 @@
       plain.innerHTML = part.replace(/<[^>]*>/g, '');
       lines.push(...plain.value.split(/(?<=[^.\s][.!?])\s+(?=[A-Z0-9(√])/).map(line => line.trim()).filter(Boolean));
     });
-    const work = count => `${top}<div class="teach-work">${lines.slice(0, count).map(line => `<p>${esc(line)}</p>`).join('')}</div>`;
+    const work = count => `${top}<div class="teach-work">${lines.slice(0, count).map(line => `<p>${esc(es && inSpanish(line) || line)}</p>`).join('')}</div>`;
     lines.forEach((text, i) => {
       const line = es ? inSpanish(text) : text;
       steps.push({ text: line || text, board: work(i + 1), lang: line ? '' : 'en' });

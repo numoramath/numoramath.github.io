@@ -295,6 +295,8 @@
       const t = val.trim();
     const translated=lessonNames[t]||es[t];
     if(translated)return val.replace(t,translated);
+    const lesson=window.numoraLessonSpanish?.(t);
+    if(lesson)return val.replace(t,()=>lesson);
     let result=t;
     result=result.replace(/^(What is) (.+)\?$/,'¿Cuánto es $2?').replace(/^(What number comes after) (.+)\?$/,'¿Qué número viene después de $2?').replace(/^(What comes next)[: ]+(.+)\?$/,'¿Qué sigue: $2?').replace(/^(Which is greater|Which number is greater)[: ]+(.+)\?$/,'¿Cuál es mayor: $2?').replace(/^Question (\d+) of (\d+)$/,'Pregunta $1 de $2').replace(/^([0-9]+) of ([0-9]+)$/,'$1 de $2').replace(/^(Grade \d+) Explorer$/,'Explorador de $1');
     result=result.replace(/^(Pre-K|Kindergarten|Grade 1[0-2]|Grade [1-9]|College)( Explorer)?$/,(match,grade)=>`${({ 'Pre-K':'Preescolar','Kindergarten':'Jardín de infancia','College':'Universidad'})[grade]||grade.replace('Grade ','Grado ')}${match.endsWith('Explorer')?' Explorador':''}`);
