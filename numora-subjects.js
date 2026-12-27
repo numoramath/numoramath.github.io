@@ -172,6 +172,20 @@
     return list ? `<div class="nsub-levels nsub-hard" role="group" aria-label="How hard">${Object.entries(list).map(([id, [icon, name]]) => `<button type="button" aria-pressed="${id === hardNow()}" class="${id === hardNow() ? 'active' : ''}" data-nsub-do="hard:${id}:${view}">${icon} ${name}</button>`).join('')}</div>` : '';
   }
 
+  // After a win, one button plays the same game on the next level up.
+  function harder(view) {
+    const next = { easy: 'medium', medium: 'hard' }[hardNow()], look = window.numoraGameRoom?.tools.HARD[next];
+    return look ? btn(`hard:${next}:${view}`, `${look[0]} Play it on ${look[1]} →`) : '';
+  }
+
+  // ---------- two players on one screen: they take turns, with no XP ----------
+  const DUO_FACES = ['⭐', '🌙'];
+  const duoHtml = (view, on, points, turn) => `<div class="nsub-row nsub-duo" role="group" aria-label="Who is playing">${[['one', '🙂 One player'], ['two', '👫 Two players']].map(([id, text]) => `<button type="button" class="secondary-btn ${(id === 'two') === on ? 'on' : ''}" aria-pressed="${(id === 'two') === on}" data-nsub-do="duo:${id}:${view}">${text}</button>`).join('')}</div>${on ? `<small>Two players is just for fun, so it gives no XP.</small><div class="nsub-row nsub-duo" role="group" aria-label="Score">${DUO_FACES.map((face, i) => `<span class="${i === turn ? 'on' : ''}" aria-label="${i ? 'Moon' : 'Star'}: ${points[i]}">${face} <b>${points[i]}</b></span>`).join('')}</div>` : ''}`;
+  function duoEnd([star, moon]) {
+    const first = star > moon ? 0 : 1;
+    return star === moon ? `It’s a tie, ${star} to ${moon}. Good game!` : `🎉 ${DUO_FACES[first]} wins ${Math.max(star, moon)} to ${Math.min(star, moon)}! Good game, ${DUO_FACES[1 - first]}.`;
+  }
+
   // ---------- shared page pieces ----------
   // Every game page links to the other games.
   const GAME_VIEWS = ['match', 'scramble', 'truth', 'hunt', 'cross', 'memo'].map(id => VIEWS.find(v => v[0] === id));
@@ -493,7 +507,7 @@
     const tile = (side, i, text) => `<button type="button" class="${match.found.includes(i) ? 'found' : match[side] === i ? 'picked' : ''}" aria-pressed="${match[side] === i}" data-nsub-do="tile:${side}:${i}" ${match.found.includes(i) ? 'disabled' : ''}>${esc(text)}</button>`;
     const top = window.scrollY;
     page('Match up', 'WORDS AND MEANINGS', 'Match up', `Match all ${match.facts.length} words with their meanings.${getBest(s, 'mt') ? ` Your best time is ${getBest(s, 'mt')} seconds.` : ''}`,
-      `${levelPicker(s)}<section class="card nsub-match"><p role="status">${esc(match.note)}</p>${over ? `<div class="nsub-row">${btn('view:match', 'Play again →', true)}${btn('view:vocab', 'See all the words')}</div>` : ''}<div class="nsub-match-board"><div>${match.words.map(i => tile('word', i, match.facts[i][0])).join('')}</div><div>${match.clues.map(i => tile('clue', i, cap(match.facts[i][1]))).join('')}</div></div></section>`);
+      `${levelPicker(s)}<section class="card nsub-match"><p role="status">${esc(match.note)}</p>${over ? `<div class="nsub-row">${btn('view:match', 'Play again →', true)}${harder('match')}${btn('view:vocab', 'See all the words')}</div>` : ''}<div class="nsub-match-board"><div>${match.words.map(i => tile('word', i, match.facts[i][0])).join('')}</div><div>${match.clues.map(i => tile('clue', i, cap(match.facts[i][1]))).join('')}</div></div></section>`);
     if (focus) { window.scrollTo?.(0, over ? 0 : top); content.querySelector(`[data-nsub-do="${focus}"]:not(:disabled)`)?.focus({ preventScroll: true }); }
   }
   function tapTile(side, i) {
@@ -536,7 +550,7 @@
   function renderScramble() {
     const { facts, i, letters, shown, note } = scramble, s = state();
     const xp = i >= facts.length && scramble.right === facts.length ? gameWon('Word scramble') : '';
-    if (i >= facts.length) { showResult('🔤', 'You finished the scramble!', `You got ${scramble.right} of ${facts.length} words.${xp}`, btn('view:scramble', 'Play again →', true)); return; }
+    if (i >= facts.length) { showResult('🔤', 'You finished the scramble!', `You got ${scramble.right} of ${facts.length} words.${xp}`, btn('view:scramble', 'Play again →', true) + (scramble.right === facts.length ? harder('scramble') : '')); return; }
     page('Word scramble', `WORD ${i + 1} OF ${facts.length}`, 'Word scramble', 'Read the clue, then put the letters in order.',
       `${levelPicker(s)}<form class="card nsub-scramble" data-nsub-scramble><p>${esc(cap(facts[i][1]))}</p><div class="nsub-letters" aria-label="Letters: ${letters.split('').join(' ')}">${[...letters].map(c => `<b>${c}</b>`).join('')}</div><label class="nsub-field">Your word<input id="nsub-word" type="text" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false" ${shown ? 'disabled' : ''}></label><p role="status">${esc(note)}</p><div class="nsub-row">${shown ? btn('scramble:next', 'Next word →', true) : `<button class="primary-btn">Check</button>${hardNow() === 'medium' ? btn('scramble:hint', 'First letter') : ''}${btn('scramble:mix', 'Mix again')}${btn('scramble:show', 'Show me')}`}</div></form>`);
     (shown ? content.querySelector('[data-nsub-do="scramble:next"]') : content.querySelector('#nsub-word'))?.focus({ preventScroll: true });
@@ -614,7 +628,7 @@
   function renderHunt() {
     const { facts, grid, found, cells, first, note, shown } = hunt, over = found.length === facts.length;
     page('Word search', 'FIND THE HIDDEN WORDS', 'Word search', `Read each clue, then find its word. ${hunt.ways}${bestText('ht')}`,
-      `${levelPicker(state())}<section class="card nsub-hunt"><p role="status">${esc(note)}</p><div class="nsub-hunt-grid" role="group" aria-label="Letters">${grid.map((letter, i) => `<button type="button" class="${cells.includes(i) ? 'found' : ''}${i === first ? ' picked' : ''}" data-nsub-do="hunt:cell:${i}" tabindex="${i === hunt.at ? 0 : -1}" aria-label="${letter}, row ${Math.floor(i / HUNT) + 1}, column ${i % HUNT + 1}${cells.includes(i) ? ', found' : ''}">${letter}</button>`).join('')}</div><div class="nsub-row">${over ? btn('view:hunt', 'Play again →', true) : `${btn('hunt:words', shown ? 'Hide the words' : 'Show the words')}${btn('hunt:reveal', 'Find one for me')}`}</div><ul>${facts.map(([term, clue], i) => `<li class="${found.includes(i) ? 'done' : ''}">${found.includes(i) || shown ? `<strong>${esc(term)}</strong>: ` : ''}${esc(cap(clue))} <small>(${term.length} letters)</small></li>`).join('')}</ul></section>`);
+      `${levelPicker(state())}<section class="card nsub-hunt"><p role="status">${esc(note)}</p><div class="nsub-hunt-grid" role="group" aria-label="Letters">${grid.map((letter, i) => `<button type="button" class="${cells.includes(i) ? 'found' : ''}${i === first ? ' picked' : ''}" data-nsub-do="hunt:cell:${i}" tabindex="${i === hunt.at ? 0 : -1}" aria-label="${letter}, row ${Math.floor(i / HUNT) + 1}, column ${i % HUNT + 1}${cells.includes(i) ? ', found' : ''}">${letter}</button>`).join('')}</div><div class="nsub-row">${over ? btn('view:hunt', 'Play again →', true) + (hunt.helped ? '' : harder('hunt')) : `${btn('hunt:words', shown ? 'Hide the words' : 'Show the words')}${btn('hunt:reveal', 'Find one for me')}`}</div><ul>${facts.map(([term, clue], i) => `<li class="${found.includes(i) ? 'done' : ''}">${found.includes(i) || shown ? `<strong>${esc(term)}</strong>: ` : ''}${esc(cap(clue))} <small>(${term.length} letters)</small></li>`).join('')}</ul></section>`);
   }
   function huntFound(i, cells, mine) {
     const term = hunt.facts[i][0], wins = hunt.found.push(i) === hunt.facts.length;
@@ -724,7 +738,7 @@
     const clues = down => words.map((w, i) => ({ w, i })).filter(x => x.w.down === down).map(({ w, i }) => `<li><button type="button" class="${w.done ? 'done' : ''}${i === word && !over ? ' on' : ''}" data-nsub-do="cross:clue:${i}"><b>${w.num}</b> ${w.done ? `<strong>${esc(w.term)}</strong>: ` : ''}${esc(cap(w.clue))} <small>(${w.text.length})</small></button></li>`).join('');
     const group = (name, down) => (clues(down) ? `<h2>${name}</h2><ul>${clues(down)}</ul>` : '');
     page('Crossword', 'FILL IN THE WORDS', 'Crossword', `Use the clues to fill in the squares.${bestText('ct')}`,
-      `${levelPicker(state())}<section class="card nsub-cross"><p role="status">${esc(note)}</p><div class="nsub-cross-grid" style="--cols:${cols}">${squares}</div><div class="nsub-row">${over ? btn('view:cross', 'New crossword →', true) : `${btn('cross:check', 'Check', true)}${btn('cross:letter', '💡 Show a letter')}`}</div><div class="nsub-cross-clues">${group('Across', 0)}${group('Down', 1)}</div></section>`);
+      `${levelPicker(state())}<section class="card nsub-cross"><p role="status">${esc(note)}</p><div class="nsub-cross-grid" style="--cols:${cols}">${squares}</div><div class="nsub-row">${over ? btn('view:cross', 'New crossword →', true) + (shown.size ? '' : harder('cross')) : `${btn('cross:check', 'Check', true)}${btn('cross:letter', '💡 Show a letter')}`}</div><div class="nsub-cross-clues">${group('Across', 0)}${group('Down', 1)}</div></section>`);
     if (over) content.querySelector('[data-nsub-do="view:cross"]')?.focus({ preventScroll: true });
     else if (cross.active) content.querySelector(`[data-cross="${at}"]`)?.focus({ preventScroll: true });
   }
@@ -794,7 +808,6 @@
 
   // ---------- word memory: turn over a word and its meaning ----------
   let memo = null, memoDuo = false; // memoDuo: two people take turns on one screen, with no XP
-  const MEMO_FACES = ['⭐', '🌙'];
   function startMemo() {
     const facts = [], count = byHard(4, 6, 8);
     // Short meanings only, so they fit on the cards.
@@ -805,7 +818,7 @@
   function renderMemo(focus = -1) {
     const s = state(), top = window.scrollY;
     page('Word memory', 'WORDS AND MEANINGS', 'Word memory', memoDuo ? 'Take turns. Find a pair to go again. The most pairs wins!' : `Find all ${memo.cards.length / 2} pairs in as few turns as you can.${getBest(s, 'me') ? ` Your best is ${getBest(s, 'me')} turns.` : ''}`,
-      `${levelPicker(s)}<section class="card nsub-memo"><div class="nsub-row nsub-duo" role="group" aria-label="Who is playing">${[['one', '🙂 One player'], ['two', '👫 Two players']].map(([id, text]) => `<button type="button" class="secondary-btn ${(id === 'two') === memoDuo ? 'on' : ''}" aria-pressed="${(id === 'two') === memoDuo}" data-nsub-do="duo:${id}">${text}</button>`).join('')}</div>${memoDuo ? `<small>Two players is just for fun, so it gives no XP.</small><div class="nsub-row nsub-duo" role="group" aria-label="Pairs found">${MEMO_FACES.map((face, i) => `<span class="${i === memo.turn && !memo.over ? 'on' : ''}" aria-label="${i ? 'Moon' : 'Star'}: ${memo.points[i]}">${face} <b>${memo.points[i]}</b></span>`).join('')}</div>` : ''}<p role="status">${esc(memo.note)}</p><div class="nsub-memo-grid">${memo.cards.map((card, i) => { const up = card.found || memo.open.includes(i); return `<button type="button" class="${card.found ? 'found' : up ? 'up' : ''}${up && card.word ? ' word' : ''}" data-nsub-do="memo:${i}" aria-label="Card ${i + 1}: ${up ? esc(card.text) : 'face down'}" ${card.found ? 'disabled' : ''}>${up ? esc(card.text) : '❔'}</button>`; }).join('')}</div>${memoDuo ? '' : `<div class="nsub-row"><strong>Turns: ${memo.turns}</strong></div>`}<div class="nsub-row">${btn('view:memo', memo.over ? 'Play again →' : 'New cards', memo.over)}</div></section>`);
+      `${levelPicker(s)}<section class="card nsub-memo">${duoHtml('memo', memoDuo, memo.points, memo.over ? -1 : memo.turn)}<p role="status">${esc(memo.note)}</p><div class="nsub-memo-grid">${memo.cards.map((card, i) => { const up = card.found || memo.open.includes(i); return `<button type="button" class="${card.found ? 'found' : up ? 'up' : ''}${up && card.word ? ' word' : ''}" data-nsub-do="memo:${i}" aria-label="Card ${i + 1}: ${up ? esc(card.text) : 'face down'}" ${card.found ? 'disabled' : ''}>${up ? esc(card.text) : '❔'}</button>`; }).join('')}</div>${memoDuo ? '' : `<div class="nsub-row"><strong>Turns: ${memo.turns}</strong></div>`}<div class="nsub-row">${btn('view:memo', memo.over ? 'Play again →' : 'New cards', memo.over)}${memo.over && !memoDuo ? harder('memo') : ''}</div></section>`);
     if (focus < 0) return;
     window.scrollTo(0, top);
     (memo.over ? content.querySelector('.nsub-memo [data-nsub-do="view:memo"]') : content.querySelector(`[data-nsub-do="memo:${focus}"]:not(:disabled)`))?.focus({ preventScroll: true });
@@ -822,17 +835,16 @@
       memo.turns++;
       if (a.id !== b.id) {
         if (memoDuo) memo.turn = 1 - memo.turn;
-        memo.note = `Those don’t match. ${memoDuo ? `${MEMO_FACES[memo.turn]}, it’s your turn.` : 'Try to remember them!'}`;
+        memo.note = `Those don’t match. ${memoDuo ? `${DUO_FACES[memo.turn]}, it’s your turn.` : 'Try to remember them!'}`;
       } else {
         a.found = b.found = true;
         memo.open = [];
         memo.points[memo.turn]++;
-        memo.note = `✓ ${a.term}!${memoDuo ? ` ${MEMO_FACES[memo.turn]}, go again!` : ''}`;
+        memo.note = `✓ ${a.term}!${memoDuo ? ` ${DUO_FACES[memo.turn]}, go again!` : ''}`;
         const done = cards.every(card => card.found);
         if (done && memoDuo) {
-          const [star, moon] = memo.points, first = star > moon ? 0 : 1;
           memo.over = true;
-          memo.note = star === moon ? `It’s a tie, ${star} to ${moon}. Good game!` : `🎉 ${MEMO_FACES[first]} wins ${Math.max(star, moon)} to ${Math.min(star, moon)}! Good game, ${MEMO_FACES[1 - first]}.`;
+          memo.note = duoEnd(memo.points);
         } else if (done) {
           const s = state(), record = !getBest(s, 'me') || memo.turns < getBest(s, 'me');
           memo.over = true;
@@ -845,9 +857,9 @@
   }
 
   // ---------- true or false: one miss ends the streak ----------
-  let truth = null;
+  let truth = null, truthDuo = false; // truthDuo: two people take turns, and each gets the same number of cards
   function startTruth() {
-    truth = { row: 0, card: null, answered: false, note: '' };
+    truth = { row: 0, card: null, answered: false, note: '', turn: 0, points: [0, 0], asked: 0, over: false };
     nextTruth();
   }
   function nextTruth() {
@@ -862,15 +874,23 @@
   }
   function renderTruth() {
     const s = state(), { card, answered, note, row } = truth;
-    page('True or false', `${row} IN A ROW`, 'True or false', `Does the meaning go with the word? Get ${byHard(3, 5, 8)} in a row to win.${s.tf ? ` Your best is ${s.tf} in a row.` : ''}`,
-      `${levelPicker(s)}<section class="card nsub-scramble"><span class="skill-tag">${esc(card.lesson)}</span><div class="nsub-lab-word">${esc(card.term)}</div><p>${esc(cap(card.clue))}</p><p role="status">${esc(note)}</p><div class="nsub-row">${answered ? btn('truth:next', 'Next one →', true) : `${btn('truth:yes', '✓ True', true)}${btn('truth:no', '✕ False')}`}</div></section>`);
-    if (answered) content.querySelector('[data-nsub-do="truth:next"]')?.focus({ preventScroll: true });
+    page('True or false', truthDuo ? `CARD ${truth.asked + Number(!answered)} OF ${byHard(3, 5, 8) * 2}` : `${row} IN A ROW`, 'True or false', truthDuo ? `Take turns. You get ${byHard(3, 5, 8)} cards each. The most right answers wins!` : `Does the meaning go with the word? Get ${byHard(3, 5, 8)} in a row to win.${s.tf ? ` Your best is ${s.tf} in a row.` : ''}`,
+      `${levelPicker(s)}<section class="card nsub-scramble">${duoHtml('truth', truthDuo, truth.points, truth.over ? -1 : truth.turn)}<span class="skill-tag">${esc(card.lesson)}</span><div class="nsub-lab-word">${esc(card.term)}</div><p>${esc(cap(card.clue))}</p><p role="status">${esc(note)}</p><div class="nsub-row">${truth.over ? btn('view:truth', 'Play again →', true) : answered ? btn('truth:next', truthDuo ? `${DUO_FACES[1 - truth.turn]} goes next →` : 'Next one →', true) + (!truthDuo && row >= byHard(3, 5, 8) ? harder('truth') : '') : `${btn('truth:yes', '✓ True', true)}${btn('truth:no', '✕ False')}`}</div></section>`);
+    if (answered) content.querySelector(truth.over ? '.nsub-scramble [data-nsub-do="view:truth"]' : '[data-nsub-do="truth:next"]')?.focus({ preventScroll: true });
   }
   function truthAct(what) {
-    if (what === 'next') { nextTruth(); return; }
+    if (what === 'next') { if (truthDuo && truth.answered) truth.turn = 1 - truth.turn; nextTruth(); return; }
     if (truth.answered) return;
     const { card } = truth, ok = (what === 'yes') === card.real;
     truth.answered = true;
+    if (truthDuo) {
+      truth.points[truth.turn] += Number(ok);
+      truth.asked++;
+      truth.over = truth.asked === byHard(3, 5, 8) * 2;
+      truth.note = `${ok ? '✓ Right!' : 'Not this time.'} It was ${card.real ? 'true' : `false. ${card.term}: ${card.right}`}.${truth.over ? ` ${duoEnd(truth.points)}` : ''}`;
+      renderTruth();
+      return;
+    }
     recordAnswer(ok);
     noteWord(card.term, ok);
     if (ok) {
@@ -1191,7 +1211,7 @@
     else if (name === 'hunt') huntAct(arg, Number(extra));
     else if (name === 'cross') crossAct(arg, Number(extra));
     else if (name === 'memo') flipMemo(Number(arg));
-    else if (name === 'duo') { const y = window.scrollY; memoDuo = arg === 'two'; startMemo(); window.scrollTo(0, y); content.querySelector(`[data-nsub-do="duo:${arg}"]`)?.focus({ preventScroll: true }); }
+    else if (name === 'duo') { const y = window.scrollY; if (extra === 'truth') { truthDuo = arg === 'two'; startTruth(); } else { memoDuo = arg === 'two'; startMemo(); } window.scrollTo(0, y); content.querySelector(`[data-nsub-do="duo:${arg}:${extra}"]`)?.focus({ preventScroll: true }); }
     else if (name === 'hard') {
       if (arg === hardNow()) return;
       const y = window.scrollY;

@@ -61,8 +61,15 @@
     return `<span aria-hidden="true">${icon}</span><div><strong>⭐ Game of the day: ${shown}</strong><small>${done ? 'You won it today! A new one comes tomorrow.' : `Win it today for ${DAY_XP + ((run + 1) % 7 ? 0 : WEEK_XP)} extra XP.`}${streak}</small></div>${done ? '<b>✅</b>' : `<button type="button" class="primary-btn" data-gr="${id}" aria-label="Play ${shown}">Play →</button>`}`;
   }
 
+  // After a win, one button plays the same game on the next level up.
+  let lastWin = '';
+  function harderHtml() {
+    const next = { easy: 'medium', medium: 'hard' }[saved().hard];
+    return next && !wordGame && lastWin === GAMES[game][1] ? `<div class="gr-row"><button type="button" class="secondary-btn" data-gr="hard:${next}">${HARD[next][0]} Play it on ${HARD[next][1]} →</button></div>` : '';
+  }
   // Every win counts for the quest; the first ten each day also earn XP.
   function won(game) {
+    lastWin = game;
     const wins = saved().wins + 1, paid = wins <= PAID_WINS;
     const total = saved().total, before = trophies().filter(t => t.done).length;
     const star = dayGame()[2] === game && saved().star !== localDay(), run = starRun() + 1;
@@ -303,7 +310,7 @@
     root.innerHTML = `<div class="page-wrap gr-page"><div class="hero-row"><div><span class="eyebrow">PLAY AND LEARN</span><h1>Game room</h1><p>Win a game to earn ${WIN_XP} XP, up to ${PAID_WINS} wins a day. Wins today: ${saved().wins}</p></div></div>
       <section class="card gr-day">${dayHtml()}</section>
       <div class="gr-tabs" role="group" aria-label="Choose a game">${Object.entries(GAMES).map(([id, [icon, name, text]]) => `<button type="button" class="card ${id === game && !wordGame ? 'on' : ''}" aria-pressed="${id === game && !wordGame}" data-gr="game:${id}"><span>${icon}</span><strong>${id === 'make' && gradeLevel() === 0 ? 'Make 10' : name}</strong><small>${text}</small></button>`).join('')}${Object.entries(window.numoraSubjects ? WORD_GAMES : {}).map(([id, [icon, name, text]]) => `<button type="button" class="card ${id === wordGame ? 'on' : ''}" aria-pressed="${id === wordGame}" data-gr="word:${id}"><span>${icon}</span><strong>${name}</strong><small>${text}</small></button>`).join('')}</div>
-      <section class="card gr-play">${hardHtml()}${wordGame ? wordHtml() : GAMES[game][4]()}</section>
+      <section class="card gr-play">${hardHtml()}${wordGame ? wordHtml() : GAMES[game][4]()}${harderHtml()}</section>
       ${window.numoraSubjects ? `<section class="gr-more"><h2>🎒 Games from the other subjects</h2><div class="gr-tabs">${window.numoraSubjects.labs().map(([id, view, name]) => `<button type="button" class="card" data-gr="lab:${id}-${view}"><span>${window.numoraSubjects.info(id).icon}</span><strong>${name}</strong><small>${window.numoraSubjects.info(id).name}</small></button>`).join('')}</div></section>` : ''}
       <section class="card gr-trophies"><div class="gr-quest-head"><h2>🏆 Trophies</h2><span>${trophies().filter(t => t.done).length} of ${trophies().length}</span></div><ul>${trophies().map(t => `<li class="${t.done ? 'done' : ''}"><span aria-hidden="true">${t.done ? '🏆' : '🔒'}</span><strong>${t.name}</strong><small>${t.text}${t.done ? '' : ` (${t.have} of ${t.need})`}</small></li>`).join('')}</ul></section>
       <section class="card gr-quests"></section></div>`;
@@ -331,6 +338,7 @@
     const button = target.closest('[data-gr]');
     if (!button) return;
     const [act, value] = button.dataset.gr.split(':');
+    lastWin = '';
     if (act === 'chest') { openChest(); refreshQuests(); return; }
     if (act === 'practice') { practiceView(resumeLessonName()); return; }
     if (act === 'season') {

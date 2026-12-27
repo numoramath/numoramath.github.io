@@ -153,7 +153,9 @@
   }
 
   /* ---------- boss battle: right answers hit the boss, wrong answers cost a heart ---------- */
-  const BOSSES = [['🐸', 'Hoppy the Frog'], ['🦀', 'Captain Pinch'], ['🐲', 'Smokey the Dragon'], ['👾', 'Glitch'], ['🧌', 'Grumble the Troll'], ['🦖', 'Count Rex']];
+  const BOSSES = [['🐸', 'Hoppy the Frog'], ['🦀', 'Captain Pinch'], ['🐲', 'Smokey the Dragon'], ['👾', 'Glitch'], ['🧌', 'Grumble the Troll'], ['🦖', 'Count Rex'], ['🐙', 'Inky Eight-Arms'], ['🤖', 'Robo Max'], ['🦁', 'King Roar']];
+  // One special boss for each season. It comes first and has 2 more power.
+  const SEASON_BOSSES = { winter: ['⛄', 'Frosty the Freezer', '❄️ Winter boss'], spring: ['🐝', 'Queen Buzz', '🌷 Spring boss'], summer: ['🦈', 'Splash the Shark', '☀️ Summer boss'], fall: ['🎃', 'Pumpkin Jack', '🍂 Fall boss'] };
   let boss, team = false; // team: two people take turns against one boss, with no XP
   function nextHit() {
     let text, answer;
@@ -163,10 +165,11 @@
     Object.assign(boss, { text, answer, options: shuffle([answer, ...wrong]) });
   }
   function newBoss() {
-    const old = boss?.face, [face, name] = shuffle(BOSSES.filter(b => b[0] !== old))[0];
+    const old = boss?.face, special = SEASON_BOSSES[window.detectNumoraSeason?.()];
+    const [face, name, tag = ''] = !boss && special ? special : shuffle([...BOSSES, ...(special ? [special] : [])].filter(b => b[0] !== old))[0];
     // A team gets a stronger boss and one more heart.
-    const hearts = byHard(5, 3, 2) + Number(team), power = team ? 16 : 10;
-    boss = { face, name, hp: power, power, hearts, full: hearts, row: 0, turn: 0, hits: [0, 0], over: false, note: `${name} wants to battle! ${team ? 'Take turns and work together. ⭐ goes first!' : 'Pick the right answer to hit.'}` };
+    const hearts = byHard(5, 3, 2) + Number(team), power = (team ? 16 : 10) + (tag ? 2 : 0);
+    boss = { face, name, tag, hp: power, power, hearts, full: hearts, row: 0, turn: 0, hits: [0, 0], over: false, note: `${name} wants to battle! ${team ? 'Take turns and work together. ⭐ goes first!' : 'Pick the right answer to hit.'}` };
     nextHit();
   }
   function hitBoss(value) {
@@ -191,7 +194,7 @@
     nextHit();
   }
   const bossHtml = () => `${playersHtml(team, '🙂 One player')}${team ? scoreHtml('Hits', boss.hits, boss.over ? -1 : boss.turn) : ''}
-    <div class="gr-boss ${boss.over && !boss.hp ? 'beaten' : ''}"><span aria-hidden="true">${boss.over && !boss.hp ? '🏳️' : boss.face}</span><strong>${boss.name}</strong><div class="gr-power" role="img" aria-label="Boss power: ${boss.hp} of ${boss.power}"><i style="width:${boss.hp / boss.power * 100}%"></i></div></div>
+    <div class="gr-boss ${boss.over && !boss.hp ? 'beaten' : ''}"><span aria-hidden="true">${boss.over && !boss.hp ? '🏳️' : boss.face}</span><strong>${boss.name}</strong>${boss.tag ? `<small>${boss.tag}</small>` : ''}<div class="gr-power" role="img" aria-label="Boss power: ${boss.hp} of ${boss.power}"><i style="width:${boss.hp / boss.power * 100}%"></i></div></div>
     <div role="img" aria-label="Your hearts: ${boss.hearts} of ${boss.full}">${'❤️'.repeat(boss.hearts)}${'🤍'.repeat(boss.full - boss.hearts)}</div>
     <p class="gr-note" role="status">${boss.note}</p>
     ${boss.over ? '' : `<div class="gr-target"><strong>${boss.text} = ?</strong></div><div class="gr-row">${boss.options.map(n => `<button type="button" class="gr-number" data-gr="hit:${n}">${n}</button>`).join('')}</div>`}
