@@ -165,11 +165,11 @@
     Object.assign(boss, { text, answer, options: shuffle([answer, ...wrong]) });
   }
   function newBoss() {
-    const old = boss?.face, special = SEASON_BOSSES[window.detectNumoraSeason?.()];
+    const old = boss?.face, season = window.detectNumoraSeason?.(), special = SEASON_BOSSES[season];
     const [face, name, tag = ''] = !boss && special ? special : shuffle([...BOSSES, ...(special ? [special] : [])].filter(b => b[0] !== old))[0];
     // A team gets a stronger boss and one more heart.
     const hearts = byHard(5, 3, 2) + Number(team), power = (team ? 16 : 10) + (tag ? 2 : 0);
-    boss = { face, name, tag, hp: power, power, hearts, full: hearts, row: 0, turn: 0, hits: [0, 0], over: false, note: `${name} wants to battle! ${team ? 'Take turns and work together. ⭐ goes first!' : 'Pick the right answer to hit.'}` };
+    boss = { face, name, tag, season: tag ? season : '', hp: power, power, hearts, full: hearts, row: 0, turn: 0, hits: [0, 0], over: false, note: `${name} wants to battle! ${team ? 'Take turns and work together. ⭐ goes first!' : 'Pick the right answer to hit.'}` };
     nextHit();
   }
   function hitBoss(value) {
@@ -182,7 +182,7 @@
       boss.hp = Math.max(0, boss.hp - hit);
       boss.hits[me] += hit;
       if (!boss.hp && team) { boss.over = true; boss.note = `🎉 You beat ${boss.name} together! Great teamwork, ⭐ and 🌙.`; return; }
-      if (!boss.hp) { boss.over = true; boss.note = `🎉 You beat ${boss.name} with ${boss.hearts} ${boss.hearts === 1 ? 'heart' : 'hearts'} left!${won('Boss battle')}`; return; }
+      if (!boss.hp) { boss.over = true; boss.note = `🎉 You beat ${boss.name} with ${boss.hearts} ${boss.hearts === 1 ? 'heart' : 'hearts'} left!${won('Boss battle', boss.season)}`; return; }
       boss.note = big ? '💥 Three in a row! Double hit!' : `✓ ${boss.text} = ${boss.answer}. Good hit!`;
     } else {
       boss.row = 0;

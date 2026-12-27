@@ -2,7 +2,7 @@
 // Saved in numoraGameRoom: { day, wins: games won that day, chest: day the last chest was opened,
 //                            star: day the game of the day was last won, stars: how many in all,
 //                            starRun: days in a row, starBest: longest run, chests: how many in all, best: { 'pairs-10': seconds },
-//                            hard: 'easy', 'medium' or 'hard' for every game, tough: { 'Make 24': wins on Hard } }
+//                            hard: 'easy', 'medium' or 'hard' for every game, tough: { 'Make 24': wins on Hard }, bosses: { winter: times beaten } }
 (() => {
   const root = document.querySelector('#app-content');
   const title = document.querySelector('#page-title');
@@ -17,7 +17,7 @@
 
   function saved() {
     const v = readJson(KEY), today = v.day === localDay();
-    return { day: localDay(), wins: today ? Math.max(0, Number(v.wins) || 0) : 0, chest: String(v.chest || ''), chests: Math.max(0, Number(v.chests) || 0), star: String(v.star || ''), stars: Math.max(v.star ? 1 : 0, Number(v.stars) || 0), starRun: Math.max(v.star ? 1 : 0, Number(v.starRun) || 0), starBest: Math.max(v.star ? 1 : 0, Number(v.starBest) || 0), hard: ['easy', 'medium', 'hard'].includes(v.hard) ? v.hard : 'medium', tough: v.tough && typeof v.tough === 'object' ? v.tough : {}, best: v.best && typeof v.best === 'object' ? v.best : {}, total: v.total && typeof v.total === 'object' ? v.total : {}, run: Math.max(v.chest ? 1 : 0, Number(v.run) || 0) };
+    return { day: localDay(), wins: today ? Math.max(0, Number(v.wins) || 0) : 0, chest: String(v.chest || ''), chests: Math.max(0, Number(v.chests) || 0), star: String(v.star || ''), stars: Math.max(v.star ? 1 : 0, Number(v.stars) || 0), starRun: Math.max(v.star ? 1 : 0, Number(v.starRun) || 0), starBest: Math.max(v.star ? 1 : 0, Number(v.starBest) || 0), hard: ['easy', 'medium', 'hard'].includes(v.hard) ? v.hard : 'medium', bosses: v.bosses && typeof v.bosses === 'object' ? v.bosses : {}, tough: v.tough && typeof v.tough === 'object' ? v.tough : {}, best: v.best && typeof v.best === 'object' ? v.best : {}, total: v.total && typeof v.total === 'object' ? v.total : {}, run: Math.max(v.chest ? 1 : 0, Number(v.run) || 0) };
   }
   function store(change) {
     localStorage.setItem(KEY, JSON.stringify({ ...saved(), ...change }));
@@ -42,8 +42,8 @@
   const chestRun = () => { const s = saved(); return s.chest === s.day || s.chest === yesterday() ? s.run : 0; };
   function trophies() {
     const s = saved(), counts = Object.values(s.total).map(n => Number(n) || 0), all = counts.reduce((a, b) => a + b, 0), kinds = counts.filter(Boolean).length, words = Object.values(WORD_GAMES).reduce((sum, [, name]) => sum + (Number(s.total[name]) || 0), 0);
-    const tough = Object.values(s.tough).map(n => Number(n) || 0), toughAll = tough.reduce((a, b) => a + b, 0), toughKinds = tough.filter(Boolean).length;
-    return [['First win', 'Win a game', all, 1], ['On a roll', 'Win 10 games', all, 10], ['Game master', 'Win 50 games', all, 50], ['Try them all', 'Win 7 different games', kinds, 7], ['Word wizard', 'Win 10 word games', words, 10], ['Star player', 'Win the game of the day 5 times', s.stars, 5], ['Star streak', 'Win it 3 days in a row', s.starBest, 3], ['Great memory', 'Win Memory match 5 times', Number(s.total['Memory match']) || 0, 5], ['Super fan', 'Win one game 10 times', Math.max(0, ...counts), 10], ['Treasure hunter', 'Open 7 quest chests', s.chests, 7], ['Brave start', 'Win a game on Hard', toughAll, 1], ['Hard mode hero', 'Win 10 games on Hard', toughAll, 10], ['Fearless', 'Win 5 different games on Hard', toughKinds, 5]]
+    const tough = Object.values(s.tough).map(n => Number(n) || 0), toughAll = tough.reduce((a, b) => a + b, 0), toughKinds = tough.filter(Boolean).length, bosses = ['winter', 'spring', 'summer', 'fall'].filter(id => Number(s.bosses[id]) > 0).length;
+    return [['First win', 'Win a game', all, 1], ['On a roll', 'Win 10 games', all, 10], ['Game master', 'Win 50 games', all, 50], ['Try them all', 'Win 7 different games', kinds, 7], ['Word wizard', 'Win 10 word games', words, 10], ['Star player', 'Win the game of the day 5 times', s.stars, 5], ['Star streak', 'Win it 3 days in a row', s.starBest, 3], ['Great memory', 'Win Memory match 5 times', Number(s.total['Memory match']) || 0, 5], ['Super fan', 'Win one game 10 times', Math.max(0, ...counts), 10], ['Treasure hunter', 'Open 7 quest chests', s.chests, 7], ['Brave start', 'Win a game on Hard', toughAll, 1], ['Hard mode hero', 'Win 10 games on Hard', toughAll, 10], ['Fearless', 'Win 5 different games on Hard', toughKinds, 5], ['Season star', 'Beat a season boss', bosses, 1], ['All-season champion', 'Beat the bosses of all 4 seasons', bosses, 4]]
       .map(([name, text, have, need]) => ({ name, text, have: Math.min(have, need), need, done: have >= need }));
   }
 
@@ -68,7 +68,7 @@
     return next && !wordGame && lastWin === GAMES[game][1] ? `<div class="gr-row"><button type="button" class="secondary-btn" data-gr="hard:${next}">${HARD[next][0]} Play it on ${HARD[next][1]} →</button></div>` : '';
   }
   // Every win counts for the quest; the first ten each day also earn XP.
-  function won(game) {
+  function won(game, season = '') {
     lastWin = game;
     const wins = saved().wins + 1, paid = wins <= PAID_WINS;
     const total = saved().total, before = trophies().filter(t => t.done).length;
@@ -76,7 +76,7 @@
     const xp = (paid ? WIN_XP : 0) + (star ? DAY_XP + (run % 7 ? 0 : WEEK_XP) : 0); // Every 7th day in a row gives more.
     const stars = star && { star: localDay(), stars: saved().stars + 1, starRun: run, starBest: Math.max(run, saved().starBest) };
     const onHard = saved().hard === 'hard', tough = saved().tough;
-    store({ wins, ...stars, ...(onHard && { tough: { ...tough, [game]: (Number(tough[game]) || 0) + 1 } }), total: { ...total, [game]: (Number(total[game]) || 0) + 1 } });
+    store({ wins, ...stars, ...(season && { bosses: { ...saved().bosses, [season]: (Number(saved().bosses[season]) || 0) + 1 } }), ...(onHard && { tough: { ...tough, [game]: (Number(tough[game]) || 0) + 1 } }), total: { ...total, [game]: (Number(total[game]) || 0) + 1 } });
     if (xp) addXp(xp, `${game} win`);
     window.showToast?.(star ? `⭐ Game of the day${run > 1 ? `, ${run} days in a row` : ''}! +${xp} XP` : paid ? `You won! +${xp} XP` : 'You won!');
     if (trophies().filter(t => t.done).length > before) setTimeout(() => window.showToast?.('🏆 New trophy in the Game room!'), 1800);

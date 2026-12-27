@@ -531,7 +531,7 @@
   }
 
   // ---------- word scramble: put the letters back in order ----------
-  let scramble = null;
+  let scramble = null, scrambleDuo = false; // scrambleDuo: two people take turns, and a miss lets the other one try
   const plain = text => String(text).toUpperCase().replace(/[^A-Z]/g, '');
   function mixLetters(word) {
     if (new Set(word).size < 2) return word;
@@ -543,23 +543,36 @@
   function startScramble() {
     const pool = shuffle(lessonsFor(state().lv).flatMap(l => l.facts).filter(([t]) => /^[A-Za-z]{3,14}$/.test(t))).filter((f, i, all) => all.findIndex(g => g[0] === f[0]) === i);
     // Easy has short words and gives the first letter. Hard has long words and no letter hints.
-    const fit = pool.filter(([t]) => byHard(t.length <= 6, true, t.length >= 8)), round = byHard(5, 8, 8), facts = (fit.length >= round ? fit : pool).slice(0, round);
-    scramble = { facts, i: 0, right: 0, tries: 0, shown: false, note: startLetter(facts[0]), letters: facts.length ? mixLetters(plain(facts[0][0])) : '' };
+    const fit = pool.filter(([t]) => byHard(t.length <= 6, true, t.length >= 8)), round = byHard(scrambleDuo ? 6 : 5, 8, 8), facts = (fit.length >= round ? fit : pool).slice(0, round);
+    scramble = { facts, i: 0, right: 0, tries: 0, turn: 0, missed: 0, points: [0, 0], shown: false, note: `${scrambleDuo ? `${DUO_FACES[0]} goes first! ` : ''}${startLetter(facts[0])}`, letters: facts.length ? mixLetters(plain(facts[0][0])) : '' };
     renderScramble();
   }
   function renderScramble() {
     const { facts, i, letters, shown, note } = scramble, s = state();
+    if (scrambleDuo && i >= facts.length) { showResult('👫', 'You finished the scramble!', duoEnd(scramble.points), btn('view:scramble', 'Play again →', true)); return; }
     const xp = i >= facts.length && scramble.right === facts.length ? gameWon('Word scramble') : '';
     if (i >= facts.length) { showResult('🔤', 'You finished the scramble!', `You got ${scramble.right} of ${facts.length} words.${xp}`, btn('view:scramble', 'Play again →', true) + (scramble.right === facts.length ? harder('scramble') : '')); return; }
-    page('Word scramble', `WORD ${i + 1} OF ${facts.length}`, 'Word scramble', 'Read the clue, then put the letters in order.',
-      `${levelPicker(s)}<form class="card nsub-scramble" data-nsub-scramble><p>${esc(cap(facts[i][1]))}</p><div class="nsub-letters" aria-label="Letters: ${letters.split('').join(' ')}">${[...letters].map(c => `<b>${c}</b>`).join('')}</div><label class="nsub-field">Your word<input id="nsub-word" type="text" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false" ${shown ? 'disabled' : ''}></label><p role="status">${esc(note)}</p><div class="nsub-row">${shown ? btn('scramble:next', 'Next word →', true) : `<button class="primary-btn">Check</button>${hardNow() === 'medium' ? btn('scramble:hint', 'First letter') : ''}${btn('scramble:mix', 'Mix again')}${btn('scramble:show', 'Show me')}`}</div></form>`);
+    page('Word scramble', `WORD ${i + 1} OF ${facts.length}`, 'Word scramble', scrambleDuo ? 'Take turns. If you miss, the other player can try to get the point!' : 'Read the clue, then put the letters in order.',
+      `${levelPicker(s)}<form class="card nsub-scramble" data-nsub-scramble>${duoHtml('scramble', scrambleDuo, scramble.points, scramble.turn)}<p>${esc(cap(facts[i][1]))}</p><div class="nsub-letters" aria-label="Letters: ${letters.split('').join(' ')}">${[...letters].map(c => `<b>${c}</b>`).join('')}</div><label class="nsub-field">Your word<input id="nsub-word" type="text" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false" ${shown ? 'disabled' : ''}></label><p role="status">${esc(note)}</p><div class="nsub-row">${shown ? btn('scramble:next', 'Next word →', true) : `<button class="primary-btn">Check</button>${hardNow() === 'medium' ? btn('scramble:hint', 'First letter') : ''}${btn('scramble:mix', 'Mix again')}${btn('scramble:show', scrambleDuo ? 'Pass' : 'Show me')}`}</div></form>`);
     (shown ? content.querySelector('[data-nsub-do="scramble:next"]') : content.querySelector('#nsub-word'))?.focus({ preventScroll: true });
+  }
+  // Two players: the first miss gives the other one a try, and the second shows the word.
+  function missScramble(why) {
+    if (scramble.missed++) { scramble.shown = true; scramble.note = `${why} The word is ${scramble.facts[scramble.i][0]}.`; return; }
+    scramble.turn = 1 - scramble.turn;
+    scramble.note = `${why} ${DUO_FACES[scramble.turn]}, you can try it! ${startLetter(scramble.facts[scramble.i])}`;
   }
   function checkScramble() {
     const typed = plain(content.querySelector('#nsub-word')?.value || ''), word = scramble.facts[scramble.i][0];
     if (scramble.shown) return;
     if (!typed) { window.showToast?.('Type the word first!'); return; }
     const ok = typed === plain(word);
+    if (scrambleDuo) {
+      if (ok) { scramble.points[scramble.turn]++; scramble.shown = true; scramble.note = `✓ Yes! ${word}. A point for ${DUO_FACES[scramble.turn]}!`; }
+      else missScramble(`${typed.toLowerCase()} isn’t it.`);
+      renderScramble();
+      return;
+    }
     recordAnswer(ok);
     noteWord(word, ok);
     if (ok) { scramble.right++; scramble.shown = true; scramble.note = `✓ Yes! ${word}.`; } else scramble.note = `“${typed.toLowerCase()}” isn’t it. Try again.`;
@@ -569,8 +582,9 @@
     const word = scramble.facts[scramble.i][0];
     if (what === 'hint') scramble.note = `It starts with ${plain(word)[0]}.`;
     else if (what === 'mix') scramble.letters = mixLetters(plain(word));
+    else if (what === 'show' && scrambleDuo) missScramble(`${DUO_FACES[scramble.turn]} passed.`);
     else if (what === 'show') { noteWord(word, false); scramble.shown = true; scramble.note = `The word is ${word}.`; }
-    else if (what === 'next') { scramble.i++; scramble.shown = false; scramble.note = startLetter(scramble.facts[scramble.i]); if (scramble.facts[scramble.i]) scramble.letters = mixLetters(plain(scramble.facts[scramble.i][0])); }
+    else if (what === 'next') { scramble.i++; scramble.shown = false; scramble.turn = scramble.i % 2; scramble.missed = 0; scramble.note = `${scrambleDuo ? `${DUO_FACES[scramble.turn]}, it’s your turn. ` : ''}${startLetter(scramble.facts[scramble.i])}`; if (scramble.facts[scramble.i]) scramble.letters = mixLetters(plain(scramble.facts[scramble.i][0])); }
     renderScramble();
   }
   content.addEventListener('submit', event => {
@@ -1211,7 +1225,7 @@
     else if (name === 'hunt') huntAct(arg, Number(extra));
     else if (name === 'cross') crossAct(arg, Number(extra));
     else if (name === 'memo') flipMemo(Number(arg));
-    else if (name === 'duo') { const y = window.scrollY; if (extra === 'truth') { truthDuo = arg === 'two'; startTruth(); } else { memoDuo = arg === 'two'; startMemo(); } window.scrollTo(0, y); content.querySelector(`[data-nsub-do="duo:${arg}:${extra}"]`)?.focus({ preventScroll: true }); }
+    else if (name === 'duo') { const y = window.scrollY; if (extra === 'truth') { truthDuo = arg === 'two'; startTruth(); } else if (extra === 'scramble') { scrambleDuo = arg === 'two'; startScramble(); } else { memoDuo = arg === 'two'; startMemo(); } window.scrollTo(0, y); content.querySelector(`[data-nsub-do="duo:${arg}:${extra}"]`)?.focus({ preventScroll: true }); }
     else if (name === 'hard') {
       if (arg === hardNow()) return;
       const y = window.scrollY;

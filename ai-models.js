@@ -31,6 +31,25 @@
   // Fast does plain sums, such as 48 × 25, right here with no waiting.
   window.numoraInstantSum = question => current() === 'fast' && !!window.numoraThinking?.checkSum?.(question);
 
+  // A new answer flows in word by word. The first words show right away and it never takes more than 0.8 seconds.
+  window.numoraFlowIn = bubble => {
+    if (!bubble || localStorage.getItem('numoraReduceMotion') === 'true' || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const walker = document.createTreeWalker(bubble, NodeFilter.SHOW_TEXT), texts = [], words = [];
+    while (walker.nextNode()) texts.push(walker.currentNode);
+    for (const node of texts) {
+      node.replaceWith(...node.data.split(/(\s+)/).filter(Boolean).map(part => {
+        if (!part.trim()) return part;
+        const word = document.createElement('span');
+        word.className = 'flow-word';
+        word.textContent = part;
+        words.push(word);
+        return word;
+      }));
+    }
+    const gap = Math.min(30, 600 / words.length);
+    words.forEach((word, i) => { word.style.animationDelay = `${Math.round(i * gap)}ms`; });
+  };
+
   const picker = document.getElementById('aiModelSelect');
   if (!picker) return;
   picker.innerHTML = Object.entries(MODELS).map(([id, { icon, name }]) => `<option value="${id}">${icon} ${name}</option>`).join('');

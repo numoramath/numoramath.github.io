@@ -126,3 +126,6 @@ body.dark .composer.usage-locked{background:#181922}
 .ai-model option{background:var(--card);color:var(--ink)}
 .ai-model:focus-visible{outline:2px solid var(--purple);outline-offset:2px}
 @media(max-width:480px){.composer>div{flex-wrap:wrap;gap:6px}.composer-actions{margin-left:auto}}
+.flow-word{animation:flowIn .2s ease-out both}
+@keyframes flowIn{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.flow-word{animation:none}}
