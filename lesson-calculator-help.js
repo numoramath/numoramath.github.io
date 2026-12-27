@@ -88,21 +88,33 @@
     return Math.abs(res) < 1e-12 ? 0 : Number(res.toPrecision(12));
   }
 
-  function showCalculatorOffer() {
+  // After two misses the learner picks the explanation or the calculator.
+  function showHelpOffer() {
     const es = isEs();
-    promptBackdrop.innerHTML = `<section class="card calc-offer-dialog" role="dialog" aria-modal="true" aria-labelledby="calc-offer-title">
-      <div class="calc-offer-icon" aria-hidden="true">🖩</div>
-      <h2 id="calc-offer-title">${es ? '¿Quieres usar la calculadora para esta pregunta?' : 'Do you want to use the calculator for this question?'}</h2>
-      <p>${es ? 'Has fallado 4 veces seguidas en esta pregunta.' : 'You have missed this question 4 times in a row.'}</p>
+    // The calculator can't help with a question that has no numbers.
+    const numbers = /\d/.test(`${lastQuestionText} ${window.lessonQuestionData?.().answer ?? ''}`);
+    promptBackdrop.innerHTML = `<section class="card calc-offer-dialog" role="dialog" aria-modal="true" aria-labelledby="calc-offer-title" tabindex="-1">
+      <div class="calc-offer-icon" aria-hidden="true">💡</div>
+      <h2 id="calc-offer-title">${es ? 'Vamos a buscar ayuda' : 'Let’s get some help'}</h2>
+      <p>${es ? 'Has fallado esta pregunta otra vez. No pasa nada.' : 'You missed this question again. That’s okay!'} ${numbers ? (es ? 'Elige una ayuda y prueba otra vez.' : 'Pick a helper, then try again.') : (es ? 'Mira la explicación y prueba otra vez.' : 'Look at the explanation, then try again.')}</p>
       <div class="calc-offer-actions">
-        <button type="button" class="primary-btn" data-calc-offer="yes">${es ? '¿Quieres usar la calculadora para esta pregunta?' : 'Do you want to use the calculator for this question?'}</button>
-        <button type="button" class="secondary-btn" data-calc-offer="no">${es ? 'No' : 'Not'}</button>
+        <button type="button" class="primary-btn" data-calc-offer="explain">📖 ${es ? 'Ver la explicación' : 'Look at the explanation'}</button>
+        ${numbers ? `<button type="button" class="primary-btn" data-calc-offer="yes">🧮 ${es ? 'Usar la calculadora' : 'Use the calculator'}</button>` : ''}
+        <button type="button" class="secondary-btn" data-calc-offer="no">${es ? 'Quiero intentarlo solo' : 'Let me try by myself'}</button>
       </div>
     </section>`;
     promptBackdrop.hidden = false;
-    promptBackdrop.querySelector('[data-calc-offer="yes"]')?.focus();
+    // Focus goes to the box, not a button, so holding Enter doesn't pick for you.
+    promptBackdrop.querySelector('.calc-offer-dialog').focus();
   }
-
+  function showExplanation() {
+    const box = content.querySelector('.practice-shell .explain');
+    if (!box) return;
+    box.classList.add('show');
+    box.tabIndex = -1;
+    box.focus({ preventScroll: true });
+    box.scrollIntoView({ block: 'center' });
+  }
   function showMiniCalculator() {
     const es = isEs();
     const keys = ['7', '8', '9', '÷', '4', '5', '6', '×', '1', '2', '3', '−', '0', '.', '(', ')', '+', '^', 'C', '='];
@@ -134,6 +146,17 @@
     preview.textContent = val === null ? (isEs() ? 'Expresión no válida' : 'Invalid expression') : `= ${val}`;
   }
 
+  // An empty box isn't a wrong answer. This looks before the check, which can clear the box.
+  let typed = false;
+  document.addEventListener('click', event => {
+    if (event.target instanceof Element && event.target.closest('.practice-shell .check-btn')) typed = Boolean(content.querySelector('.practice-shell .answer-input')?.value.trim());
+  }, true);
+  document.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || (promptBackdrop.hidden && miniCalcBackdrop.hidden)) return;
+    promptBackdrop.hidden = miniCalcBackdrop.hidden = true;
+    content.querySelector('.practice-shell .answer-input')?.focus();
+  });
+
   document.addEventListener('click', event => {
     const target = event.target instanceof Element ? event.target : null;
     if (!target) return;
@@ -143,6 +166,8 @@
       promptBackdrop.hidden = true;
       if (offerBtn.dataset.calcOffer === 'yes') {
         showMiniCalculator();
+      } else if (offerBtn.dataset.calcOffer === 'explain') {
+        showExplanation();
       } else {
         document.querySelector('.practice-shell .answer-input')?.focus();
       }
@@ -195,11 +220,11 @@
         if (!feedback) return;
         if (feedback.classList.contains('success')) {
           wrongStreak = 0;
-        } else if (feedback.classList.contains('error')) {
+        } else if (feedback.classList.contains('error') && typed) {
           wrongStreak++;
-          if (wrongStreak >= 4) {
+          if (wrongStreak >= 2) {
             wrongStreak = 0;
-            showCalculatorOffer();
+            showHelpOffer();
           }
         }
       }, 0);

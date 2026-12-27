@@ -49,3 +49,4 @@
 }
 .mini-calc-key.eq { background: var(--accent, #6356eb); color: #fff; border-color: var(--accent, #6356eb); }
 .mini-calc-footer { display: flex; justify-content: flex-end; gap: 10px; margin-top: 14px; }
+.calc-offer-dialog:focus, .practice-shell .explain:focus { outline: none; }
