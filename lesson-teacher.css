@@ -1,0 +1,76 @@
+/* The example lesson with its cartoon teacher */
+.video-shape { display: none; }
+.video-art { overflow: hidden; }
+.video-art .teacher { position: absolute; left: 8px; bottom: -8px; height: 88px; }
+.video-art .video-play { right: 14px; }
+.teacher .t-hair { fill: #4a2c20; }
+.teacher .t-skin { fill: #eab68c; }
+.teacher .t-shirt { fill: #f59e0b; }
+.teacher .t-eyes { fill: #2b1b14; transform-box: fill-box; transform-origin: center; animation: teacher-blink 4.500s infinite; }
+.teacher .t-glasses { fill: none; stroke: #2563eb; stroke-width: 2.500; }
+.teacher .t-cheek { fill: #e88f7a; opacity: .55; }
+.teacher .t-smile { fill: none; stroke: #7a2e22; stroke-width: 2.500; stroke-linecap: round; }
+.teacher .t-mouth { fill: #7a2e22; opacity: 0; transform-box: fill-box; transform-origin: center; }
+.teacher .t-arm { transform-origin: 100px 138px; }
+.teacher .t-arm path { fill: none; stroke: #f59e0b; stroke-width: 14; stroke-linecap: round; }
+.lesson-video.talking .t-smile { opacity: 0; }
+.lesson-video.talking .t-mouth { opacity: 1; animation: teacher-talk .32s infinite alternate ease-in-out; }
+.lesson-video.talking .t-arm { animation: teacher-point 1.600s infinite alternate ease-in-out; }
+@keyframes teacher-talk { from { transform: scaleY(.25); } to { transform: scaleY(1.150); } }
+@keyframes teacher-point { from { transform: rotate(-6deg); } to { transform: rotate(9deg); } }
+@keyframes teacher-blink { 0%, 95%, 100% { transform: scaleY(1); } 97% { transform: scaleY(.1); } }
+@media (prefers-reduced-motion: reduce) { .teacher * { animation: none !important; } }
+body[data-reduce-motion="true"] .teacher * { animation: none !important; }
+
+.lesson-video.teaching { flex-wrap: wrap; }
+.lesson-video.teaching .video-example { display: none; }
+.teach { flex: 1 1 100%; min-width: 0; display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 14px; padding: 6px; }
+.teach-stage { display: flex; flex-direction: column-reverse; align-items: center; justify-content: flex-start; gap: 12px; }
+.teach-stage .teacher { width: 150px; margin-bottom: -6px; }
+.teach-says { position: relative; width: 100%; margin: 0; padding: 12px 14px; border-radius: 14px; background: #fff; color: #192433; font: 600 15px/1.45 'DM Sans', sans-serif; overflow-wrap: anywhere; }
+.teach-says::after { content: ''; position: absolute; left: 50%; bottom: -8px; width: 16px; height: 16px; background: #fff; transform: translateX(-50%) rotate(45deg); }
+.teach-board { min-height: 250px; padding: 18px; border: 6px solid #b98a5a; border-radius: 12px; background: var(--paper); color: var(--ink); text-align: center; overflow-wrap: anywhere; }
+.teach-board h3 { margin: 0 0 14px; font: 700 20px/1.35 'Space Grotesk', sans-serif; }
+.teach-board ol { display: grid; gap: 10px; margin: 0; padding-left: 24px; font-size: 16px; line-height: 1.5; text-align: left; }
+.teach-board .teach-art { margin: 0 0 12px; }
+.teach-work p { margin: 6px 0 0; font-size: 16px; line-height: 1.5; }
+.teach-board .teach-answer { display: inline-block; margin: 14px 0 0; padding: 8px 20px; border-radius: 12px; background: #1c7a5c; color: #fff; font: 700 22px 'Space Grotesk', sans-serif; }
+.teach-bar { grid-column: 1 / -1; height: 6px; border-radius: 6px; background: #ffffff2e; overflow: hidden; }
+.teach-bar i { display: block; height: 100%; background: #54d0af; transition: width .3s; }
+.teach-row { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; }
+.teach-count { margin-right: 6px; color: #d5dbe8; font-size: 13px; }
+.teach-row button { min-height: 40px; padding: 8px 14px; border: 1px solid #ffffff55; border-radius: 10px; background: #ffffff1c; color: #fff; font: 700 13px 'DM Sans', sans-serif; cursor: pointer; }
+.teach-row [data-teach="play"] { background: #fff; color: #202a3b; }
+.teach-row button:disabled { opacity: .45; cursor: default; }
+@media (max-width: 700px) {
+  .teach { grid-template-columns: minmax(0, 1fr); padding: 0; }
+  .teach-stage { flex-direction: row; align-items: flex-end; min-height: 128px; }
+  .teach-stage .teacher { width: 96px; flex: none; }
+  .teach-says { align-self: center; }
+  .teach-says::after { left: -6px; bottom: auto; top: 50%; transform: translateY(-50%) rotate(45deg); }
+  .teach-board { order: 3; min-height: 200px; padding: 14px 10px; }
+  .teach-row { gap: 6px; }
+  .teach-row button { padding: 8px 10px; }
+  .teach-count { flex: 1 1 100%; margin: 0; text-align: center; }
+  .teaching .video-label { display: none; }
+}
+
+/* The drawing on the board. b, o, g are lines, the f ones are fills. */
+.teach-drawing { display: block; width: min(100%, 300px); margin: 0 auto 14px; overflow: visible; }
+.teach-drawing :is(path, circle, ellipse, rect) { fill: none; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.teach-drawing .k { stroke: currentColor; }
+.teach-drawing .b { stroke: #3b82f6; stroke-width: 4; }
+.teach-drawing .o { stroke: #f59e0b; stroke-width: 4; }
+.teach-drawing .od { stroke: #f59e0b; stroke-width: 3; stroke-dasharray: 7 6; }
+.teach-drawing .g { stroke: #8492a6; stroke-dasharray: 5 5; }
+.teach-drawing .fb { fill: #3b82f6; }
+.teach-drawing .fo { fill: #f59e0b; }
+.teach-drawing .fg { fill: #8492a655; }
+.teach-drawing .fg2 { fill: #1c9a6c; }
+.teach-drawing .fbx { fill: #3b82f640; }
+.teach-drawing .fox { fill: #f59e0b55; }
+.teach-drawing .open { fill: var(--paper); }
+.teach-drawing text { fill: currentColor; font: 700 14px 'DM Sans', sans-serif; text-anchor: middle; }
+.teach-drawing .s { font-size: 12px; }
+.teach-drawing .l { font-size: 22px; }
+.teach-drawing .xl { font-size: 40px; }
