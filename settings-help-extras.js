@@ -534,10 +534,10 @@
     if (shortcuts) {
       const tourBox = `<div class="help-extra-card help-tour-card">
         <div class="help-tour-head">
-          <strong>${es ? '✦ Recorrido rápido de 4 pasos' : '✦ 4-step quick tour'}</strong>
-          <button type="button" class="secondary-btn" data-help-tour-next>${es ? 'Siguiente paso →' : 'Next step →'}</button>
+          <strong>${es ? '✦ Recorrido rápido' : '✦ Quick tour'}</strong>
+          <button type="button" class="secondary-btn" data-start-tour>${es ? 'Empezar' : 'Start the tour'}</button>
         </div>
-        <p class="help-tour-body" data-help-tour-step="0">${es ? '1/4 · Elige tu grado en la Biblioteca de habilidades y abre cualquier lección de 10 preguntas.' : '1/4 · Pick your grade in Skill library and open any 10-question lesson.'}</p>
+        <p class="help-tour-body">${es ? 'Mira dónde está todo en Numora. Toma más o menos un minuto.' : 'See where everything is in Numora. It takes about one minute.'}</p>
       </div>`;
 
       const troubleshootBox = `<div class="help-extra-card">
@@ -730,27 +730,6 @@
 
     if (target.closest('[data-test-voice]')) {
       window.numoraVoice?.sample();
-      return;
-    }
-
-    const tourBtn = target.closest('[data-help-tour-next]');
-    if (tourBtn) {
-      const body = document.querySelector('[data-help-tour-step]');
-      if (!body) return;
-      const steps = isEs() ? [
-        '1/4 · Elige tu grado en la Biblioteca de habilidades y abre cualquier lección de 10 preguntas.',
-        '2/4 · Usa Pistas, Mostrar explicación y el Borrador para resolver paso a paso.',
-        '3/4 · Gana XP y mantén tu racha diaria; canjea XP en Usa tus XP.',
-        '4/4 · Explora los laboratorios: Calculadora, Plano cartesiano, Porcentajes, Factores y Probabilidad.'
-      ] : [
-        '1/4 · Pick your grade in Skill library and open any 10-question lesson.',
-        '2/4 · Use Hints, Show explanation, and the Math scratchpad to work step by step.',
-        '3/4 · Earn XP and build your daily streak; spend XP in the reward shop.',
-        '4/4 · Explore the interactive labs: Calculator, Grapher, Percent, Factors, and Probability.'
-      ];
-      const next = (Number(body.dataset.helpTourStep || 0) + 1) % steps.length;
-      body.dataset.helpTourStep = String(next);
-      body.textContent = steps[next];
       return;
     }
 

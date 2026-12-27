@@ -1,0 +1,16 @@
+/* The quick tour (app-tour.js). */
+.app-tour{position:fixed;inset:0;z-index:2147483000}
+.tour-light{position:fixed;border-radius:16px;box-shadow:0 0 0 3px #fff,0 0 0 9999px rgba(15,22,38,.62);transition:left .25s,top .25s,width .25s,height .25s}
+.app-tour.middle{display:grid;place-items:center;padding:16px;background:rgba(15,22,38,.62)}
+.app-tour.middle .tour-light{display:none}
+.tour-card{position:fixed;width:min(340px,calc(100vw - 24px));max-height:calc(100vh - 24px);overflow:auto;padding:20px;border-radius:18px;background:var(--paper,#fff);color:var(--ink,#192433);box-shadow:0 18px 50px rgba(0,0,0,.3);font-family:'DM Sans',sans-serif;outline:none}
+.app-tour.middle .tour-card{position:static;width:min(400px,100%);text-align:center}
+.tour-card h2{margin:4px 0 8px;font-size:21px;line-height:1.25}
+.tour-card p{margin:0 0 16px;font-size:15px;line-height:1.5}
+.tour-card small{color:var(--muted,#6f7b8c);font-weight:700}
+.tour-star{font-size:40px;line-height:1.2}
+.tour-row{display:flex;gap:10px;justify-content:flex-end}
+.app-tour.middle .tour-row{justify-content:center;flex-wrap:wrap}
+.tour-row button{min-height:44px;margin:0}
+.tour-x{position:absolute;top:8px;right:8px;width:40px;height:40px;border:0;border-radius:50%;background:transparent;color:inherit;font-size:24px;cursor:pointer}
+@media (prefers-reduced-motion:reduce){.tour-light{transition:none}}

@@ -428,7 +428,7 @@ document.addEventListener('click',async e=>{
     userName=document.querySelector('#name-input')?.value.trim()||email.split('@')[0]||'Learner';
     let passwordHash;try{passwordHash=await hashNumoraPassword(password);}catch{showAuthError('Secure password storage is unavailable in this browser.');if(passwordInput)passwordInput.value='';return;}
     localStorage.setItem('numoraUser',userName);localStorage.setItem('numoraEmail',email);localStorage.removeItem('numoraPassword');saveCurrentAccountProgress();localStorage.setItem('numoraActiveEmail',email);
-    saveNumoraAccount(email,{username:userName,passwordHash,joinedAt:localDateKey(),language:'en',progress:{}});startFreshAccount();saveCurrentAccountProgress();
+    saveNumoraAccount(email,{username:userName,passwordHash,joinedAt:localDateKey(),language:'en',progress:{}});startFreshAccount();saveCurrentAccountProgress();window.numoraTour?.created(email);
   }else{
     const account=findNumoraAccount(email);
     let passwordValid=false;try{passwordValid=!!account&&await verifyNumoraPassword(account,password);}catch{}

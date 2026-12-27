@@ -182,6 +182,9 @@
     const onHome = ['Today', 'Guest', 'My learning'].includes(document.querySelector('#page-title')?.textContent.trim());
     if (typeof homeView === 'function' && (!samePerson || onHome)) homeView();
     window.applyNumoraLanguage?.();
+    // Someone who made their account today gets asked about the tour, once.
+    const made = user.createdAt ? Date.now() - new Date(user.createdAt) < 864e5 : picked.isNew;
+    if (made) window.numoraTour?.created(email); else window.numoraTour?.check();
     window.numoraCloud?.start(clerk, () => {
       if (localStorage.getItem('numoraActiveEmail') !== email) return null;
       saveCurrentAccountProgress();
