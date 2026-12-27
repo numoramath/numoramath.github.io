@@ -56,7 +56,7 @@
   shade.addEventListener('click', () => setMenu(false));
   close.addEventListener('click', () => setMenu(false));
   sidebar.addEventListener('click', event => {
-    if (!isOpen() || !event.target.closest('.nav-item, .sidebar-shortcuts :is(a, button)')) return;
+    if (!isOpen() || !event.target.closest('.nav-item, .sidebar-shortcuts :is(a, button:not(.nav-label))')) return;
     setMenu(false);
     window.scrollTo(0, 0);
   });

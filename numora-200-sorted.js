@@ -148,7 +148,7 @@
       }
     }
 
-    const shortcutBtn = target.closest('.sidebar-shortcuts button');
+    const shortcutBtn = target.closest('.sidebar-shortcuts button:not(.nav-label)');
     if (shortcutBtn) {
       document.querySelectorAll('.sidebar-shortcuts a, .sidebar-shortcuts button').forEach(el => el.classList.toggle('active', el === shortcutBtn));
     }

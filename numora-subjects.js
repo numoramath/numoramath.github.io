@@ -30,7 +30,7 @@
     ['GAMES', ['match', 'truth', 'challenge']], ['WORD GAMES', ['scramble', 'hunt', 'cross', 'memo']],
     ['YOUR SPACE', ['progress', 'badges', 'mistakes', 'missed', 'notes']]
   ];
-  const menuBox = (name, buttons) => `<section class="nav-group" role="group" aria-label="${name}"><p class="nav-label">${name}</p>${buttons}</section>`;
+  const menuBox = (name, buttons, open = false) => `<section class="nav-group ${open ? 'open' : ''}" role="group" aria-label="${name}"><button type="button" class="nav-label" aria-expanded="${open}">${name}</button>${buttons}</section>`;
   const menuButton = id => { const v = VIEWS.find(x => x[0] === id); return `<button type="button" class="nav-item" data-nsub-do="view:${id}"><span>${v[1]}</span> ${esc(viewName(v))}</button>`; };
 
   let subjectId = 'math';
@@ -1193,7 +1193,7 @@
     document.body.style.setProperty('--violet', sub().color);
     document.body.style.setProperty('--violet-dark', sub().dark);
     nav.setAttribute('aria-label', `${sub().name} menu`);
-    nav.innerHTML = MENU.map(([name, ids]) => menuBox(name || esc(sub().name.toUpperCase()), ids.map(menuButton).join(''))).join('') + menuBox('MORE', `<button type="button" class="nav-item" data-view="today-plan"><span>📋</span> Today’s plan</button><button type="button" class="nav-item" data-nsub="math"><span>∑</span> Back to Math</button>`);
+    nav.innerHTML = MENU.map(([name, ids]) => menuBox(name || esc(sub().name.toUpperCase()), ids.map(menuButton).join(''), !name)).join('') + menuBox('MORE', `<button type="button" class="nav-item" data-view="today-plan"><span>📋</span> Today’s plan</button><button type="button" class="nav-item" data-nsub="math"><span>∑</span> Back to Math</button>`);
     openView('home');
   }
 
