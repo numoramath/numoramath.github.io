@@ -104,6 +104,7 @@
 
   window.numoraSyncClerkProgress = function (progress) {
     if (!clerk?.user || isGuestSession()) return;
+    window.numoraCloud?.save(progress);
     clearTimeout(clerkSyncTimer);
     clerkSyncTimer = setTimeout(() => {
       try {
@@ -123,6 +124,7 @@
       return;
     }
     if (!user) {
+      window.numoraCloud?.stop();
       if (typeof saveCurrentAccountProgress === 'function') saveCurrentAccountProgress();
       appliedClerkUserId = null;
       clearCurrentSession();
@@ -179,6 +181,25 @@
     // Sign-in can finish late on slow internet. Someone who already opened a page or a lesson stays there.
     const onHome = ['Today', 'Guest', 'My learning'].includes(document.querySelector('#page-title')?.textContent.trim());
     if (typeof homeView === 'function' && (!samePerson || onHome)) homeView();
+    window.applyNumoraLanguage?.();
+    window.numoraCloud?.start(clerk, () => {
+      if (localStorage.getItem('numoraActiveEmail') !== email) return null;
+      saveCurrentAccountProgress();
+      return findNumoraAccount(email)?.progress;
+    }, progress => useOnlineProgress(email, progress));
+  }
+
+  // Supabase had newer work from another device, so put it on this one.
+  function useOnlineProgress(email, progress) {
+    const account = findNumoraAccount(email);
+    if (!account || localStorage.getItem('numoraActiveEmail') !== email) return;
+    account.progress = progress;
+    if (typeof progress.numoraLanguage === 'string') localStorage.setItem(accountLanguageStorageKey(email), progress.numoraLanguage);
+    saveNumoraAccount(email, account);
+    restoreAccountProgress(email, account);
+    window.numoraApplyAllVisualSettings?.();
+    syncProfile();
+    if (['Today', 'Guest', 'My learning'].includes(document.querySelector('#page-title')?.textContent.trim())) homeView();
     window.applyNumoraLanguage?.();
   }
 
@@ -262,6 +283,7 @@
         const saved = findNumoraAccount(localStorage.getItem('numoraActiveEmail'))?.progress;
         if (saved) await within(clerk.user.update({ unsafeMetadata: { ...(clerk.user.unsafeMetadata || {}), numoraProgress: compactProgressForClerk(saved) } }), 4000).catch(() => {});
       }
+      if (window.numoraCloud) await within(window.numoraCloud.finish(), 6000).catch(() => {});
       if (clerk) await within(clerk.signOut(), 12000);
     } catch (error) {
       console.error('Clerk sign-out failed:', error);
