@@ -99,6 +99,32 @@
     }
   };
 
+  // A one-time gift for the account named "Math is the best!" (its name or its nickname).
+  // Much bigger numbers can't be stored exactly, and the XP would go back to 0.
+  const GIFT_NAME = 'math is the best!', GIFT_KEY = 'GIFT-MATH-IS-THE-BEST', GIFT_XP = 9e15;
+  let giftTimer = 0;
+  function giveNamedGift() {
+    if (window.numoraGuestMode || localStorage.getItem('numoraGuestSession') === '1' || !localStorage.getItem('numoraActiveEmail')) return;
+    let nick = '';
+    try { nick = JSON.parse(localStorage.getItem('numoraMySpace') || '{}')?.nick || ''; } catch {}
+    if (![nick, localStorage.getItem('numoraUser')].some(name => String(name || '').trim().toLowerCase() === GIFT_NAME)) return;
+    const redeemed = readJsonObj(BONUS_REDEEMED_KEY);
+    if (redeemed[GIFT_KEY]) return;
+    redeemed[GIFT_KEY] = true;
+    writeJsonObj(BONUS_REDEEMED_KEY, redeemed);
+    window.setXpBalance(Math.max(window.getXpBalance(), GIFT_XP), 'Gift from Numora');
+    window.launchNumoraConfetti?.();
+    window.showToast?.(`🎁 You got ${GIFT_XP.toLocaleString()} XP!`);
+    if (['Today', 'My learning'].includes(document.querySelector('#page-title')?.textContent.trim())) window.homeView?.();
+  }
+  // syncProfile runs after logging in and after a new nickname. The wait lets the right account finish loading.
+  const profileSync = window.syncProfile;
+  if (typeof profileSync === 'function') window.syncProfile = function () {
+    clearTimeout(giftTimer);
+    giftTimer = setTimeout(giveNamedGift, 1500);
+    return profileSync.apply(this, arguments);
+  };
+
   window.redeemNumoraTreasureCode = function (rawCode) {
     const code = String(rawCode || '').trim().toLowerCase();
     if (!code) return null;

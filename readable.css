@@ -46,3 +46,6 @@ body:not([data-theme="dark"]) .ks-learner-status { color: #08664e; }
 body[data-theme="dark"][data-theme-look] .help-panel .help-faq-item.help-faq-item { background: #ede9fe; color: #241044; }
 body[data-theme="dark"] .tools-panel { background: var(--paper); }
 .badge-card:not(.locked) span { color: #0b6b53; }
+/* Very big XP numbers stay inside their box. */
+.xp-balance { flex-wrap: wrap; }
+.xp-balance strong { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
