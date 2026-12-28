@@ -23,6 +23,29 @@
     'All badges': 'Todas las insignias', '⬇ Export CSV Report': '⬇ Descargar informe CSV', '📈 Show more numbers': '📈 Ver más números', 'Rank': 'Rango', 'Total Solved': 'Total resueltas', 'Current Streak': 'Racha actual', 'XP / Question': 'XP por pregunta', 'Est. Focus Time': 'Tiempo de estudio', 'Next Milestone': 'Próxima meta'
   });
 
+  // Number line-up (game-room-more.js) and the two-player notes in the word games
+  more.words({
+    'Number line-up': 'Números en fila', 'Tap the numbers in order.': 'Toca los números en orden.', 'New numbers': 'Otros números',
+    'Tap the numbers from smallest to biggest.': 'Toca los números de menor a mayor.', 'Tap the numbers from biggest to smallest.': 'Toca los números de mayor a menor.',
+    '✓ Row done! Tap the numbers from smallest to biggest.': '✓ ¡Fila lista! Toca los números de menor a mayor.', '✓ Row done! Tap the numbers from biggest to smallest.': '✓ ¡Fila lista! Toca los números de mayor a menor.',
+    '. The answer is': '. La respuesta es', 'Tap the first letter of a word, then its last letter.': 'Toca la primera letra de una palabra y luego la última.', 'Pick a clue and fill in its word.': 'Elige una pista y escribe su palabra.', 'Tap a word, then tap what it means.': 'Toca una palabra y luego su significado.',
+    'That’s not one of the words.': 'Esa no es una de las palabras.', 'Those don’t match.': 'Esas no van juntas.'
+  });
+  const tr = text => more.find(text) || text;
+  more.first([
+    [/^Row (\d+) of (\d+)$/, (a, b) => `Fila ${a} de ${b}`], [/^Hearts left: (\d+)$/, n => `Corazones: ${n}`],
+    [/^Not (\S+) yet\. Look for a (bigger|smaller) number\.$/, (n, how) => `Todavía no es ${n}. Busca un número ${how === 'bigger' ? 'mayor' : 'menor'}.`],
+    [/^Out of hearts\. The next number was (\S+)\. Try again!$/, n => `Te quedaste sin corazones. El siguiente número era ${n}. ¡Inténtalo otra vez!`],
+    [/^✓ (\S+) is right\. What comes next\?$/, n => `✓ ${n} está bien. ¿Cuál sigue?`],
+    [/^(🎉 )?You lined up all (\d+) rows!$/, (party, n) => `${party || ''}¡Ordenaste las ${n} filas!`],
+    [/^(⭐|🌙) goes first! (.+)$/, (who, rest) => `¡Empieza ${who}! ${tr(rest)}`], [/^(⭐|🌙) goes first!$/, who => `¡Empieza ${who}!`], [/^✓ (.+)! (⭐|🌙), go again!$/, (word, who) => `✓ ¡${tr(word)}! ${who}, ¡otra vez!`], [/^There’s one letter\. (⭐|🌙), it’s your turn\.$/, who => `Ahí va una letra. ${who}, te toca.`],
+    [/^(⭐|🌙) goes next →$/, who => `Sigue ${who} →`],
+    [/^(⭐|🌙) passed\. (⭐|🌙), you can try it!$/, (who, other) => `${who} pasó. ¡${other}, inténtalo tú!`],
+    [/^(That’s not one of the words\.|Those don’t match\.|(?:⭐|🌙) passed\.) (⭐|🌙), it’s your turn\.$/, (why, who) => `${tr(why)} ${who}, te toca.`],
+    [/^Practice (?:(\d+) of )?(\d+) missed questions? →$/, (some, n) => `Practica ${some ? `${some} de ` : ''}${n} ${n === '1' ? 'pregunta fallada' : 'preguntas falladas'} →`],
+    [/^Practice (\d+) words? →$/, n => `Practica ${n} ${n === '1' ? 'palabra' : 'palabras'} →`]
+  ]);
+
   // Answers with a number after the words. [words, words in Spanish]
   const LABELS = [
     ['Average', 'Promedio'], ['How far apart', 'Distancia entre ellos'], ['Simplest form', 'Forma más simple'], ['Upside down', 'Al revés'], ['Doubled', 'El doble'], ['Half', 'La mitad'], ['Squared', 'Al cuadrado'], ['Plus 1', 'Más 1'], ['Minus 1', 'Menos 1'], ['Times 3', 'Por 3'],

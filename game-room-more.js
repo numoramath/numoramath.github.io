@@ -263,6 +263,55 @@
     else if (act === 'players') { together = value === 'two'; newMemory(); }
   }]);
 
+  /* ---------- number line-up: tap the numbers in order ---------- */
+  let line;
+  const ROWS = 3;
+  function lineNumbers() {
+    const hard = level(), size = hard < 1 ? 5 : hard < 3 ? 6 : 7, seen = new Map();
+    const FRACTIONS = [[1, 2], [1, 4], [3, 4], [1, 3], [2, 3], [1, 5], [4, 5], [3, 2], [5, 4], [1, 8], [7, 8]];
+    const whole = (a, b) => { const n = rand(a, b); return [n, String(n)]; }, decimal = (max, places) => { const n = rand(1, max * 10 ** places) / 10 ** places; return [n, String(n)]; };
+    const make = () => {
+      if (hard < 0) return whole(0, 10);
+      if (hard === 0) return whole(0, 30);
+      if (hard === 1) return whole(100, 999);
+      if (hard === 2) return decimal(3, rand(1, 2));
+      const kind = rand(0, 3), minus = rand(0, 1) ? -1 : 1;
+      const [value, text] = kind < 2 ? whole(1, 9) : kind === 2 || hard === 3 ? decimal(3, rand(1, hard === 3 ? 1 : 2)) : (([a, b]) => [a / b, `${a}/${b}`])(FRACTIONS[rand(0, FRACTIONS.length - 1)]);
+      return [value * minus, minus < 0 ? `−${text}` : text];
+    };
+    while (seen.size < size) { const [value, text] = make(); if (![...seen.keys()].some(v => Math.abs(v - value) < 1e-9)) seen.set(value, text); }
+    return shuffle([...seen].map(([value, text]) => ({ value, text, found: false })));
+  }
+  const lineRule = down => (down ? 'Tap the numbers from biggest to smallest.' : 'Tap the numbers from smallest to biggest.');
+  function lineRow(row, note = '') {
+    const down = row % 2 === 0;
+    Object.assign(line, { row, down, tiles: lineNumbers(), order: [], note: `${note}${lineRule(down)}` });
+  }
+  function newLine() { line = { hearts: byHard(5, 4, 3), over: false }; lineRow(1); }
+  function tapLine(i) {
+    const tile = line.tiles[i];
+    if (line.over || !tile || tile.found) return;
+    const left = line.tiles.filter(t => !t.found), want = left.reduce((a, b) => ((b.value < a.value) !== line.down ? b : a));
+    if (tile !== want) {
+      line.hearts--;
+      if (line.hearts) line.note = `Not ${tile.text} yet. Look for a ${line.down ? 'bigger' : 'smaller'} number.`;
+      else { line.over = true; line.note = `Out of hearts. The next number was ${want.text}. Try again!`; }
+      return;
+    }
+    tile.found = true;
+    line.order.push(tile.text);
+    if (left.length > 1) { line.note = `✓ ${tile.text} is right. What comes next?`; return; }
+    if (line.row < ROWS) { lineRow(line.row + 1, '✓ Row done! '); return; }
+    line.over = true;
+    line.note = `🎉 You lined up all ${ROWS} rows!${won('Number line-up')}`;
+  }
+  const lineHtml = () => `<div class="gr-target"><span>Row ${line.row} of ${ROWS}</span><span role="img" aria-label="Hearts left: ${line.hearts}">${'❤️'.repeat(line.hearts) || '💔'}</span></div>
+    <div class="gr-tiles">${line.tiles.map((tile, i) => `<button type="button" class="gr-tile ${tile.found ? 'found' : ''}" data-gr="lineup:${i}" ${tile.found || line.over ? 'disabled' : ''}>${tile.text}</button>`).join('')}</div>
+    <p class="gr-line" translate="no">${line.order.join(line.down ? ' > ' : ' < ') || '…'}</p>
+    <p class="gr-note" role="status">${line.note}</p>
+    <button type="button" class="${line.over ? 'primary-btn' : 'secondary-btn'}" data-gr="new">${line.over ? 'Play again' : 'New numbers'}</button>`;
+  room.add('lineup', ['📏', 'Number line-up', 'Tap the numbers in order.', newLine, lineHtml, (act, value) => { if (act === 'lineup') tapLine(Number(value)); }]);
+
   /* ---------- keys and swipes ---------- */
   document.addEventListener('keydown', event => {
     const game = document.querySelector('#app-content .gr-play') && room.current();
@@ -289,5 +338,5 @@
     render();
   });
 
-  room.more = { squash, slide, makeSudoku, ways, score, state: () => ({ merge, sudoku, code, boss, memory }) };
+  room.more = { squash, slide, makeSudoku, ways, score, state: () => ({ merge, sudoku, code, boss, memory, line }) };
 })();

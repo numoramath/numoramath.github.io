@@ -716,7 +716,7 @@
             const r2 = (-b - Math.sqrt(disc)) / (2 * a);
             return `Let’s solve this quadratic equation using the quadratic formula:\n\n${numbered([
               `Standard form: ${format(a)}x² + ${format(b)}x + ${format(c)} = 0 (a = ${format(a)}, b = ${format(b)}, c = ${format(c)}).`,
-              `Find the discriminant: Δ = b² − 4ac = ${format(b)}² − 4(${format(a)})(${format(c)}) = ${format(disc)}.`,
+              `Find the discriminant: Δ = b² − 4ac = ${b < 0 ? `(${format(b)})` : format(b)}² − 4(${format(a)})(${format(c)}) = ${format(disc)}.`,
               `Apply x = (−b ± √Δ) / (2a): x₁ = ${format(r1)}${Math.abs(r1 - r2) > 1e-10 ? `, x₂ = ${format(r2)}` : ' (double root)'}.`
             ])}\n\nAnswer: **${Math.abs(r1 - r2) > 1e-10 ? `x = ${format(r1)} or x = ${format(r2)}` : `x = ${format(r1)}`}**.`;
           }
@@ -1438,7 +1438,7 @@
         canada: 'Ottawa', japan: 'Tokyo', australia: 'Canberra', italy: 'Rome', spain: 'Madrid',
         mexico: 'Mexico City', china: 'Beijing', germany: 'Berlin', brazil: 'Brasília', 'south korea': 'Seoul'
       };
-      if (capitals[country]) return `The capital of **${cap[1].trim()}** is **${capitals[country]}**.`;
+      if (capitals[country]) return `The capital of **${country === 'usa' || country === 'uk' ? country.toUpperCase() : country.replace(/\b(?!the\b)[a-z]/g, ch => ch.toUpperCase())}** is **${capitals[country]}**.`;
     }
     return null;
   }
@@ -1535,7 +1535,7 @@
       [/\bstickers?\b/, 'Go to **My learning** and answer the season question of the day. Each season gives you one sticker a day.'],
       [/\b(daily quests?|chest)\b/, 'Your **Daily quests** are on **My learning**. Finish all of them to open the chest and get **30 XP**.'],
       [/\blab missions?\b/, 'Open a math lab in the side menu, such as **Quadratic & parabola lab**. Under the lab you see **3 missions**. Numora checks them by itself while you change the lab. Each one gives **5 XP** the first time, and there is a hint if you are stuck.'],
-      [/\bgame room\b|\b(?:what|which) games\b.*\b(?:play|have|there|numora)\b|\b(tic.?tac.?toe|pair pop|make 24|merge up|mini sudoku|code breaker|boss battle|memory match|word scramble|word search|word memory|crossword)\b/, 'Open **Game room** in the side menu. It has 14 games: Tic-tac-toe, Make 24, Pair pop, Boss battle, Merge up, Mini sudoku, Code breaker, Memory match, Match up, Word scramble, True or false, Word search, Crossword and Word memory. Under them are 12 more from the other subjects, like Robot path and Capital finder. A win gives **5 XP**, up to 10 wins a day.'],
+      [/\bgame room\b|\b(?:what|which) games\b.*\b(?:play|have|there|numora)\b|\b(tic.?tac.?toe|pair pop|make 24|merge up|mini sudoku|code breaker|boss battle|memory match|number line.?up|word scramble|word search|word memory|crossword)\b/, 'Open **Game room** in the side menu. It has 15 games: Tic-tac-toe, Make 24, Pair pop, Boss battle, Merge up, Mini sudoku, Code breaker, Memory match, Number line-up, Match up, Word scramble, True or false, Word search, Crossword and Word memory. Under them are 12 more from the other subjects, like Robot path and Capital finder. A win gives **5 XP**, up to 10 wins a day.'],
       [/\b(get|earn|more)\b.*\bxp\b/, 'Each correct answer gives you **10 XP**. The daily puzzle, daily quests and Game room give XP too. You never lose XP for a wrong answer.'],
       [/\b(change|pick|switch)\b.*\bgrade\b/, 'Open the **Skill library** in Numora and pick your grade.']
     ];
