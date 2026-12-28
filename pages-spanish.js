@@ -5,6 +5,7 @@
   if (!more) return;
 
   more.words({
+    'Gift from Numora': 'Regalo de Numora', 'Gift from Math is the best!': 'Regalo de Math is the best!', 'Correct answer': 'Respuesta correcta', 'Correct answer · XP boost': 'Respuesta correcta · doble XP',
     // Game room
     'PLAY AND LEARN': 'JUEGA Y APRENDE', 'Game room': 'Sala de juegos', 'Choose a game': 'Elige un juego', 'How hard': 'Dificultad', 'Who is playing': 'Quién juega', 'Season bosses': 'Jefes de las estaciones', 'Easy': 'Fácil', 'Medium': 'Medio', 'Hard': 'Difícil', 'One player': 'Un jugador', 'Two players': 'Dos jugadores', 'Play the computer': 'Contra la computadora', 'Search saved skills': 'Buscar en guardadas', 'Your answer': 'Tu respuesta', 'Quick study note': 'Nota rápida', 'Games from the other subjects': 'Juegos de otras materias', 'Trophies': 'Trofeos',
     'Boss battle': 'Batalla contra el jefe', 'Merge up': 'Une y suma', 'Mini sudoku': 'Minisudoku', 'Code breaker': 'Código secreto', 'Memory match': 'Memoria',
