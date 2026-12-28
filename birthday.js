@@ -83,7 +83,7 @@
     if (!hero || !now) { old?.remove(); return; }
     const mine = space(), left = mine.bdayXp !== now.date || mine.bdayPack !== now.date;
     if (!left && !now.today) { old?.remove(); return; }
-    const html = `<span class="bday-cake" aria-hidden="true">🎂</span><div><strong>${now.today ? say('Happy birthday!', '¡Feliz cumpleaños!') : say('Happy late birthday!', '¡Feliz cumpleaños atrasado!')}</strong><small>${left ? say('Your presents are here.', 'Tus regalos están aquí.') : say('Today you get a free answer for every 5 questions in Math lessons.', 'Hoy recibes una respuesta gratis cada 5 preguntas en las lecciones de Matemáticas.')}</small></div>${left ? `<button type="button" class="primary-btn" data-bday="open">🎁 ${say('Open my gifts', 'Abrir mis regalos')}</button>` : ''}`;
+    const html = `<span class="bday-cake" aria-hidden="true">🎂</span><div><strong>${now.today ? say('Happy birthday!', '¡Feliz cumpleaños!') : say('Happy late birthday!', '¡Feliz cumpleaños atrasado!')}</strong><small>${left ? say('Your presents are here.', 'Tus regalos están aquí.') + (now.today ? say(' You also get a free answer for every 5 questions in Math lessons!', ' ¡Y una respuesta gratis cada 5 preguntas en las lecciones de Matemáticas!') : '') : say('Today you get a free answer for every 5 questions in Math lessons.', 'Hoy recibes una respuesta gratis cada 5 preguntas en las lecciones de Matemáticas.')}</small></div>${left ? `<button type="button" class="primary-btn" data-bday="open">🎁 ${say('Open my gifts', 'Abrir mis regalos')}</button>` : ''}`;
     if (old?.dataset.html === html) return;
     const section = old || document.createElement('section');
     section.className = 'card bday-banner';
@@ -153,7 +153,7 @@
       button.type = 'button';
       button.className = 'secondary-btn bday-answer';
       button.dataset.bday = 'answer';
-      check.after(button);
+      check.closest('.practice-controls').before(button); // Above the other buttons, so it's easy to see.
     }
     const left = answersLeft(now), more = EVERY - todayCompleted % EVERY;
     const words = left > 0 ? say(`🎂 Free answer · ${left} left`, `🎂 Respuesta gratis · ${left}`) : say(`🎂 Free answer in ${more} ${more === 1 ? 'question' : 'questions'}`, `🎂 Respuesta gratis en ${more} ${more === 1 ? 'pregunta' : 'preguntas'}`);

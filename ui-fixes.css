@@ -92,6 +92,9 @@ body[data-theme="dark"] .sidebar-shortcuts a:hover,body[data-theme="dark"] .side
 body[data-theme="dark"] .bday-banner{background:#4a2338;color:#ffe6f1}
 body[data-theme="dark"] .bday-banner :is(strong,small,.bday-no){color:#ffe6f1}
 body[data-theme="dark"] .bday-pick .secondary-btn{background:#f3a6c8;border-color:#f3a6c8;color:#3a0d25}
+.bday-answer.secondary-btn{display:block;min-height:48px;margin:14px auto;padding:10px 22px;border:2px solid #a32c62;background:#a32c62;color:#fff;font-size:16px}
+body[data-theme="dark"] .practice-page .bday-answer.secondary-btn:not(:disabled),body[data-theme="dark"] .question-card .bday-answer.secondary-btn:not(:disabled){border-color:#f3a6c8;background:#f3a6c8;color:#3a0d25}
+.bday-answer.secondary-btn:disabled{border-color:#f3a6c8;background:#fff0f7;color:#6b2a4a;opacity:1}
 .bday-pick{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .bday-pick select{min-height:44px;padding:8px 10px;border:1px solid #c98aa8;border-radius:10px;background:#fff;color:#4a1230;font:600 16px 'DM Sans',sans-serif}
 .bday-pick .secondary-btn{min-height:44px;background:#a32c62;border-color:#a32c62;color:#fff}
