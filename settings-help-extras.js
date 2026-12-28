@@ -525,7 +525,7 @@
     const diagnosticsBox = `<div class="help-extra-card help-diagnostics">
       <div>
         <strong>${es ? 'Estado de la cuenta' : 'Session summary'}</strong>
-        <small>${esc(user)} · ${esc(grade)} · ${esc(xp)} XP · ${esc(lang)} · ${esc(theme)}</small>
+        <small>${esc(user)} · ${esc(grade)} · ${esc(window.numoraXpText(xp))} XP · ${esc(lang)} · ${esc(theme)}</small>
       </div>
       <button type="button" class="secondary-btn" data-help-copy-info>${es ? 'Copiar datos' : 'Copy info'}</button>
     </div>`;

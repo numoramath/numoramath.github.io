@@ -288,7 +288,7 @@
     x.fillStyle = c[1]; x.beginPath(); x.arc(130, 150, 66, 0, 7); x.fill();
     x.textAlign = 'center'; x.font = '700 48px sans-serif'; x.fillStyle = c[2]; x.fillText(shownName().slice(0, 2).toUpperCase(), 130, 167); x.textAlign = 'left';
     line(shownName(), 230, 140, '700 50px sans-serif', '#192433');
-    line(`${selectedGrade} · Level ${Math.floor(getLifetimeXp() / 100) + 1}`, 230, 185, '26px sans-serif', '#566274');
+    line(`${selectedGrade} · Level ${numoraXpText(Math.floor(getLifetimeXp() / 100) + 1)}`, 230, 185, '26px sans-serif', '#566274');
     line(`${completed} questions solved · ${streak} day streak`, 60, 290, '700 30px sans-serif', '#192433');
     if (p.subject) line(`Favorite subject: ${p.subject}`, 60, 340, '26px sans-serif', '#566274');
     if (p.motto) line(`“${p.motto}”`, 60, 400, 'italic 28px serif', c[2]);

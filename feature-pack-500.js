@@ -144,10 +144,10 @@
         wrap.insertAdjacentHTML('beforeend', `<div class="fp500-analytics-toggle"><button type="button" class="secondary-btn" data-fp500="toggle-analytics">📈 Show more numbers</button></div>
           <section class="card fp500-analytics-panel hidden">
             <div class="fp500-aids-grid">
-              <div><strong>Rank</strong><small>Level ${Math.floor(xp / 100) + 1}</small></div>
+              <div><strong>Rank</strong><small>Level ${window.numoraXpText(Math.floor(xp / 100) + 1)}</small></div>
               <div><strong>Total Solved</strong><small>${comp} questions</small></div>
               <div><strong>Current Streak</strong><small>${streak} day${streak === 1 ? '' : 's'}</small></div>
-              <div><strong>XP / Question</strong><small>${comp ? (xp / comp).toFixed(1) : '10.0'} avg</small></div>
+              <div><strong>XP / Question</strong><small>${window.numoraXpText(comp ? (xp / comp).toFixed(1) : '10.0')} avg</small></div>
               <div><strong>Est. Focus Time</strong><small>${Math.round(comp * 1.5)} mins</small></div>
               <div><strong>Next Milestone</strong><small>${Math.ceil((comp + 1) / 25) * 25} questions</small></div>
             </div>

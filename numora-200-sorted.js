@@ -107,7 +107,7 @@
       const acc = att ? Math.round((cor / att) * 100) : 100;
       const toNext = 100 - (life % 100);
       body.innerHTML = `
-        <div class="n200-mini-card"><strong>✦ XP Balance</strong><span>${xp.toLocaleString()} XP available · ${toNext} XP to next level</span></div>
+        <div class="n200-mini-card"><strong>✦ XP Balance</strong><span>${window.numoraXpText(xp.toLocaleString())} XP available · ${window.hasEndlessXp() ? 'Top rank reached' : `${toNext} XP to next level`}</span></div>
         <div class="n200-mini-card"><strong>✓ Overall Accuracy</strong><span>${acc}% (${cor}/${att} answers)</span></div>
         <div class="n200-mini-card"><strong>📚 Questions Solved</strong><span>${comp.toLocaleString()} total questions completed</span></div>
         <div class="n200-mini-card"><strong>⌨ Quick Shortcuts</strong><span>Alt+H Home · Alt+S Skills · Alt+B Blitz · Alt+, Settings</span></div>`;

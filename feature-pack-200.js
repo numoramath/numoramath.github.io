@@ -157,7 +157,7 @@
     const accCorrect = Number(localStorage.getItem('numoraAccuracyCorrect') || 0);
     const acc = accAttempts ? Math.round((accCorrect / accAttempts) * 100) : 100;
     const xp = Number(localStorage.getItem('numoraXP') || 0);
-    const level = Math.floor(xp / 100) + 1;
+    const level = window.numoraXpText(Math.floor(xp / 100) + 1);
     const checks = readChecks();
 
     const baseWidgets = extras.querySelector('.fp-home-widgets');

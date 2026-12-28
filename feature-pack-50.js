@@ -15,7 +15,7 @@
     const tools = document.createElement('div');
     tools.className = 'fp-topbar-tools';
     tools.innerHTML = `
-      <button type="button" class="fp-pill fp-xp-pill" data-action="spend-xp" title="Spend your XP">✦ <strong id="fp-top-xp">${getXP()}</strong> XP</button>
+      <button type="button" class="fp-pill fp-xp-pill" data-action="spend-xp" title="Spend your XP">✦ <strong id="fp-top-xp">${window.numoraXpText(getXP())}</strong> XP</button>
       <span class="fp-pill fp-session-pill" title="Session study time">⏱ <strong id="fp-session-min">0m</strong></span>
       <button type="button" class="fp-icon-pill" data-fp="quick-jump" title="Quick jump (Ctrl+K)" aria-label="Quick jump search">⌕</button>
       <button type="button" class="fp-icon-pill" data-fp="toggle-theme" title="Toggle light/dark theme" aria-label="Toggle theme">◐</button>
@@ -30,7 +30,7 @@
     const el = document.querySelector('#fp-session-min');
     if (el) el.textContent = sessionSeconds < 60 ? `${sessionSeconds}s` : `${Math.floor(sessionSeconds / 60)}m`;
     const xpEl = document.querySelector('#fp-top-xp');
-    if (xpEl) xpEl.textContent = String(getXP());
+    if (xpEl) xpEl.textContent = window.numoraXpText(getXP());
   }, 1000);
 
   // 50: The back-to-top button is made in numora-200-sorted.js.
@@ -137,7 +137,7 @@
         </section>
         <section class="card fp-widget">
           <div class="fp-widget-head"><strong>✦ Recent XP &amp; Labs</strong><button type="button" class="text-link" data-fp="random-lab">🎲 Surprise lab</button></div>
-          ${xpHist.length ? `<ul class="fp-xp-mini">${xpHist.map(h => `<li><span>${esc(h.reason)}</span><b>${h.delta > 0 ? '+' : ''}${h.delta}</b></li>`).join('')}</ul>` : '<p class="fp-muted">Solve a question to see recent XP here.</p>'}
+          ${xpHist.length ? `<ul class="fp-xp-mini">${xpHist.map(h => `<li><span>${esc(h.reason)}</span><b>${h.delta > 0 ? '+' : ''}${h.delta >= 1e12 ? window.numoraXpText(h.delta) : h.delta}</b></li>`).join('')}</ul>` : '<p class="fp-muted">Solve a question to see recent XP here.</p>'}
         </section>
       </div>
     `;

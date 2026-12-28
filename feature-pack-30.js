@@ -34,7 +34,7 @@
     const life = Number(localStorage.getItem('numoraLifetimeXP') || localStorage.getItem('numoraXP') || 0);
     const lv = Math.min(99, Math.floor(life / 100) + 1);
     pill.textContent = `✦ Lv.${lv}`;
-    pill.title = `Level ${lv} (${life} lifetime XP)`;
+    pill.title = `Level ${lv} (${window.numoraXpText(life)} lifetime XP)`;
   }
 
   function updateSidebarGoalBar() {

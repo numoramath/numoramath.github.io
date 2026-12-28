@@ -114,7 +114,7 @@
     writeJsonObj(BONUS_REDEEMED_KEY, redeemed);
     window.setXpBalance(Math.max(window.getXpBalance(), GIFT_XP), 'Gift from Numora');
     window.launchNumoraConfetti?.();
-    window.showToast?.(`🎁 You got ${GIFT_XP.toLocaleString()} XP!`);
+    window.showToast?.(`🎁 You got ${window.numoraXpText(GIFT_XP.toLocaleString())} XP!`);
     if (['Today', 'My learning'].includes(document.querySelector('#page-title')?.textContent.trim())) window.homeView?.();
   }
   // syncProfile runs after logging in and after a new nickname. The wait lets the right account finish loading.
