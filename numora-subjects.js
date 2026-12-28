@@ -12,7 +12,7 @@
 
   const LEVELS = { e: 'Elementary', m: 'Middle school', h: 'High school & up' };
   const LEVEL_BADGES = { e: 'Elementary Expert', m: 'Middle School Master', h: 'High School Hero' };
-  const LESSON_LENGTH = 10;
+  const LESSON_LENGTH = 10, ONE_TRY = ['weekly', 'test', 'think'];
   const LABS = {
     science: 'Water lab', english: 'Word sorter', history: 'Timeline builder',
     coding: 'Web page maker', geography: 'Continent sorter', art: 'Color mixer'
@@ -143,7 +143,9 @@
     const byClue = lesson.facts.map((f, i) => ({ q: `Which one matches this clue? ${cap(f[1])}`, choices: pick(i, 0), a: f[0], exp: why(f), lesson: lesson.title, term: f[0] }));
     const byTerm = lesson.facts.map((f, i) => ({ q: `Which clue best matches “${f[0]}”?`, choices: pick(i, 1), a: f[1], exp: why(f), lesson: lesson.title, term: f[0] }));
     const extra = lesson.extra.map(([q, choices, a, exp]) => ({ q, choices: shuffle(choices), a, exp, lesson: lesson.title }));
-    return shuffle([...extra, ...shuffle(byClue), ...shuffle(byTerm)].slice(0, LESSON_LENGTH));
+    // Each word is asked one way, and about half of them each way. The other way only fills empty places.
+    const order = shuffle(lesson.facts.map((_, i) => i)), first = order.map((i, k) => (k % 2 ? byTerm : byClue)[i]), rest = order.map((i, k) => (k % 2 ? byClue : byTerm)[i]);
+    return shuffle([...shuffle(extra).slice(0, 4), ...first, ...rest].slice(0, LESSON_LENGTH));
   }
   function mixedQuestions(count) {
     return shuffle(lessonsFor(state().lv).flatMap(questionsFor)).slice(0, count);
@@ -164,6 +166,24 @@
     const again = lessonsFor(lv).filter(l => missed.includes(l.title)), name = `${sub().name} ${LEVELS[lv]} test`;
     page('Results', 'NICE WORK', `Level test: ${right} of ${total}!`, passed ? 'You passed the test!' : `Get ${Math.ceil(total * PASS)} right to pass. Practice a little and try again!`,
       `<section class="card empty-state"><div class="nsub-big">${passed ? '🎓' : '💪'}</div><h2>${again.length ? 'Lessons to practice' : 'You know every lesson!'}</h2><div class="mw-row">${again.map(l => btn(`lesson:${l.id}`, esc(l.title))).join('')}</div><div class="mw-row">${passed ? `<button type="button" class="primary-btn" data-certificate="${esc(name)}" data-group="${right} of ${total} right" data-why="for passing the">🏆 Get your certificate</button>` : ''}${btn('view:weekly', 'Back to the tests', !passed)}</div></section>`);
+  }
+
+  // ---------- Big thinker: 10 "think about it" questions from this level, one try each ----------
+  // Best scores are saved as { science: { e: 9 } }. The first perfect score at each level gives XP.
+  const THINK_KEY = 'numoraSubject_thinker', THINK_XP = 25;
+  const thinkQuestions = () => shuffle(lessonsFor(state().lv).flatMap(l => l.extra.map(([q, choices, a, exp]) => ({ q, choices: shuffle(choices), a, exp, lesson: l.title })))).slice(0, 10);
+  function thinkCard() {
+    const best = readJson(THINK_KEY, {})[subjectId]?.[state().lv];
+    return `<section class="card mw-home" data-big-thinker><span class="mw-flag" aria-hidden="true">🧠</span><div><h2>Big thinker quiz</h2><p>10 questions that make you think. One try each. Get all 10 right to win ${THINK_XP} XP!</p>${best >= 0 ? `<p>Best score: ${best} of 10${best === 10 ? ' ⭐' : ''}</p>` : ''}</div>${btn('go-think', 'Start thinking →')}</section>`;
+  }
+  function finishThink({ right, total, missed, lv }) {
+    const all = readJson(THINK_KEY, {}), mine = all[subjectId] ||= {}, old = mine[lv] || 0, prize = right === total && old < total;
+    mine[lv] = Math.max(old, right);
+    writeKey(THINK_KEY, JSON.stringify(all));
+    if (prize) window.setXpBalance?.(window.getXpBalance() + THINK_XP, 'Big thinker quiz');
+    const again = lessonsFor(lv).filter(l => missed.includes(l.title));
+    page('Results', 'NICE WORK', `Big thinker: ${right} of ${total}!`, right === total ? 'You got every question right!' : 'Get all 10 right to win the prize. The questions change each time!',
+      `<section class="card empty-state"><div class="nsub-big">${right === total ? '🏆' : '🧠'}</div>${prize ? `<h2>+${THINK_XP} XP</h2>` : ''}${again.length ? `<h2>Lessons to practice</h2><div class="mw-row">${again.map(l => btn(`lesson:${l.id}`, esc(l.title))).join('')}</div>` : ''}<div class="mw-row">${btn('go-think', 'Think again →', true)}${btn('view:home', 'Back to my learning')}</div></section>`);
   }
 
   // Runs something as if another subject was open, so its progress goes to the right place.
@@ -249,7 +269,7 @@
       page('My learning', `NUMORA ${sub().name.toUpperCase()}`, `${sub().icon} Welcome to Numora ${esc(sub().name)}`, sub().tagline,
         `${levelPicker(s)}<div class="nsub-home"><section class="card nsub-next">${main}</section><section class="card nsub-snap"><h3>Your ${esc(sub().name)} snapshot</h3><dl><div><dt>Answer accuracy</dt><dd>${s.a ? Math.round(s.c / s.a * 100) + '%' : '—'}</dd></div><div><dt>${esc(sub().name)} streak</dt><dd>${streakOf(s)} day${streakOf(s) === 1 ? '' : 's'}</dd></div><div><dt>Correct today</dt><dd>${today} of ${goal}</dd></div><div><dt>Lessons finished</dt><dd>${finished} of ${levelLessons.length}</dd></div></dl></section></div>${wordCard(s)}${dailyCard(s)}
         <div class="section-heading"><h2>${esc(LEVELS[s.lv])} lessons</h2>${btn('view:library', 'See all lessons')}</div>${grid(levelLessons, s)}
-        <div class="section-heading"><h2>More ways to learn</h2></div><div class="nsub-tools">${['lab', 'lab2', 'match', 'scramble', 'truth', 'hunt', 'cross', 'memo', 'cards', 'challenge', 'mixed', 'weekly', 'missed'].map(id => { const v = VIEWS.find(x => x[0] === id); return `<button type="button" class="card" data-nsub-do="view:${id}"><span>${v[1]}</span><strong>${esc(viewName(v))}</strong></button>`; }).join('')}</div>`);
+        ${thinkCard()}<div class="section-heading"><h2>More ways to learn</h2></div><div class="nsub-tools">${['lab', 'lab2', 'match', 'scramble', 'truth', 'hunt', 'cross', 'memo', 'cards', 'challenge', 'mixed', 'weekly', 'missed'].map(id => { const v = VIEWS.find(x => x[0] === id); return `<button type="button" class="card" data-nsub-do="view:${id}"><span>${v[1]}</span><strong>${esc(viewName(v))}</strong></button>`; }).join('')}</div>`);
     },
     library() {
       const s = state();
@@ -436,14 +456,14 @@
     const lesson = lessonById(id);
     if (!lesson) return;
     const done = Math.min(LESSON_LENGTH - 1, Number(state().p[id]) || 0);
-    quiz = { kind: 'lesson', id, title: lesson.title, total: LESSON_LENGTH, done, queue: questionsFor(lesson).slice(done), right: 0, tries: 0 };
+    quiz = { kind: 'lesson', id, title: lesson.title, total: LESSON_LENGTH, done, queue: questionsFor(lesson).slice(0, LESSON_LENGTH - done), right: 0, tries: 0 };
     renderQuestion();
   }
   function renderQuestion() {
     const q = quiz.queue[0], timed = quiz.kind === 'challenge';
     quiz.choice = null;
     quiz.answered = false;
-    const hints = !timed && quiz.kind !== 'weekly' && quiz.kind !== 'test' && q.choices.length > 2;
+    const hints = !timed && !ONE_TRY.includes(quiz.kind) && q.choices.length > 2;
     if (pageTitle) pageTitle.textContent = `${sub().name} · ${quiz.title}`;
     content.innerHTML = `<div class="page-wrap nsub-page"><div class="nsub-meta">${btn('quit', '← Leave')}${timed ? `<strong id="nsub-clock">${Math.max(0, Math.ceil((quiz.ends - Date.now()) / 1000))}s left</strong><span>Score: ${quiz.right}</span>` : `<span>Question ${quiz.done + 1} of ${quiz.total}</span>`}</div>${timed ? '' : bar(quiz.done / quiz.total * 100)}<section class="card nsub-question"><span class="skill-tag">${DATA[q.from || subjectId].icon} ${esc(q.lesson)}</span><h1>${esc(q.q)}</h1><div class="nsub-choices">${q.choices.map((c, i) => `<button type="button" aria-pressed="false" data-nsub-choice="${i}">${esc(q.term && q.a !== q.term ? cap(c) : c)}</button>`).join('')}</div><div class="nsub-feedback" role="status"></div>${timed ? '' : `<div class="nsub-row">${btn('check', 'Check answer', true)}${hints ? btn('hint', '💡 Hint') : ''}${readBtn()}</div>`}</section></div>`;
   }
@@ -479,8 +499,8 @@
       if (!ok) saveMistakes([{ q: q.q, choices: q.choices, a: q.a, exp: q.exp, lesson: q.from ? q.lesson.split(' · ').slice(1).join(' · ') : q.lesson, term: q.term, w: picked }, ...others]);
       else if (quiz.kind === 'mistakes' && others.length !== mistakes.length) saveMistakes(others);
     });
-    const oneTry = quiz.kind === 'weekly' || quiz.kind === 'test';
-    if (!ok && quiz.kind === 'test') quiz.missed.push(q.lesson);
+    const oneTry = ONE_TRY.includes(quiz.kind);
+    if (!ok) quiz.missed?.push(q.lesson);
 
     if (quiz.kind === 'challenge') {
       quiz.queue.shift();
@@ -510,6 +530,7 @@
     const finished = quiz;
     quiz = null;
     if (finished.kind === 'test') { finishTest(finished); return; }
+    if (finished.kind === 'think') { finishThink(finished); return; }
     if (finished.kind === 'weekly') { finishWeekly(finished.right, finished.total); return; }
     if (finished.kind === 'lesson') {
       const s = state();
@@ -1341,6 +1362,7 @@
       if (queue.length) { quiz = { kind: 'words', title: 'Words I missed', total: queue.length, done: 0, queue: shuffle(queue), right: 0, tries: 0 }; renderQuestion(); }
     } else if (name === 'print-words') printWords();
     else if (name === 'go-weekly') { quiz = { kind: 'weekly', title: 'Weekly mix', total: 12, done: 0, queue: weeklyQuestions(), right: 0, tries: 0 }; renderQuestion(); }
+    else if (name === 'go-think') { const queue = thinkQuestions(); quiz = { kind: 'think', title: 'Big thinker', total: queue.length, done: 0, queue, right: 0, tries: 0, missed: [], lv: state().lv }; renderQuestion(); }
     else if (name === 'go-test') { const queue = testQuestions(); quiz = { kind: 'test', title: 'Level test', total: queue.length, done: 0, queue, right: 0, tries: 0, missed: [], lv: state().lv }; renderQuestion(); }
     else if (name === 'go-challenge') startChallenge();
     else if (name === 'flip') { cards.flipped = !cards.flipped; renderCard(); content.querySelector('.nsub-flash')?.focus(); }

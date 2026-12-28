@@ -286,9 +286,10 @@
   const same = (map, en, es) => { if (!es) wrong.push(en); else if (!Object.hasOwn(map, en)) map[en] = es; };
   for (const [id, levels] of Object.entries(ES)) for (const [level, lessons] of Object.entries(levels)) {
     if (lessons.length !== DATA[id][level].length) wrong.push(`${id} ${level}`);
-    lessons.forEach(([title, desc, read, words, ...questions], i) => {
+    lessons.forEach(([title, desc, read, words, ...own], i) => {
       const lesson = DATA[id][level][i];
       if (!lesson) return;
+      const questions = [...own, ...(window.NUMORA_THINKING_SPANISH?.[`${id} ${level}${i}`] || [])];
       const [enTitle, enDesc, enRead, facts, extra = []] = lesson, list = words.split('|').map(x => x.split('~'));
       same(REST, enTitle, title); same(REST, enDesc, desc); same(REST, enRead, read);
       if (list.length !== facts.length || questions.length !== extra.length) wrong.push(enTitle);

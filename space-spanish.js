@@ -69,7 +69,15 @@
 
   const PARTS = { 'a nickname': 'un apodo', 'a motto': 'un lema', 'a picture color': 'un color para tu foto', 'a favorite subject': 'una materia favorita', 'a favorite number': 'un número favorito', 'a trophy': 'un trofeo' };
   const gradeEs = name => tr(name);
+  more.words({
+    'Big thinker quiz': 'Reto para pensar', 'Big thinker': 'Reto para pensar', 'Start thinking →': 'Empezar a pensar →', 'Think again →': 'Pensar otra vez →',
+    'You got every question right!': '¡Acertaste todas las preguntas!', 'Get all 10 right to win the prize. The questions change each time!': 'Acierta las 10 para ganar el premio. ¡Las preguntas cambian cada vez!'
+  });
   more.first([
+    [/^10 questions that make you think\. One try each\. Get all 10 right to win (\d+) XP!$/, n => `10 preguntas para pensar. Un intento en cada una. ¡Acierta las 10 para ganar ${n} XP!`],
+    [/^Big thinker: (\d+) of (\d+)!$/, (a, b) => `Reto para pensar: ¡${a} de ${b}!`],
+    [/^Best score: (\d+) of 10( ⭐)?$/, (a, star) => `Mejor puntaje: ${a} de 10${star || ''}`],
+    [/^(.+) · Big thinker$/, subject => `${tr(subject)} · Reto para pensar`],
     [/^Level test: (\d+) of (\d+)!$/, (a, b) => `Examen del nivel: ¡${a} de ${b}!`],
     [/^Level test: (.+)$/, subject => `Examen de ${tr(subject)}`],
     [/^(.+) · Level test$/, subject => `${tr(subject)} · Examen del nivel`],
