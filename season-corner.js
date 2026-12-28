@@ -10,25 +10,25 @@
     winter: {
       name: 'Winter', icon: '❄️', burst: ['❄️', '❄️', '⛄', '✨'], one: '⛄', things: 'snowmen', items: 'snowballs', pack: 'buckets',
       buddy: ['⛄', 'Flurry'],
-      says: ['What do snowmen eat for breakfast? Frosted flakes!', 'Most snowflakes have six sides. That’s a hexagon!', 'What do you call a snowman in July? A puddle!', 'Snow looks white, but the tiny ice crystals in it are clear.', 'What falls in winter but never gets hurt? Snow!', 'The first day of winter has the least daylight of the whole year.'],
+      says: ['What do snowmen eat for breakfast? Frosted flakes!', 'Most snowflakes have six sides. That’s a hexagon!', 'What do you call a snowman in July? A puddle!', 'Snow looks white, but the tiny ice crystals in it are clear.', 'What falls in winter but never gets hurt? Snow!', 'The first day of winter has the least daylight of the whole year.', 'How does a snowman get around? On an icicle!', 'Penguins can’t fly, but they are great swimmers.', 'What do you call an old snowman? Water!', 'Ice floats because it is less dense than water.', 'What do you get when you cross a snowman and a dog? Frostbite!', 'Polar bears have black skin under their fur.'],
       stickers: [['⛄', 'Snowman'], ['🐧', 'Penguin'], ['🧣', 'Scarf'], ['🛷', 'Sled'], ['☕', 'Hot cocoa'], ['🎿', 'Skis']]
     },
     spring: {
       name: 'Spring', icon: '🌸', burst: ['🌸', '🌷', '🌼', '🦋'], one: '🌷', things: 'tulips', items: 'seeds', pack: 'flower pots',
       buddy: ['🐝', 'Buzzy'],
-      says: ['What flower grows on your face? Tulips!', 'Honeybees build their honeycomb out of hexagons.', 'Can February March? No, but April May!', 'On the first day of spring, day and night are almost the same length.', 'What does a bee use to fix its hair? A honeycomb!', 'Lots of flowers have 3, 5 or 8 petals. Look for them outside!'],
+      says: ['What flower grows on your face? Tulips!', 'Honeybees build their honeycomb out of hexagons.', 'Can February March? No, but April May!', 'On the first day of spring, day and night are almost the same length.', 'What does a bee use to fix its hair? A honeycomb!', 'Lots of flowers have 3, 5 or 8 petals. Look for them outside!', 'What do you call a bee that can’t make up its mind? A maybe!', 'Butterflies taste with their feet.', 'What goes up when the rain comes down? An umbrella!', 'A rainbow is really a full circle, but the ground hides part of it.', 'Why are frogs so happy? They eat whatever bugs them!', 'Some ladybugs have lots of spots, and some have none at all.'],
       stickers: [['🌷', 'Tulip'], ['🐝', 'Bee'], ['🦋', 'Butterfly'], ['🐣', 'Chick'], ['🌈', 'Rainbow'], ['🐞', 'Ladybug']]
     },
     summer: {
       name: 'Summer', icon: '☀️', burst: ['☀️', '🍦', '🌴', '✨'], one: '🍦', things: 'ice creams', items: 'seashells', pack: 'pails',
       buddy: ['🦀', 'Sandy'],
-      says: ['Why don’t crabs share? Because they’re shellfish!', 'Crabs have ten legs, if you count the claws.', 'Why did the teacher wear sunglasses? Because the class was so bright!', 'More than one million Earths could fit inside the Sun.', 'What do elephants wear to the beach? Swimming trunks!', 'The first day of summer has the most daylight of the whole year.'],
+      says: ['Why don’t crabs share? Because they’re shellfish!', 'Crabs have ten legs, if you count the claws.', 'Why did the teacher wear sunglasses? Because the class was so bright!', 'More than one million Earths could fit inside the Sun.', 'What do elephants wear to the beach? Swimming trunks!', 'The first day of summer has the most daylight of the whole year.', 'Why did the Sun go to school? To get brighter!', 'Dolphins are mammals, so they come up to breathe air.', 'What kind of tree fits in your hand? A palm tree!', 'A watermelon is about 92% water.', 'What do you call a fish with no eye? Fsh!', 'Sunlight takes about 8 minutes to reach Earth.'],
       stickers: [['🍦', 'Ice cream'], ['🐬', 'Dolphin'], ['🍉', 'Watermelon'], ['🐚', 'Seashell'], ['🌴', 'Palm tree'], ['🌞', 'Sunshine']]
     },
     fall: {
       name: 'Fall', icon: '🍂', burst: ['🍂', '🍁', '🎃', '🌰'], one: '🎃', things: 'pumpkins', items: 'acorns', pack: 'baskets',
       buddy: ['🐿️', 'Nutmeg'],
-      says: ['How do you fix a broken pumpkin? With a pumpkin patch!', 'Leaves turn yellow and orange when their green color fades away.', 'What did the tree say to the wind? Leaf me alone!', 'Squirrels hide nuts in the fall so they can eat them in winter.', 'What do you get when you divide a pumpkin’s circumference by its diameter? Pumpkin pi!', 'On the first day of fall, day and night are almost the same length.'],
+      says: ['How do you fix a broken pumpkin? With a pumpkin patch!', 'Leaves turn yellow and orange when their green color fades away.', 'What did the tree say to the wind? Leaf me alone!', 'Squirrels hide nuts in the fall so they can eat them in winter.', 'What do you get when you divide a pumpkin’s circumference by its diameter? Pumpkin pi!', 'On the first day of fall, day and night are almost the same length.', 'Why did the scarecrow win a prize? He was outstanding in his field!', 'Owls can turn their heads about three quarters of the way around.', 'How do trees get on the computer? They log in!', 'Apples float because about a quarter of an apple is air.', 'What is a tree’s favorite drink? Root beer!', 'Pumpkins are fruits, because they have seeds inside.'],
       stickers: [['🎃', 'Pumpkin'], ['🍁', 'Maple leaf'], ['🦉', 'Owl'], ['🍎', 'Apple'], ['🌰', 'Chestnut'], ['🦔', 'Hedgehog']]
     }
   };

@@ -145,15 +145,19 @@
   }
   const whole = text => (Object.hasOwn(WORDS, text) ? WORDS[text] : find(text, LINES));
 
+  // The Spanish for a line, with the signs around it kept, or null when it isn't in these lists.
+  function known(text) {
+    const all = whole(text);
+    if (all) return all;
+    const [, before, words, after] = /^([^\p{L}\d]*)(.*?)([^\p{L}\d.!?:)%]*)$/u.exec(text) || [];
+    const es = words && words !== text ? whole(words) : null;
+    return es ? before + es + after : null;
+  }
+  // Other files add their pages here (pages-spanish.js).
+  window.numoraSpanishMore = { words: list => { for (const [en, es] of Object.entries(list)) if (!Object.hasOwn(WORDS, en)) WORDS[en] = es; }, lines: list => LINES.push(...list), find: known };
+
   window.numoraLessonSpanish = text => {
     const plain = String(text).replace(/\s+/g, ' ').trim();
-    if (plain.length >= 2 && plain.length <= 300) {
-      const all = whole(plain);
-      if (all) return all;
-      const [, before, words, after] = /^([^\p{L}\d]*)(.*?)([^\p{L}\d.!?:)%]*)$/u.exec(plain);
-      const es = words && words !== plain ? whole(words) : null;
-      if (es) return before + es + after;
-    }
-    return lesson ? lesson(text) : null;
+    return (plain.length >= 2 && plain.length <= 300 && known(plain)) || (lesson ? lesson(text) : null);
   };
 })();

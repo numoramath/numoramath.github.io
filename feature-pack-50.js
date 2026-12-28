@@ -126,7 +126,7 @@
         <section class="card fp-widget">
           <div class="fp-widget-head"><strong>⚡ Quick Mental Math</strong><button type="button" class="text-link" data-fp="new-warmup">New</button></div>
           <p class="fp-warmup-q">What is <strong id="fp-wa">${warmupA}</strong> × <strong id="fp-wb">${warmupB}</strong>?</p>
-          <div class="fp-inline-row"><input type="number" id="fp-warmup-in" class="fp-input-sm" placeholder="?"><button type="button" class="primary-btn" data-fp="check-warmup">Check (+5 XP)</button></div>
+          <div class="fp-inline-row"><input type="number" id="fp-warmup-in" aria-label="Your answer" class="fp-input-sm" placeholder="?"><button type="button" class="primary-btn" data-fp="check-warmup">Check (+5 XP)</button></div>
           <small id="fp-warmup-msg" class="fp-muted"></small>
         </section>
         <section class="card fp-widget">
@@ -215,7 +215,7 @@
     if (isSavedPage && !content.querySelector('.fp-saved-tools')) {
       const bar = document.createElement('div');
       bar.className = 'fp-saved-tools';
-      bar.innerHTML = `<input type="search" id="fp-saved-search" class="fp-input" placeholder="Search saved skills…">
+      bar.innerHTML = `<input type="search" id="fp-saved-search" aria-label="Search saved skills" class="fp-input" placeholder="Search saved skills…">
         <button type="button" class="secondary-btn" data-fp="clear-finished-saved">🧹 Remove finished</button>`;
       grid.before(bar);
     }
@@ -255,7 +255,7 @@
     if (pageTitle.textContent === 'My notes' && !content.querySelector('.fp-notes-quick')) {
       const box = document.createElement('section');
       box.className = 'card fp-notes-quick';
-      box.innerHTML = `<h3>Quick study note</h3><div class="fp-inline-row"><input type="text" id="fp-quick-note-in" class="fp-input" placeholder="Write a quick math reminder or formula…"><button type="button" class="primary-btn" data-fp="save-quick-note">Save note</button></div>`;
+      box.innerHTML = `<h3>Quick study note</h3><div class="fp-inline-row"><input type="text" id="fp-quick-note-in" aria-label="Quick study note" class="fp-input" placeholder="Write a quick math reminder or formula…"><button type="button" class="primary-btn" data-fp="save-quick-note">Save note</button></div>`;
       content.querySelector('.hero-row')?.after(box);
     }
     if (pageTitle.textContent === 'Custom quiz' && !content.querySelector('.fp-quiz-sprint')) {

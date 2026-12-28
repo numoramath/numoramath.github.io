@@ -7,8 +7,36 @@
     'A "jiffy" is an actual unit of time: 1/100th of a second!',
     '111,111,111 × 111,111,111 = 12,345,678,987,654,321.',
     'Every odd number has the letter "e" in its English spelling.',
-    '2 and 5 are the only prime numbers that end in 2 or 5.'
+    '2 and 5 are the only prime numbers that end in 2 or 5.',
+    'Zero is an even number.',
+    'A circle has more lines of symmetry than you could ever count.',
+    'Multiply any counting number by 9, then keep adding the digits. You always end at 9!',
+    'There are 1,440 minutes in a day.',
+    'There are 86,400 seconds in a day.',
+    'Forty is the only number whose English letters are in ABC order.',
+    'On most dice, the opposite sides add up to 7.',
+    'A googol is a 1 followed by 100 zeros.',
+    'If you add every number from 1 to 100, you get 5,050.',
+    'The digits of pi never end and never settle into a repeating pattern.',
+    'The equals sign was first used in a book in 1557.',
+    'A baker’s dozen is 13, not 12.',
+    '6 is a perfect number: its smaller factors 1, 2 and 3 add up to 6.',
+    '28 is a perfect number too: 1 + 2 + 4 + 7 + 14 = 28.',
+    '2 is the only prime number that is even.',
+    'A classic soccer ball has 12 pentagons and 20 hexagons.',
+    'The three angles of any flat triangle add up to 180°.',
+    'In the Fibonacci numbers 1, 1, 2, 3, 5, 8, each one is the sum of the two before it.',
+    'Add odd numbers in order and you get squares: 1 + 3 + 5 = 9 = 3 × 3.',
+    'A leap year has 366 days.',
+    '111 × 111 = 12,321. It reads the same forward and backward!',
+    'In a group of 23 people, there’s about a 50% chance that two share a birthday.',
+    'A regular sudoku has 81 squares.',
+    '37 × 3 = 111, 37 × 6 = 222 and 37 × 9 = 333.',
+    'Ten million seconds is almost 116 days.',
+    'A cube has 6 faces, 8 corners and 12 edges.'
   ];
+
+  let factAt = 0;
 
   function applyPlusVars() {
     document.body.dataset.bgPattern = localStorage.getItem('numoraBgPattern') || 'none';
@@ -46,7 +74,8 @@
     if (!wrap || !content.querySelector('.dashboard-grid') || wrap.querySelector('.fpp-home-row')) return;
     const today = localDateKey();
     const spunToday = localStorage.getItem('numoraLastSpinDate') === today;
-    const fact = MATH_FACTS[new Date().getDate() % MATH_FACTS.length];
+    factAt = new Date().getDate() % MATH_FACTS.length;
+    const fact = MATH_FACTS[factAt];
     const row = document.createElement('div');
     row.className = 'fpp-home-row';
     row.innerHTML = `
@@ -62,8 +91,9 @@
         <div>
           <span class="eyebrow">🧠 MATH FACT OF THE DAY</span>
           <h3>Did you know?</h3>
-          <small>${fact}</small>
+          <small role="status">${fact}</small>
         </div>
+        <button type="button" class="secondary-btn" data-fpp-fact>Another fact</button>
       </section>`;
     const anchor = wrap.querySelector('.fp30-daily-challenge') || wrap.querySelector('.dashboard-grid');
     anchor?.after(row);
@@ -203,6 +233,13 @@
   document.addEventListener('click', event => {
     const target = event.target instanceof Element ? event.target : null;
     if (!target) return;
+
+    const factButton = target.closest('[data-fpp-fact]');
+    if (factButton) {
+      factAt = (factAt + 1) % MATH_FACTS.length;
+      factButton.parentElement.querySelector('small').textContent = MATH_FACTS[factAt];
+      return;
+    }
 
     if (target.closest('[data-fpp-blitz]')) {
       openBlitzModal();

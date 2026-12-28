@@ -88,16 +88,16 @@
     if (!body) return;
     if (tab === 'converters') {
       body.innerHTML = `
-        <div class="n200-mini-card"><strong>🌡 °C → °F</strong><div class="n200-mini-row"><input type="number" id="n200-c" value="20"><span>°C = <b id="n200-f">68</b> °F</span></div></div>
-        <div class="n200-mini-card"><strong>📏 cm → in</strong><div class="n200-mini-row"><input type="number" id="n200-cm" value="10"><span>cm = <b id="n200-in">3.94</b> in</span></div></div>
-        <div class="n200-mini-card"><strong>⚖ kg → lb</strong><div class="n200-mini-row"><input type="number" id="n200-kg" value="5"><span>kg = <b id="n200-lb">11.02</b> lb</span></div></div>
-        <div class="n200-mini-card"><strong>⏱ hr → min</strong><div class="n200-mini-row"><input type="number" id="n200-hr" value="2"><span>hr = <b id="n200-min">120</b> min</span></div></div>`;
+        <div class="n200-mini-card"><strong>🌡 °C → °F</strong><div class="n200-mini-row"><input type="number" id="n200-c" aria-label="Degrees Celsius" value="20"><span>°C = <b id="n200-f">68</b> °F</span></div></div>
+        <div class="n200-mini-card"><strong>📏 cm → in</strong><div class="n200-mini-row"><input type="number" id="n200-cm" aria-label="Centimeters" value="10"><span>cm = <b id="n200-in">3.94</b> in</span></div></div>
+        <div class="n200-mini-card"><strong>⚖ kg → lb</strong><div class="n200-mini-row"><input type="number" id="n200-kg" aria-label="Kilograms" value="5"><span>kg = <b id="n200-lb">11.02</b> lb</span></div></div>
+        <div class="n200-mini-card"><strong>⏱ hr → min</strong><div class="n200-mini-row"><input type="number" id="n200-hr" aria-label="Hours" value="2"><span>hr = <b id="n200-min">120</b> min</span></div></div>`;
     } else if (tab === 'calculators') {
       body.innerHTML = `
-        <div class="n200-mini-card"><strong>% Percent of Number</strong><div class="n200-mini-row"><input type="number" id="n200-p" value="25">% of <input type="number" id="n200-n" value="80"> = <b id="n200-po">20</b></div></div>
-        <div class="n200-mini-card"><strong>⬜ Rectangle Area</strong><div class="n200-mini-row"><input type="number" id="n200-rw" value="6">×<input type="number" id="n200-rh" value="4"> = <b id="n200-ra">24</b></div></div>
-        <div class="n200-mini-card"><strong>△ Triangle Area</strong><div class="n200-mini-row"><input type="number" id="n200-tb" value="10">×<input type="number" id="n200-th" value="6">÷2 = <b id="n200-ta">30</b></div></div>
-        <div class="n200-mini-card"><strong>² Square &amp; Root</strong><div class="n200-mini-row"><input type="number" id="n200-sq" value="9"><span>x²=<b id="n200-sq2">81</b> √=<b id="n200-sqr">3</b></span></div></div>`;
+        <div class="n200-mini-card"><strong>% Percent of Number</strong><div class="n200-mini-row"><input type="number" id="n200-p" aria-label="Percent" value="25">% of <input type="number" id="n200-n" aria-label="Number" value="80"> = <b id="n200-po">20</b></div></div>
+        <div class="n200-mini-card"><strong>⬜ Rectangle Area</strong><div class="n200-mini-row"><input type="number" id="n200-rw" aria-label="Rectangle width" value="6">×<input type="number" id="n200-rh" aria-label="Rectangle height" value="4"> = <b id="n200-ra">24</b></div></div>
+        <div class="n200-mini-card"><strong>△ Triangle Area</strong><div class="n200-mini-row"><input type="number" id="n200-tb" aria-label="Triangle base" value="10">×<input type="number" id="n200-th" aria-label="Triangle height" value="6">÷2 = <b id="n200-ta">30</b></div></div>
+        <div class="n200-mini-card"><strong>² Square &amp; Root</strong><div class="n200-mini-row"><input type="number" id="n200-sq" aria-label="Number to square" value="9"><span>x²=<b id="n200-sq2">81</b> √=<b id="n200-sqr">3</b></span></div></div>`;
     } else {
       const xp = Number(localStorage.getItem('numoraXP') || 0);
       const life = Number(localStorage.getItem('numoraLifetimeXP') || xp);

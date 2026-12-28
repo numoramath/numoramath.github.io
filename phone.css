@@ -36,6 +36,12 @@
   .topbar :is(.topbar-more, .header-btn) { min-height: 42px; }
   .page-wrap { padding: 20px 16px; }
 
+  #app-content .mistake-insight-copy { flex-basis: 200px; }
+  /* Room for a finger on the small buttons and boxes. */
+  #app-content :is(.fp-chip, .graph-point-chip, [data-n200-tab]) { min-height: 38px; padding-inline: 13px; }
+  #app-content :is(input:not([type=checkbox], [type=radio], [type=range], [type=color]), select) { min-height: 42px; }
+  #app-content button.text-link { min-height: 40px; }
+
   /* Phones zoom in on text boxes with small letters, and then the page looks broken. */
   :is(#app-content, .utility-modal, .modal-backdrop, dialog) :is(input:not([type=checkbox], [type=radio], [type=range], [type=color]), select, textarea) { font-size: 16px; }
 }

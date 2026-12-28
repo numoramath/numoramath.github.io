@@ -12,4 +12,4 @@
 .weekly-goal-card .progress-line{margin-top:12px}
 .weekly-goal-status{min-height:22px;margin:12px 0 0;color:var(--muted,#667085);font-size:14px}
 [data-theme="dark"] .weekly-goal-day.is-practiced{border-color:#285f50;background:#203d38;color:#8fe0c0}
-@media(max-width:540px){.weekly-goal-card{padding:18px 14px}.weekly-goal-days{gap:5px}.weekly-goal-day{min-height:48px;border-radius:9px}.weekly-goal-day small{font-size:10px}.weekly-goal-card .daily-goal-choices{gap:6px}.weekly-goal-card .daily-goal-choices button{padding:8px 9px}}
+@media(max-width:540px){.weekly-goal-card{padding:18px 14px}.weekly-goal-days{gap:5px}.weekly-goal-day{min-height:48px;border-radius:9px}.weekly-goal-day small{font-size:11.5px}.weekly-goal-card .daily-goal-choices{gap:6px}.weekly-goal-card .daily-goal-choices button{padding:8px 9px}}

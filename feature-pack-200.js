@@ -179,7 +179,7 @@
             <div class="fp200-mode-pills">${challengeModes.map((m, i) => `<button type="button" class="fp-chip ${i===activeModeIdx?'active':''}" data-fp200-mode="${i}">${esc(m.label)}</button>`).join('')}</div>
             <div class="fp-inline-row" style="margin-top:10px">
               <strong class="fp-warmup-q" id="fp200-mp">${esc(modePrompt)} =</strong>
-              <input type="number" step="any" id="fp200-ma" class="fp-input-sm" placeholder="?">
+              <input type="number" step="any" id="fp200-ma" aria-label="Your answer" class="fp-input-sm" placeholder="?">
               <button type="button" class="primary-btn" data-fp200="check-mode">Go (+5 XP)</button>
             </div>
           </div>

@@ -15,7 +15,12 @@ body[data-theme="dark"] { --violet-text: color-mix(in srgb, var(--violet) 32%, #
 .fp200-combo { color: #8a4a10; }
 body:not([data-theme="dark"]) .good { color: #0b7259; }
 
+small { font-size: max(.8333em, 11.5px); }
+[data-fpp-fact] { font: inherit; font-weight: 700; }
 /* These were always white, even in dark themes. */
+body[data-theme="dark"] { --surface-soft: var(--wash); }
+body[data-theme="dark"] .nsub-page .skill-tag { color: color-mix(in srgb, var(--violet) 30%, #fff); }
+.mistake-card h2 { overflow-wrap: anywhere; }
 .quick-warmup-card, .practice-queue-count, .nav-item em { background: color-mix(in srgb, var(--violet) 14%, var(--paper)); }
 .practice-queue-count, .nav-item em { color: var(--violet-text); }
 body[data-theme="dark"] .sidebar .nav-item { color: var(--muted); }

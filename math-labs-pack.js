@@ -130,13 +130,13 @@
       numoraPaint(root, `<div class="page-wrap ml-page"><div class="hero-row"><div><span class="eyebrow">LINEAR ALGEBRA</span><h1>2×2 Matrix calculator</h1><p>Add, subtract, multiply 2×2 matrices and check determinants.</p></div></div>
       <section class="card ml-card">
         <div class="ml-matrix-row">
-          <div><h3>Matrix A</h3><div class="ml-matrix-grid">${['a11','a12','a21','a22'].map(k => `<input type="number" value="${m[k]}" data-ml="matrix:${k}">`).join('')}</div><small>det(A) = ${detA} ${detA === 0 ? '(Singular)' : '(Invertible)'}</small></div>
+          <div><h3>Matrix A</h3><div class="ml-matrix-grid">${['a11','a12','a21','a22'].map(k => `<input type="number" value="${m[k]}" aria-label="Matrix ${k[0].toUpperCase()}, row ${k[1]}, column ${k[2]}" data-ml="matrix:${k}">`).join('')}</div><small>det(A) = ${detA} ${detA === 0 ? '(Singular)' : '(Invertible)'}</small></div>
           <div class="ml-matrix-ops">
             <button type="button" class="secondary-btn ${m.op==='add'?'active':''}" data-ml-op="add">A + B</button>
             <button type="button" class="secondary-btn ${m.op==='sub'?'active':''}" data-ml-op="sub">A − B</button>
             <button type="button" class="secondary-btn ${m.op==='mul'?'active':''}" data-ml-op="mul">A × B</button>
           </div>
-          <div><h3>Matrix B</h3><div class="ml-matrix-grid">${['b11','b12','b21','b22'].map(k => `<input type="number" value="${m[k]}" data-ml="matrix:${k}">`).join('')}</div></div>
+          <div><h3>Matrix B</h3><div class="ml-matrix-grid">${['b11','b12','b21','b22'].map(k => `<input type="number" value="${m[k]}" aria-label="Matrix ${k[0].toUpperCase()}, row ${k[1]}, column ${k[2]}" data-ml="matrix:${k}">`).join('')}</div></div>
           <div class="ml-matrix-res"><h3>Result</h3><div class="ml-matrix-out"><span>${r11}</span><span>${r12}</span><span>${r21}</span><span>${r22}</span></div></div>
         </div>
       </section></div>`);
