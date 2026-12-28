@@ -393,6 +393,8 @@
       }
     } catch (error) {
       clerkFailed = true;
+      // A half-loaded Clerk can't end the log in, so logging out must not look like it worked.
+      if (window.numoraClerkState !== 'ready') clerk = null;
       window.numoraClerkState = 'failed';
       modalBody.innerHTML = previousMarkup;
       const errorBox = modalBody.querySelector('#auth-error');

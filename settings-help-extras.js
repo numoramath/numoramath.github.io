@@ -217,8 +217,8 @@
     { k:'numoraHighlightUnfinished', cat:'practice', type:'check', label:'Highlight unfinished lessons in Skill library', def:'false' },
     { k:'numoraCenterQuestions', cat:'practice', type:'check', label:'Center-align lesson questions', def:'false' },
     { k:'numoraMaskAnswer', cat:'privacy', type:'check', label:'Mask typed answer characters', def:'false' },
-    { k:'numoraConfirmLogout', cat:'privacy', type:'check', label:'Confirm before logging out', def:'false' },
-    { k:'numoraAutoLogoutMinutes', cat:'privacy', type:'select', label:'Auto-logout after inactivity', opts:[['0','Off'],['15','15 minutes'],['30','30 minutes'],['60','60 minutes']] }
+    { k:'numoraConfirmLogout', cat:'privacy', type:'check', label:'Confirm before logging out', def:'false', safe:true },
+    { k:'numoraAutoLogoutMinutes', cat:'privacy', type:'select', label:'Auto-logout after inactivity', safe:true, opts:[['0','Off'],['5','5 minutes'],['15','15 minutes'],['30','30 minutes'],['60','60 minutes']] }
   ];
 
   const coreSettingKeys = [
@@ -366,6 +366,20 @@
       </label>
     </div>`;
 
+    const awayMinutes = localStorage.getItem('numoraAutoLogoutMinutes') || '0';
+    const safeHtml = `<div class="answer-setting" data-setting-cat="privacy">
+      <strong>${es ? '🔒 Protege tu cuenta' : '🔒 Keep my account safe'}</strong>
+      <p>${es ? '¿Otras personas usan este dispositivo? Numora puede cerrar tu sesión cuando te vayas, aunque cierres la página.' : 'Do other people use this device? Numora can log you out when you’re away, even if you close the page.'}</p>
+      <label class="setting-row">${es ? 'Cerrar mi sesión si no estoy' : 'Log me out when I’m away'}
+        <select data-extra-setting="numoraAutoLogoutMinutes">${[['0', es ? 'Nunca' : 'Never'], ['5'], ['15'], ['30'], ['60']].map(([v, name]) => `<option value="${v}" ${awayMinutes === v ? 'selected' : ''}>${name || `${es ? 'Después de' : 'After'} ${v} ${es ? 'minutos' : 'minutes'}`}</option>`).join('')}</select>
+      </label>
+      <label class="setting-check">
+        <input type="checkbox" data-extra-setting="numoraConfirmLogout" ${localStorage.getItem('numoraConfirmLogout') === 'true' ? 'checked' : ''}>
+        <span>${es ? 'Preguntar antes de cerrar sesión' : 'Ask me before logging out'}</span>
+      </label>
+      ${localStorage.getItem('numoraActiveEmail') ? `<button type="button" class="secondary-btn" style="margin-top:10px" data-safe-logout>${es ? 'Cerrar sesión ahora' : 'Log out now'}</button>` : ''}
+    </div>`;
+
     const voiceHtml = !window.numoraVoice ? '' : `<div class="answer-setting" data-setting-cat="audio">
       <strong>${es ? '🔊 Voz' : '🔊 Voice'}</strong>
       <label class="setting-row">${es ? 'Elige una voz' : 'Choose a voice'}
@@ -464,7 +478,7 @@
       privacy: 'Privacy & Shortcuts', data: 'Data & Profile'
     };
     const extra50Html = Object.entries(catMap).map(([catId, catTitle]) => {
-      const rows = extra50Schema.filter(item => item.cat === catId).map(item => {
+      const rows = extra50Schema.filter(item => item.cat === catId && !item.safe).map(item => {
         const cur = localStorage.getItem(item.k);
         if (item.type === 'check') {
           const checked = cur !== null ? cur === 'true' : item.def === 'true';
@@ -477,7 +491,7 @@
       return `<div class="answer-setting" data-setting-cat="${catId}"><strong>${esc(catTitle)}</strong>${rows}${extraBtn}</div>`;
     }).join('');
 
-    panel.insertAdjacentHTML('beforeend', profileHtml + voiceHtml + accentHtml + extraPrefsHtml + extra50Html + dataSummaryHtml + backupAndResetHtml);
+    panel.insertAdjacentHTML('beforeend', safeHtml + profileHtml + voiceHtml + accentHtml + extraPrefsHtml + extra50Html + dataSummaryHtml + backupAndResetHtml);
 
     // Tag existing core setting sections by category for the category filter buttons
     panel.querySelectorAll('.answer-setting:not([data-setting-cat])').forEach(sec => {
@@ -674,6 +688,11 @@
       } else {
         window.showToast?.(isEs() ? 'Código secreto no encontrado. Termina 15 lecciones en un grado primero.' : 'Secret code not found. Finish 15 lessons in a grade to unlock your Treasure Box!');
       }
+      return;
+    }
+
+    if (target.closest('[data-safe-logout]')) {
+      document.querySelector('.logout-btn:not(.hidden)')?.click();
       return;
     }
 

@@ -186,7 +186,7 @@
   document.addEventListener('click', event => {
     const logoutBtn = event.target instanceof Element ? event.target.closest('.logout-btn') : null;
     if (!logoutBtn) return;
-    if (localStorage.getItem('numoraConfirmLogout') === 'true') {
+    if (localStorage.getItem('numoraConfirmLogout') === 'true' && !window.numoraAutoLoggingOut) {
       if (!window.confirm('Are you sure you want to log out?')) {
         event.preventDefault();
         event.stopImmediatePropagation();
@@ -200,20 +200,7 @@
     if (pw) { pw.value = ''; pw.type = 'password'; }
   }, true);
 
-  // Idle auto-logout timer
-  let lastActivity = Date.now();
-  ['click', 'keydown', 'mousemove', 'touchstart'].forEach(ev => {
-    document.addEventListener(ev, () => { lastActivity = Date.now(); }, { passive: true });
-  });
-  setInterval(() => {
-    const mins = Number(localStorage.getItem('numoraAutoLogoutMinutes') || 0);
-    if (!mins || !localStorage.getItem('numoraUser')) return;
-    if (Date.now() - lastActivity >= mins * 60 * 1000) {
-      lastActivity = Date.now();
-      logSecurityEvent('Auto-logout (idle)', `${mins}m`);
-      document.querySelector('.logout-btn:not(.hidden)')?.click();
-    }
-  }, 15000);
+  // Logging out after being away is in idle-logout.js.
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ensureAuthSecurityUI);
   else ensureAuthSecurityUI();
