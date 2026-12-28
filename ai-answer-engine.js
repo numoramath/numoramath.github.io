@@ -909,7 +909,7 @@
     }
 
     // GCF / LCM
-    const gcfLcm = q.match(/\b(gcf|gcd|greatest common factor|greatest common divisor|lcm|least common multiple)\b\D*((?:\d+\s*(?:,|and)?\s*){2,})/i);
+    const gcfLcm = q.match(/\b(gcf|gcd|greatest common factor|greatest common divisor|lcm|least common multiple)\b\D*((?:\d+\s*(?:,\s*and\b|,|and\b|&)?\s*){2,})/i);
     if (gcfLcm) {
       const isLcm = /lcm|least common multiple/i.test(gcfLcm[1]);
       const nums = gcfLcm[2].match(/\d+/g)?.map(Number) || [];
@@ -945,7 +945,7 @@
     }
 
     // Compare numbers
-    const cmpNums = q.match(/which\s+(?:number\s+)?is\s+(bigger|larger|greater|smaller)\D*(-?\d+(?:\.\d+)?)\s+(?:or|and)\s+(-?\d+(?:\.\d+)?)/i);
+    const cmpNums = q.match(/which\s+(?:number\s+)?is\s+(bigger|larger|greater|smaller)\D*?(-?\d+(?:\.\d+)?)\s+(?:or|and)\s+(-?\d+(?:\.\d+)?)/i);
     if (cmpNums) {
       const wantSmall = /smaller/i.test(cmpNums[1]);
       const a = Number(cmpNums[2]), b = Number(cmpNums[3]);
@@ -954,7 +954,7 @@
     }
 
     // Statistics: mean/average, median, mode, range
-    const stats = q.match(/\b(mean|average|median|mode|range)\b\D*((?:-?\d+(?:\.\d+)?\s*(?:,|and)?\s*){2,})/i);
+    const stats = q.match(/\b(mean|average|median|mode|range)\b\D*?((?:-?\d+(?:\.\d+)?\s*(?:,\s*and\b|,|and\b|&)?\s*){2,})/i);
     if (stats) {
       const kind = stats[1].toLowerCase();
       const vals = stats[2].match(/-?\d+(?:\.\d+)?/g)?.map(Number) || [];

@@ -56,7 +56,7 @@
     'Add a name and a date.': 'Agrega un nombre y una fecha.', 'Break is over. Ready to focus?': 'Se acabó el descanso. ¿Listo para concentrarte?', 'Ding! Your timer is done.': '¡Din! Tu temporizador terminó.', 'Homework done!': '¡Deberes terminados!', 'Pick 1 to 50 lessons and write a reward.': 'Elige de 1 a 50 lecciones y escribe un premio.', 'Rest your eyes. Look at something far away for 20 seconds.': 'Descansa los ojos. Mira algo lejano durante 20 segundos.',
     // Today's plan and the weekly mix
     'A LITTLE OF EVERYTHING': 'UN POCO DE TODO', 'Picked from Math and all your other subjects. A new plan comes every day.': 'Elegido de Matemáticas y de tus otras materias. Cada día hay un plan nuevo.', 'Play the Weekly mix with every subject': 'Juega la mezcla semanal con todas las materias', '🎉 Plan finished! See you tomorrow': '🎉 ¡Plan terminado! Hasta mañana', 'EVERY LESSON AT ONCE': 'TODAS LAS LECCIONES A LA VEZ',
-    'Grade test': 'Examen del grado', 'Start the test →': 'Empezar el examen →', 'Lessons to practice': 'Lecciones para practicar', 'You know every lesson!': '¡Sabes todas las lecciones!', 'Back to the tests': 'Volver a los exámenes', '🔊 Read to me': '🔊 Leer en voz alta',
+    'Grade test': 'Examen del grado', 'Level test': 'Examen del nivel', 'You passed the test!': '¡Aprobaste el examen!', 'Start the test →': 'Empezar el examen →', 'Lessons to practice': 'Lecciones para practicar', 'You know every lesson!': '¡Sabes todas las lecciones!', 'Back to the tests': 'Volver a los exámenes', '🔊 Read to me': '🔊 Leer en voz alta',
     // Progress, notes and other pages
     'Try a little practice today to start a new streak.': 'Practica un poco hoy para empezar otra racha.', '🖨 Print / Save PDF': '🖨 Imprimir o guardar PDF', 'Show more numbers': 'Mostrar más números', 'Grade lesson progress': 'Progreso de las lecciones del grado',
     'Your learning circle': 'Tu círculo de aprendizaje', 'Compare your progress with your own best results on this device.': 'Compara tu progreso con tus mejores resultados en este dispositivo.', 'Keep practicing to beat your personal best.': 'Sigue practicando para superar tu mejor marca.',
@@ -70,6 +70,10 @@
   const PARTS = { 'a nickname': 'un apodo', 'a motto': 'un lema', 'a picture color': 'un color para tu foto', 'a favorite subject': 'una materia favorita', 'a favorite number': 'un número favorito', 'a trophy': 'un trofeo' };
   const gradeEs = name => tr(name);
   more.first([
+    [/^Level test: (\d+) of (\d+)!$/, (a, b) => `Examen del nivel: ¡${a} de ${b}!`],
+    [/^Level test: (.+)$/, subject => `Examen de ${tr(subject)}`],
+    [/^(.+) · Level test$/, subject => `${tr(subject)} · Examen del nivel`],
+    [/^(\d+) questions from every (.+) lesson\. At the end you see what to practice\. Get (\d+) right for a certificate!$/, (a, level, b) => `${a} preguntas de todas las lecciones de ${tr(level).toLowerCase()}. Al final ves qué practicar. ¡Acierta ${b} para ganar un certificado!`],
     [/^Grade test: (\d+) of (\d+)!$/, (a, b) => `Examen del grado: ¡${a} de ${b}!`],
     [/^Grade test: (.+)$/, grade => `Examen de ${gradeEs(grade)}`],
     [/^One question from each of your (\d+) lessons\. At the end you see what to practice\. Get (\d+) right for a certificate!$/, (a, b) => `Una pregunta de cada una de tus ${a} lecciones. Al final ves qué practicar. ¡Acierta ${b} para ganar un certificado!`],

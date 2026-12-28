@@ -149,6 +149,23 @@
     return shuffle(lessonsFor(state().lv).flatMap(questionsFor)).slice(0, count);
   }
 
+  // ---------- level test: 3 questions from each lesson of this level, one try each ----------
+  // Best scores are saved as { science: { e: [best, times finished] } }.
+  const TEST_KEY = 'numoraSubject_levelTest', PASS = 0.8;
+  const testQuestions = () => lessonsFor(state().lv).flatMap(lesson => questionsFor(lesson).slice(0, 3));
+  function testCard() {
+    const lv = state().lv, total = lessonsFor(lv).length * 3, [best, times] = readJson(TEST_KEY, {})[subjectId]?.[lv] || [];
+    return `<section class="card mw-home" data-level-test><span class="mw-flag" aria-hidden="true">🎓</span><div><h2>Level test: ${esc(sub().name)}</h2><p>${total} questions from every ${LEVELS[lv]} lesson. At the end you see what to practice. Get ${Math.ceil(total * PASS)} right for a certificate!</p>${times ? `<p>Best score: ${best} of ${total} · Tests finished: ${times}</p>` : ''}</div>${btn('go-test', 'Start the test →')}</section>`;
+  }
+  function finishTest({ right, total, missed, lv }) {
+    const all = readJson(TEST_KEY, {}), mine = all[subjectId] ||= {}, [best = 0, times = 0] = mine[lv] || [], passed = right >= Math.ceil(total * PASS);
+    mine[lv] = [Math.max(best, right), times + 1];
+    writeKey(TEST_KEY, JSON.stringify(all));
+    const again = lessonsFor(lv).filter(l => missed.includes(l.title)), name = `${sub().name} ${LEVELS[lv]} test`;
+    page('Results', 'NICE WORK', `Level test: ${right} of ${total}!`, passed ? 'You passed the test!' : `Get ${Math.ceil(total * PASS)} right to pass. Practice a little and try again!`,
+      `<section class="card empty-state"><div class="nsub-big">${passed ? '🎓' : '💪'}</div><h2>${again.length ? 'Lessons to practice' : 'You know every lesson!'}</h2><div class="mw-row">${again.map(l => btn(`lesson:${l.id}`, esc(l.title))).join('')}</div><div class="mw-row">${passed ? `<button type="button" class="primary-btn" data-certificate="${esc(name)}" data-group="${right} of ${total} right" data-why="for passing the">🏆 Get your certificate</button>` : ''}${btn('view:weekly', 'Back to the tests', !passed)}</div></section>`);
+  }
+
   // Runs something as if another subject was open, so its progress goes to the right place.
   function inSubject(id, run) {
     const now = subjectId;
@@ -285,7 +302,7 @@
     weekly() {
       const saved = readJson(WEEKLY_KEY, {}), done = saved.w === weekKey();
       page('Weekly mix', 'EVERY SUBJECT AT ONCE', 'Weekly mix', '12 questions: 2 from each subject, at the level you picked there. Your first try each week is the one that counts.',
-        `<section class="card empty-state"><div class="nsub-big">🏁</div><h2>${done ? `This week: ${saved.s} of 12` : 'You haven’t played this week'}</h2><p>${saved.n ? `Best score: ${saved.best} of 12 · Weeks played: ${saved.n}` : 'Every question gets one try, so take your time.'}</p>${btn('go-weekly', done ? 'Play again for practice →' : 'Start the weekly mix →', true)}</section>${window.numoraWeeks.chart(saved, 12)}`);
+        `<section class="card empty-state"><div class="nsub-big">🏁</div><h2>${done ? `This week: ${saved.s} of 12` : 'You haven’t played this week'}</h2><p>${saved.n ? `Best score: ${saved.best} of 12 · Weeks played: ${saved.n}` : 'Every question gets one try, so take your time.'}</p>${btn('go-weekly', done ? 'Play again for practice →' : 'Start the weekly mix →', true)}</section>${testCard()}${window.numoraWeeks.chart(saved, 12)}`);
     },
     progress() {
       const s = state(), total = allLessons().length;
@@ -426,7 +443,7 @@
     const q = quiz.queue[0], timed = quiz.kind === 'challenge';
     quiz.choice = null;
     quiz.answered = false;
-    const hints = !timed && quiz.kind !== 'weekly' && q.choices.length > 2;
+    const hints = !timed && quiz.kind !== 'weekly' && quiz.kind !== 'test' && q.choices.length > 2;
     if (pageTitle) pageTitle.textContent = `${sub().name} · ${quiz.title}`;
     content.innerHTML = `<div class="page-wrap nsub-page"><div class="nsub-meta">${btn('quit', '← Leave')}${timed ? `<strong id="nsub-clock">${Math.max(0, Math.ceil((quiz.ends - Date.now()) / 1000))}s left</strong><span>Score: ${quiz.right}</span>` : `<span>Question ${quiz.done + 1} of ${quiz.total}</span>`}</div>${timed ? '' : bar(quiz.done / quiz.total * 100)}<section class="card nsub-question"><span class="skill-tag">${DATA[q.from || subjectId].icon} ${esc(q.lesson)}</span><h1>${esc(q.q)}</h1><div class="nsub-choices">${q.choices.map((c, i) => `<button type="button" aria-pressed="false" data-nsub-choice="${i}">${esc(q.term && q.a !== q.term ? cap(c) : c)}</button>`).join('')}</div><div class="nsub-feedback" role="status"></div>${timed ? '' : `<div class="nsub-row">${btn('check', 'Check answer', true)}${hints ? btn('hint', '💡 Hint') : ''}${readBtn()}</div>`}</section></div>`;
   }
@@ -462,7 +479,8 @@
       if (!ok) saveMistakes([{ q: q.q, choices: q.choices, a: q.a, exp: q.exp, lesson: q.from ? q.lesson.split(' · ').slice(1).join(' · ') : q.lesson, term: q.term, w: picked }, ...others]);
       else if (quiz.kind === 'mistakes' && others.length !== mistakes.length) saveMistakes(others);
     });
-    const oneTry = quiz.kind === 'weekly';
+    const oneTry = quiz.kind === 'weekly' || quiz.kind === 'test';
+    if (!ok && quiz.kind === 'test') quiz.missed.push(q.lesson);
 
     if (quiz.kind === 'challenge') {
       quiz.queue.shift();
@@ -491,6 +509,7 @@
     if (quiz.done < quiz.total) { renderQuestion(); return; }
     const finished = quiz;
     quiz = null;
+    if (finished.kind === 'test') { finishTest(finished); return; }
     if (finished.kind === 'weekly') { finishWeekly(finished.right, finished.total); return; }
     if (finished.kind === 'lesson') {
       const s = state();
@@ -1322,6 +1341,7 @@
       if (queue.length) { quiz = { kind: 'words', title: 'Words I missed', total: queue.length, done: 0, queue: shuffle(queue), right: 0, tries: 0 }; renderQuestion(); }
     } else if (name === 'print-words') printWords();
     else if (name === 'go-weekly') { quiz = { kind: 'weekly', title: 'Weekly mix', total: 12, done: 0, queue: weeklyQuestions(), right: 0, tries: 0 }; renderQuestion(); }
+    else if (name === 'go-test') { const queue = testQuestions(); quiz = { kind: 'test', title: 'Level test', total: queue.length, done: 0, queue, right: 0, tries: 0, missed: [], lv: state().lv }; renderQuestion(); }
     else if (name === 'go-challenge') startChallenge();
     else if (name === 'flip') { cards.flipped = !cards.flipped; renderCard(); content.querySelector('.nsub-flash')?.focus(); }
     else if (name === 'card') { if (arg === 'yes') cards.known++; cards.i++; cards.flipped = false; renderCard(); }
