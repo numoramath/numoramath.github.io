@@ -33,8 +33,9 @@
       if (typeof openPanel !== 'function') throw new Error('The Clerk sign-in panel did not load.');
       // Only one panel at a time, so Log in never covers Sign up.
       if (mode === 'signUp') clerk.closeSignIn?.(); else clerk.closeSignUp?.();
-      // Signing up always asks which Google or Microsoft email to use, instead of picking one by itself.
-      openPanel.call(clerk, mode === 'signUp' ? { oidcPrompt: 'select_account' } : undefined);
+      // Always ask which Google or Microsoft account to use. Picking one by itself could open the account of
+      // whoever used this computer last.
+      openPanel.call(clerk, { oidcPrompt: 'select_account' });
     } catch (error) {
       guestBar.style.display = 'none';
       modalBody.innerHTML = previousMarkup;

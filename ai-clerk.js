@@ -39,9 +39,9 @@
     $('#authModal').classList.add('hidden');
     if (window.numoraNeedsWebsite?.(() => localStorage.setItem('numoraGuestSession', '1'))) { bar.classList.toggle('hidden', !hasDeviceAccounts()); return; }
     const here = location.origin + location.pathname;
-    const options = { fallbackRedirectUrl: here, signUpFallbackRedirectUrl: here, signInFallbackRedirectUrl: here };
+    const options = { oidcPrompt: 'select_account', fallbackRedirectUrl: here, signUpFallbackRedirectUrl: here, signInFallbackRedirectUrl: here };
     try {
-      if (mode === 'signup') clerk.openSignUp({ ...options, oidcPrompt: 'select_account' }); else clerk.openSignIn(options);
+      if (mode === 'signup') clerk.openSignUp(options); else clerk.openSignIn(options);
       delete bar.dataset.seen;
       bar.classList.toggle('hidden', !hasDeviceAccounts());
     } catch (error) {

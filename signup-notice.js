@@ -37,8 +37,8 @@
     const button = 'min-height:46px;padding:11px 18px;border-radius:12px;font:700 15px DM Sans,sans-serif;cursor:pointer;';
     box.innerHTML = `<div style="font-size:40px;line-height:1.2" aria-hidden="true">✋</div>
       <h2 id="numora-signup-notice-title" style="margin:8px 0;font-size:22px;color:#192433">${es ? 'Este correo ya tiene una cuenta' : 'This email already has an account'}</h2>
-      <p style="margin:0 0 20px;color:#46536a">${es ? 'No puedes registrarte otra vez con él. Usa otro correo o inicia sesión.' : 'You can’t sign up with it again. Use a different email, or log in instead.'}</p>
-      <div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:center"><button type="button" value="signUp" style="${button}border:0;background:#2563eb;color:#fff">${es ? 'Usar otro correo' : 'Use a different email'}</button><button type="button" value="signIn" style="${button}border:1px solid #c9d3e3;background:#fff;color:#192433">${es ? 'Iniciar sesión' : 'Log in'}</button></div>`;
+      <p style="margin:0 0 20px;color:#46536a">${es ? 'No puedes registrarte otra vez con él. Usa otro correo o una cuenta diferente.' : 'You can’t sign up with it again. Use another email or use a different account.'}</p>
+      <div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:center"><button type="button" value="signUp" style="${button}border:0;background:#2563eb;color:#fff">${es ? 'Usar otro correo' : 'Use another email'}</button><button type="button" value="signIn" style="${button}border:1px solid #c9d3e3;background:#fff;color:#192433">${es ? 'Usar otra cuenta' : 'Use a different account'}</button></div>`;
     let choice = 'signIn';
     box.addEventListener('click', event => {
       const picked = event.target.closest('button')?.value;
