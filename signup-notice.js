@@ -52,15 +52,16 @@
     // Only the owner can use the passkey, because their own device asks for their face, fingerprint or PIN.
     const passkeys = window.numoraPasskeysOn(), hasKey = passkeys && get(HAS_KEY) > 0;
     const main = 'border:0;background:#2563eb;color:#fff', plain = 'border:1px solid #c9d3e3;background:#fff;color:#192433';
-    const tip = !passkeys ? '' : hasKey
-      ? (es ? '¿Es tu cuenta? Usa tu passkey para entrar de forma segura.' : 'Is it your account? Use your passkey to get in safely.')
-      : (es ? '¿Es tu cuenta? Inicia sesión en ella para activar un passkey.' : 'Is it your account? Log in to it to turn on a passkey.');
+    // The same passkey part as in Settings.
+    const tip = hasKey
+      ? (es ? 'activado. ¿Es tu cuenta? Entra con tu cara, huella o el PIN de tu dispositivo.' : 'on. Is this your account? Get in with your face, fingerprint or device PIN.')
+      : (es ? 'desactivado. ¿Es tu cuenta? Inicia sesión una vez y crea un passkey. Después entrarás con tu cara, huella o el PIN de tu dispositivo.' : 'off. Is this your account? Log in once and make a passkey. After that you get in with your face, fingerprint or device PIN.');
     const button = 'min-height:46px;padding:11px 18px;border-radius:12px;font:700 15px DM Sans,sans-serif;cursor:pointer;';
     box.innerHTML = `<div style="font-size:40px;line-height:1.2" aria-hidden="true">✋</div>
       <h2 id="numora-signup-notice-title" style="margin:8px 0;font-size:22px;color:#192433">${es ? 'Este correo ya tiene una cuenta' : 'This email already has an account'}</h2>
-      <p style="margin:0 0 ${tip ? 10 : 20}px;color:#46536a">${es ? 'No puedes registrarte otra vez con él. Usa otro correo o una cuenta diferente.' : 'You can’t sign up with it again. Use another email or use a different account.'}</p>
-      ${tip ? `<p style="margin:0 0 16px;color:#46536a">${tip}</p>` : ''}<p data-passkey-says role="status" style="margin:0;color:#b42318;font-weight:700"></p>
-      <div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:center">${hasKey ? `<button type="button" value="passkey" style="${button}${main}">🔑 ${es ? 'Usar passkey' : 'Use passkey'}</button>` : passkeys ? `<button type="button" value="makePasskey" style="${button}${plain}">🔑 ${es ? 'Activar un passkey' : 'Turn on a passkey'}</button>` : ''}<button type="button" value="signUp" style="${button}${hasKey ? plain : main}">${es ? 'Usar otro correo' : 'Use another email'}</button><button type="button" value="signIn" style="${button}${plain}">${es ? 'Usar otra cuenta' : 'Use a different account'}</button></div>`;
+      <p style="margin:0 0 ${passkeys ? 16 : 20}px;color:#46536a">${es ? 'No puedes registrarte otra vez con él. Usa otro correo o una cuenta diferente.' : 'You can’t sign up with it again. Use another email or use a different account.'}</p>
+      ${passkeys ? `<div style="margin:0 0 16px;padding:14px 16px;border:1px solid #c9d3e3;border-radius:14px;background:#f4f7fc;text-align:left"><p style="margin:0 0 12px;color:#46536a"><b style="color:#192433">Passkey</b>: ${tip}</p><button type="button" value="${hasKey ? 'passkey' : 'makePasskey'}" style="${button}${main};width:100%">🔑 ${hasKey ? (es ? 'Usar passkey' : 'Use passkey') : (es ? 'Crear un passkey' : 'Make a passkey')}</button></div>` : ''}<p data-passkey-says role="status" style="margin:0;color:#b42318;font-weight:700"></p>
+      <div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:center"><button type="button" value="signUp" style="${button}${passkeys ? plain : main}">${es ? 'Usar otro correo' : 'Use another email'}</button><button type="button" value="signIn" style="${button}${plain}">${es ? 'Usar otra cuenta' : 'Use a different account'}</button></div>`;
     let choice = 'signIn';
     box.addEventListener('click', event => {
       const picked = event.target.closest('button')?.value;

@@ -207,9 +207,47 @@
   on('Bayesian probability', i => { const k = 3 + i % 15; return [`A filter flags 20 emails and ${k} of them are really spam. If an email is flagged, what is the probability it is spam, to 2 decimal places?`, (k / 20).toFixed(2), `P(spam | flagged) = ${k} ÷ 20 = ${(k / 20).toFixed(2)}.`]; });
   on('Hypothesis testing', i => { const z = (1 + i) / 2; return [`The claimed mean is 50, the sample mean is ${50 + 2 * z} and the standard error is 2. What is the z-score?`, z, `z = (${50 + 2 * z} − 50) ÷ 2 = ${z}.`]; });
 
+  /* ---------- Graphs, grids and clocks ---------- */
+  // An X for each pencil, above its length. All the numbers come from i, so the 20 questions stay the same.
+  const linePlot = far => i => {
+    const from = 3 + i % 6, counts = [2 + i % 3, 5 + row(i), 1 + (i * 2) % 4], [a, b, c] = counts, marks = counts.map((n, k) => `${from + k} ${'✕'.repeat(n)}`).join(', '), plot = `This line plot shows pencil lengths in cm: ${marks}.`;
+    const kinds = [
+      [`How many pencils are ${from + 1} cm long?`, b, `Count the marks next to ${from + 1}: ${b}.`],
+      ['How many pencils are on the line plot?', a + b + c, `Count every mark: ${a} + ${b} + ${c} = ${a + b + c}.`],
+      [`How many more pencils are ${from + 1} cm long than ${from} cm long?`, b - a, `Subtract the marks: ${b} − ${a} = ${b - a}.`],
+      far ? [`How many pencils are longer than ${from} cm?`, b + c, `Add the marks after ${from}: ${b} + ${c} = ${b + c}.`] : ['Which length has the most marks?', from + 1, `The most marks are next to ${from + 1}.`]
+    ];
+    const [ask, answer, why] = kinds[i % 4];
+    return [`${plot} ${ask}`, answer, why];
+  };
+  on('Line plots', linePlot(false));
+  on('Interpret line plots', linePlot(true));
+  const grid = negative => i => {
+    const x = (2 + i % 9) * (negative && i % 3 === 1 ? -1 : 1), y = (3 + (i * 2) % 7) * (negative && Math.floor(i / 4) % 2 ? -1 : 1), far = 2 + i % 5;
+    const kinds = [
+      [`Point P is (${x}, ${y}). What is its x-coordinate?`, x, `In an ordered pair (x, y), the first number is the x-coordinate: ${x}.`],
+      [`Point P is (${x}, ${y}). What is its y-coordinate?`, y, `In an ordered pair (x, y), the second number is the y-coordinate: ${y}.`],
+      [`Point P is (${x}, ${y}) and point Q is (${x + far}, ${y}). How many units apart are they?`, far, `The y-coordinates match, so subtract the x-coordinates: ${far} units.`],
+      negative ? [`Point P is (${x}, ${y}). Which quadrant is it in? Write 1, 2, 3 or 4.`, x > 0 ? (y > 0 ? 1 : 4) : (y > 0 ? 2 : 3), `x is ${x > 0 ? 'positive' : 'negative'} and y is ${y > 0 ? 'positive' : 'negative'}, so it is quadrant ${x > 0 ? (y > 0 ? 1 : 4) : (y > 0 ? 2 : 3)}.`]
+        : [`Start at (0, 0). Go ${x} units right and ${y} units up. What is the y-coordinate now?`, y, `Going up changes the y-coordinate, so it is ${y}.`]
+    ];
+    return kinds[i % 4];
+  };
+  on('Coordinate plane; Coordinate grid practice', grid(false));
+  on('Data displays', i => {
+    const a = 3 + i % 8, b = a + 2 + i % 3, c = b + 1 + i % 4, d = c + 2, e = d + 3 + i % 5, data = `The data set is ${a}, ${b}, ${c}, ${d}, ${e}.`;
+    if (i % 4 === 3) return [`On a box plot, the box goes from ${b} to ${d} and the whiskers go from ${a} to ${e}. What is the interquartile range?`, d - b, `Subtract the ends of the box: ${d} − ${b} = ${d - b}.`];
+    return [[`${data} What is its range?`, e - a, `Range = biggest − smallest: ${e} − ${a} = ${e - a}.`], [`${data} What is its median?`, c, `The median is the middle number: ${c}.`], [`${data} What is its greatest value?`, e, `The greatest value is where the right whisker of a box plot ends: ${e}.`]][i % 4];
+  });
+  on('Time to the minute', i => {
+    const h = 1 + i % 10, from = 3 + (i * 7) % 50, more = 8 + (i * 5) % 37, end = h * 60 + from + more, clock = (hour, minute) => `${hour}:${String(minute).padStart(2, '0')}`;
+    return [`How many minutes pass from ${clock(h, from)} to ${clock(Math.floor(end / 60), end % 60)}?`, more, `Count the minutes between the two times: ${more} minutes.`];
+  });
+
   // Lessons that share a title across grades but need a different level.
   const byGrade = {
     'Grade 2|number patterns': i => { const a = 4 + i, d = 2 + i % 4; return [`What comes next: ${a}, ${a + d}, ${a + 2 * d}, ?`, a + 3 * d, `Add ${d} each time: ${a + 2 * d} + ${d} = ${a + 3 * d}.`]; },
+    'Grade 6|coordinate plane': grid(true),
     'Grade 7|inequalities': i => { const a = 3 + i % 5, b = 12 + i; return [`What is the smallest whole number x that makes x + ${a} > ${b} true?`, b - a + 1, `x must be more than ${b} − ${a} = ${b - a}, so the smallest is ${b - a + 1}.`]; },
     'Grade 9|inequalities': i => { const m = 2 + i % 4, c = 1 + i % 6, x = 4 + i; return [`What is the greatest whole number x that makes ${m}x + ${c} < ${m * x + c} true?`, x - 1, `Subtract ${c} and divide by ${m}: x < ${x}, so the greatest is ${x - 1}.`]; }
   };

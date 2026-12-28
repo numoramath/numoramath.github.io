@@ -382,8 +382,39 @@
     if (!lesson) return;
     const count = Number(state().p[id]) || 0;
     page(lesson.title, `${LEVELS[lesson.level]} · LEARN FIRST`, esc(lesson.title), lesson.desc,
-      `<section class="card nsub-read"><p>${esc(lesson.read)}</p><h2>Key ideas</h2><dl>${lesson.facts.map(([t, c]) => `<div><dt>${esc(t)}</dt><dd>${esc(c)}</dd></div>`).join('')}</dl><div class="nsub-row nsub-left">${btn(`practice:${id}`, count ? `Continue practice (${count}/${LESSON_LENGTH}) →` : 'Start practice →', true)}${btn('view:library', 'Back to lessons')}</div></section>`);
+      `<section class="card nsub-read"><p>${esc(lesson.read)}</p><h2>Key ideas</h2><dl>${lesson.facts.map(([t, c]) => `<div><dt>${esc(t)}</dt><dd>${esc(c)}</dd></div>`).join('')}</dl><div class="nsub-row nsub-left">${btn(`practice:${id}`, count ? `Continue practice (${count}/${LESSON_LENGTH}) →` : 'Start practice →', true)}${readBtn()}${btn('view:library', 'Back to lessons')}</div></section>`);
   }
+  // Reads the lesson, or the question and its answers, out loud. Pressing it again stops it.
+  const synth = window.speechSynthesis;
+  const readBtn = () => synth && typeof SpeechSynthesisUtterance !== 'undefined' ? btn('read', '🔊 Read to me') : '';
+  let reading = null;
+  function stopReading() {
+    if (!reading) return;
+    const { button, label } = reading;
+    reading = null;
+    synth.cancel();
+    if (button.isConnected) { button.textContent = label; button.setAttribute('aria-pressed', 'false'); }
+  }
+  function readAloud() {
+    const button = content.querySelector('[data-nsub-do="read"]'), again = reading?.button === button;
+    stopReading();
+    if (!button || again) return;
+    const es = localStorage.getItem('numoraLanguage') === 'es', part = content.querySelector('.nsub-read, .nsub-question');
+    const lines = [...part.querySelectorAll('.nsub-read > p, h1, h2, dl > div, [data-nsub-choice]:not(.gone), .nsub-feedback')].map(el => (el.children.length ? [...el.children].map(x => x.textContent.trim()).join(': ') : el.textContent).trim()).filter(Boolean);
+    reading = { button, label: button.textContent };
+    button.textContent = es ? '⏹ Parar' : '⏹ Stop';
+    button.setAttribute('aria-pressed', 'true');
+    synth.cancel();
+    const mine = reading;
+    lines.forEach((line, i) => {
+      const speech = new SpeechSynthesisUtterance(line.replace(/[✓→💡]/gu, ''));
+      // The English subject stays in English, even when Numora is in Spanish.
+      speech.lang = es && subjectId !== 'english' ? 'es-US' : 'en-US';
+      if (i === lines.length - 1) speech.onend = () => { if (reading === mine) stopReading(); };
+      synth.speak(speech);
+    });
+  }
+  new MutationObserver(() => { if (reading && !reading.button.isConnected) stopReading(); }).observe(content, { childList: true, subtree: true });
   function startLesson(id) {
     const lesson = lessonById(id);
     if (!lesson) return;
@@ -397,7 +428,7 @@
     quiz.answered = false;
     const hints = !timed && quiz.kind !== 'weekly' && q.choices.length > 2;
     if (pageTitle) pageTitle.textContent = `${sub().name} · ${quiz.title}`;
-    content.innerHTML = `<div class="page-wrap nsub-page"><div class="nsub-meta">${btn('quit', '← Leave')}${timed ? `<strong id="nsub-clock">${Math.max(0, Math.ceil((quiz.ends - Date.now()) / 1000))}s left</strong><span>Score: ${quiz.right}</span>` : `<span>Question ${quiz.done + 1} of ${quiz.total}</span>`}</div>${timed ? '' : bar(quiz.done / quiz.total * 100)}<section class="card nsub-question"><span class="skill-tag">${DATA[q.from || subjectId].icon} ${esc(q.lesson)}</span><h1>${esc(q.q)}</h1><div class="nsub-choices">${q.choices.map((c, i) => `<button type="button" aria-pressed="false" data-nsub-choice="${i}">${esc(q.term && q.a !== q.term ? cap(c) : c)}</button>`).join('')}</div><div class="nsub-feedback" role="status"></div>${timed ? '' : `<div class="nsub-row">${btn('check', 'Check answer', true)}${hints ? btn('hint', '💡 Hint') : ''}</div>`}</section></div>`;
+    content.innerHTML = `<div class="page-wrap nsub-page"><div class="nsub-meta">${btn('quit', '← Leave')}${timed ? `<strong id="nsub-clock">${Math.max(0, Math.ceil((quiz.ends - Date.now()) / 1000))}s left</strong><span>Score: ${quiz.right}</span>` : `<span>Question ${quiz.done + 1} of ${quiz.total}</span>`}</div>${timed ? '' : bar(quiz.done / quiz.total * 100)}<section class="card nsub-question"><span class="skill-tag">${DATA[q.from || subjectId].icon} ${esc(q.lesson)}</span><h1>${esc(q.q)}</h1><div class="nsub-choices">${q.choices.map((c, i) => `<button type="button" aria-pressed="false" data-nsub-choice="${i}">${esc(q.term && q.a !== q.term ? cap(c) : c)}</button>`).join('')}</div><div class="nsub-feedback" role="status"></div>${timed ? '' : `<div class="nsub-row">${btn('check', 'Check answer', true)}${hints ? btn('hint', '💡 Hint') : ''}${readBtn()}</div>`}</section></div>`;
   }
   // A hint takes away two wrong answers. One hint for each question.
   function giveHint() {
@@ -1269,6 +1300,7 @@
     else if (name === 'practice') startLesson(arg);
     else if (name === 'check') checkAnswer();
     else if (name === 'hint') giveHint();
+    else if (name === 'read') readAloud();
     else if (name === 'hunt') huntAct(arg, Number(extra));
     else if (name === 'cross') crossAct(arg, Number(extra));
     else if (name === 'memo') flipMemo(Number(arg));
