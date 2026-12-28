@@ -99,17 +99,35 @@
     }
   };
 
-  // A one-time gift for the account named "Math is the best!" (its name or its nickname).
-  // Much bigger numbers can't be stored exactly, and the XP would go back to 0.
-  const GIFT_NAME = 'math is the best!', GIFT_KEY = 'GIFT-MATH-IS-THE-BEST', GIFT_XP = 9e15;
+  // Gifts for one account only: endless XP, every lesson finished and the "First player" label.
+  // The lock is a scrambled code of that account's email. Never write the email itself here: this file is public.
+  // Much bigger XP numbers can't be stored exactly, and the XP would go back to 0.
+  const GIFT_LOCK = '26d2e56a37defd2be075b1ab9b32036e3370feb9cea9f0261ee85b1dfea7aa3f', GIFT_KEY = 'GIFT-MATH-IS-THE-BEST', GIFT_XP = 9e15;
+  const activeEmail = () => (localStorage.getItem('numoraActiveEmail') || '').trim().toLowerCase();
+  const lockChecks = {};
   let giftTimer = 0;
-  function giveNamedGift() {
-    if (window.numoraGuestMode || localStorage.getItem('numoraGuestSession') === '1' || !localStorage.getItem('numoraActiveEmail')) return;
-    let nick = '';
-    try { nick = JSON.parse(localStorage.getItem('numoraMySpace') || '{}')?.nick || ''; } catch {}
+  function opensGiftLock(email) {
+    return lockChecks[email] ||= (async () => {
+      try {
+        const text = value => new TextEncoder().encode(value);
+        const key = await crypto.subtle.importKey('raw', text(email), 'PBKDF2', false, ['deriveBits']);
+        const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: text('numora-gift-lock'), iterations: 200000 }, key, 256);
+        return [...new Uint8Array(bits)].map(b => b.toString(16).padStart(2, '0')).join('') === GIFT_LOCK;
+      } catch { return false; }
+    })();
+  }
+  const refreshHome = () => { if (['Today', 'My learning'].includes(document.querySelector('#page-title')?.textContent.trim())) window.homeView?.(); };
+  // app.js reads numoraGiftEmail to know whose XP shows as endless.
+  async function checkGiftLock() {
+    const email = activeEmail();
+    if (!email || window.numoraGiftEmail === email || !await opensGiftLock(email) || activeEmail() !== email || window.numoraGiftEmail === email) return;
+    window.numoraGiftEmail = email;
+    if (readJsonObj(BONUS_REDEEMED_KEY)[GIFT_KEY]) refreshHome();
+  }
+  async function giveGift() {
+    await checkGiftLock();
+    if (window.numoraGuestMode || localStorage.getItem('numoraGuestSession') === '1' || !activeEmail() || window.numoraGiftEmail !== activeEmail()) return;
     const redeemed = readJsonObj(BONUS_REDEEMED_KEY);
-    const named = [nick, localStorage.getItem('numoraUser')].some(name => String(name || '').trim().toLowerCase() === GIFT_NAME);
-    if (!named && !redeemed[GIFT_KEY]) return;
     const said = [];
     if (!redeemed[GIFT_KEY]) {
       redeemed[GIFT_KEY] = true;
@@ -123,13 +141,14 @@
     if (!said.length) return;
     window.launchNumoraConfetti?.();
     window.showToast?.(`🎁 You got ${said.join(' and ')}!`);
-    if (['Today', 'My learning'].includes(document.querySelector('#page-title')?.textContent.trim())) window.homeView?.();
+    refreshHome();
   }
-  // syncProfile runs after logging in and after a new nickname. The wait lets the right account finish loading.
+  // syncProfile runs after logging in. The wait lets the right account finish loading.
   const profileSync = window.syncProfile;
   if (typeof profileSync === 'function') window.syncProfile = function () {
     clearTimeout(giftTimer);
-    giftTimer = setTimeout(giveNamedGift, 1500);
+    giftTimer = setTimeout(giveGift, 1500);
+    checkGiftLock();
     return profileSync.apply(this, arguments);
   };
 
