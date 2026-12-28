@@ -49,7 +49,7 @@
   }
   function linePicture(start, hops, back) {
     const end = back ? start - hops : start + hops;
-    if (end < 0 || hops > 12 || !hops) return null;
+    if (end < 0 || hops > 20 || !hops) return null;
     const from = Math.max(0, Math.min(start, end) - 1), to = Math.max(start, end) + 1;
     const way = back ? say('left', 'la izquierda') : say('right', 'la derecha');
     return picture(say(`A number line from ${from} to ${to} with ${start} marked`, `Una recta numérica del ${from} al ${to} con el ${start} marcado`), `<span class="lmh-line">${Array.from({ length: to - from + 1 }, (_, i) => `<b class="${from + i === start ? 'here' : ''}">${from + i}</b>`).join('')}</span>`,
@@ -70,6 +70,62 @@
     if (!whole || whole > 24 || colored > whole || crossed > colored) return null;
     return picture(say(`A bar cut into ${whole} equal parts`, `Una barra dividida en ${whole} partes iguales`) + `, ${colored}${crossed ? ` − ${crossed}` : ''}`, bar(whole, i => (i >= colored ? '' : i >= colored - crossed ? 'x' : 'a')),
       crossed ? say(`${colored} of the ${whole} equal parts are colored. Cross out ${crossed}. How many are left?`, `${colored} de las ${whole} partes iguales tienen color y se tachan ${crossed}. ¿Cuántas quedan?`) : say(`The bar has ${whole} equal parts. How many are colored in?`, `La barra tiene ${whole} partes iguales. ¿Cuántas tienen color?`));
+  }
+
+  function sizesPicture(...numbers) {
+    if (Math.max(...numbers) > 20) return null;
+    return picture(say(`Rows of dots: ${numbers.join(', ')}`, `Filas de puntos: ${numbers.join(', ')}`), `<span class="lmh-two">${numbers.map((n, i) => `<b>${n}</b>${dots(n, () => (i % 2 ? 'b' : 'a'))}`).join('')}</span>`,
+      say('Fewer dots means a smaller number. Which row has the fewest?', 'Menos puntos es un número más pequeño. ¿Qué fila tiene menos?'));
+  }
+  function pairsPicture(limit) {
+    if (limit > 60) return null;
+    return picture(say(`The numbers from 1 to ${limit} in pairs`, `Los números del 1 al ${limit} en parejas`), `<span class="lmh-pairs">${Array.from({ length: Math.floor(limit / 2) }, (_, i) => `<span>${2 * i + 1} <b>${2 * i + 2}</b></span>`).join('')}</span>`,
+      say('Put the numbers in pairs. Each pair has one even number, the one in orange. How many are there?', 'Pon los números en parejas. Cada pareja tiene un número par, el naranja. ¿Cuántos hay?'));
+  }
+  function buildPicture(h, t, o) {
+    if (h > 9 || t > 9 || o > 9) return null;
+    return picture(say(`${h} hundreds, ${t} tens and ${o} ones`, `${h} centenas, ${t} decenas y ${o} unidades`), `<span class="lmh-blocks">${'<i class="h"></i>'.repeat(h)}${'<i class="t"></i>'.repeat(t)}${'<i class="o"></i>'.repeat(o)}</span>`,
+      say('A big square is 100, a stick is 10 and a small square is 1. Count the big squares first, then the sticks, then the small squares.', 'Un cuadrado grande es 100, una barra es 10 y un cuadrado pequeño es 1. Cuenta primero los cuadrados grandes, luego las barras y luego los pequeños.'));
+  }
+  function againPicture(sum) {
+    const parts = String(sum).split(' + ').map(Number);
+    return parts.every(part => part === parts[0]) ? timesPicture(parts.length, parts[0]) : null;
+  }
+  function rulerPicture(start, end) {
+    if (end > 24 || start >= end) return null;
+    const to = end + 1, gap = 280 / to, x = n => (10 + n * gap).toFixed(1);
+    return picture(say(`A ruler with a leaf from ${start} cm to ${end} cm`, `Una regla con una hoja desde ${start} cm hasta ${end} cm`),
+      `<svg class="lmh-svg ruler" viewBox="0 0 300 78"><path class="a" d="M${x(start)} 18 Q${x((start + end) / 2)} -8 ${x(end)} 18 Q${x((start + end) / 2)} 44 ${x(start)} 18 Z"/><rect x="4" y="38" width="292" height="36" rx="4"/>${Array.from({ length: to + 1 }, (_, n) => `<line x1="${x(n)}" y1="38" x2="${x(n)}" y2="50"/><text x="${x(n)}" y="66">${n}</text>`).join('')}</svg>`,
+      say(`The leaf doesn’t start at 0. Count the spaces from ${start} to ${end}.`, `La hoja no empieza en 0. Cuenta los espacios desde ${start} hasta ${end}.`));
+  }
+  function samePicture(a, whole, parts) {
+    if (a > whole || whole > 24 || parts > 48) return null;
+    return picture(say(`A bar showing ${a}/${whole} above an empty bar with ${parts} parts`, `Una barra con ${a}/${whole} sobre una barra vacía de ${parts} partes`), `<b>${a}/${whole}</b>${bar(whole, i => (i < a ? 'a' : ''))}<b>?/${parts}</b>${bar(parts, () => '')}`,
+      say('Both bars are the same size. How many small parts fit under the blue?', 'Las dos barras son del mismo tamaño. ¿Cuántas partes pequeñas caben debajo del azul?'));
+  }
+  function leftPicture(a, b) {
+    if (!b || b > 12 || a > 120) return null;
+    const full = a - a % b;
+    return picture(say(`${a} dots in rows of ${b}`, `${a} puntos en filas de ${b}`), dots(a, i => (i < full ? 'a' : 'b'), b),
+      say(`${a} dots in rows of ${b}. Blue rows are full. The remainder is what doesn’t fill a row.`, `${a} puntos en filas de ${b}. Las filas azules están completas. El residuo es lo que no llena una fila.`));
+  }
+  function stringPicture(count, part) {
+    if (count > 32 || part > 8) return null;
+    return picture(say(`${count} pieces, each 1/${part} inch`, `${count} trozos, cada uno de 1/${part} de pulgada`), `<span class="lmh-pairs">${Array.from({ length: count }, () => `<span>1/${part}</span>`).join('')}</span>`,
+      say(`${part} of these pieces make 1 whole inch. How many whole inches can you make?`, `${part} de estos trozos forman 1 pulgada entera. ¿Cuántas pulgadas enteras puedes formar?`));
+  }
+  function multiplesPicture(base, over) {
+    const count = Math.floor(over / base) + 2;
+    if (count > 14) return null;
+    const list = Array.from({ length: count }, (_, i) => base * (i + 1));
+    return picture(list.join(', '), `<span class="lmh-boxes lmh-steps">${list.map(n => `<b class="a">${n}</b>`).join('')}</span>`,
+      say(`These are multiples of ${base}. Which is the first one bigger than ${over}?`, `Estos son múltiplos de ${base}. ¿Cuál es el primero mayor que ${over}?`));
+  }
+  function decimalPicture(one, two) {
+    const parts = [one, two].map(text => Math.round(Number(text) * 100));
+    if (parts.some((n, i) => n > 100 || Math.abs(n / 100 - Number([one, two][i])) > 1e-9)) return null;
+    return picture(say(`Two squares of 100 parts: ${parts[0]} colored and ${parts[1]} colored`, `Dos cuadrados de 100 partes: ${parts[0]} con color y ${parts[1]} con color`), `<span class="lmh-boxes">${parts.map((n, i) => `<span class="lmh-hundred"><strong>${[one, two][i]}</strong><span>${Array.from({ length: 100 }, (_, k) => `<i class="${k < n ? (i ? 'b' : 'a') : ''}"></i>`).join('')}</span></span>`).join('')}</span>`,
+      say('Each big square is 1 whole cut into 100 parts. Which one has more colored in?', 'Cada cuadrado grande es 1 entero dividido en 100 partes. ¿Cuál tiene más partes con color?'));
   }
 
   // A clock face. The short hand moves a little past the hour as the minutes go by.
@@ -151,7 +207,17 @@
     [/^There are (\d+) ducks\. (\d+) (?:is|are) inside the pond\. The rest are outside\. How many are outside/, takePicture],
     [/^A number bond has a total of (\d+)\. One part is (\d+)\. What is the missing part/, takePicture],
     [/^A group needs (\d+) blocks\. You have (\d+)\. How many more/, takePicture],
-    [/^What number goes with (\d+) to make (\d+)\?/, (part, total) => takePicture(total, part)],
+    [/^What number goes with (\d+) to make (\d+)\?/, (part, total) => (part ? takePicture(total, part) : picture(say(`${total} dots`, `${total} puntos`), dots(total, () => 'a'), say(`You have 0. Here are the ${total} dots you need. Count them.`, `Tienes 0. Aquí están los ${total} puntos que necesitas. Cuéntalos.`)))],
+    [/^Sort from smallest to biggest: (\d+), (\d+), (\d+)\./, sizesPicture],
+    [/^How many even numbers are there from 1 through (\d+)\?/, pairsPicture],
+    [/^What number has (\d+) hundreds?, (\d+) tens? and (\d+) ones?\?/, buildPicture],
+    [/^What is (\d+(?: \+ \d+){2,})\?/, againPicture],
+    [/^A \w+ starts at (\d+) cm on a ruler and ends at (\d+) cm\./, rulerPicture],
+    [/^Complete the equivalent fraction: (\d+)\/(\d+) = \?\/(\d+)\./, samePicture],
+    [/^What is the remainder when (\d+) is divided by (\d+)\?/, leftPicture],
+    [/^A line plot shows (\d+) pieces of string that are each 1\/(\d+) inch long\./, stringPicture],
+    [/^What is the least positive multiple of (\d+) that is greater than (\d+)\?/, multiplesPicture],
+    [/^Which decimal is greater: (\d*\.\d+) or (\d*\.\d+)\?/, decimalPicture],
     [/^\w+ has \$(\d+)\. \w+ buys [\w ]+ for \$(\d+)\. How many dollars/, takePicture],
     [/^There are (\d+) \w+ with (\d+) \w+ in each \w+\. How many/, timesPicture],
     [/^An array has (\d+) rows with (\d+) dots in each row/, timesPicture],

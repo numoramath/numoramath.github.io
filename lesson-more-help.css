@@ -46,6 +46,16 @@
 .lmh-steps b { min-width: 58px; padding: 14px 8px; }
 .lmh-steps b.b { border-style: dashed; }
 
+.lmh-pairs { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.lmh-pairs > span { padding: 8px 12px; border: 2px solid var(--lmh-a); border-radius: 10px; font-weight: 600; }
+.lmh-pairs b { padding: 2px 7px; border-radius: 6px; background: color-mix(in srgb, var(--lmh-b) 45%, transparent); }
+.lmh-svg.ruler { width: 380px; height: auto; }
+.lmh-hundred { display: grid; justify-items: center; gap: 6px; }
+.lmh-hundred > span { display: grid; grid-template-columns: repeat(10, 12px); border: 2px solid var(--ink); }
+.lmh-hundred i { height: 12px; border: 1px solid var(--line); }
+.lmh-hundred .a { background: var(--lmh-a); }
+.lmh-hundred .b { background: var(--lmh-b); }
+
 /* Tricky questions page */
 .tricky-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 16px; }
 .tricky-card { display: flex; flex-direction: column; gap: 12px; padding: 20px; }

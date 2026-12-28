@@ -30,8 +30,7 @@
   .topbar .breadcrumbs > :not(strong) { display: none; }
   .topbar .breadcrumbs strong { display: block; overflow: hidden; font-size: 17px; text-overflow: ellipsis; white-space: nowrap; }
   .topbar .top-actions { flex: none; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
-  .topbar .top-actions.show-more { flex: 1 0 100%; justify-content: flex-start; }
-  .topbar .top-actions:not(.show-more) .logout-btn { display: none; }
+  .top-menu { max-height: calc(100dvh - 160px); }
   .topbar .messages-btn { width: 42px; min-width: 42px; height: 42px; padding: 0; font-size: 0; }
   .topbar .messages-btn::before { content: "✉"; content: "✉" / ""; margin: 0; font-size: 20px; }
   .topbar :is(.topbar-more, .header-btn) { min-height: 42px; }

@@ -22,22 +22,85 @@
     // replace it based on the account creation date.
   }
 
-  // On small screens the extra top buttons sit behind this one (see ui-fixes.css).
+  // The extra top buttons live in one menu, sorted into groups. "More" opens it.
   const topActions = document.querySelector('.topbar .top-actions');
   if (topActions) {
+    const say = (en, es) => (localStorage.getItem('numoraLanguage') === 'es' ? es : en);
+    // [id, title, the buttons in order: [selector, words to add next to a button that is only a sign]]
+    const GROUPS = [
+      ['progress', () => say('Play and progress', 'Juego y progreso'), [
+        ['.fpp-topbar-blitz'], ['.fp-xp-pill'], ['.fp30-lv-pill'], ['.fp-session-pill', () => say('this visit', 'esta visita')]]],
+      ['look', () => say('How it looks', 'Apariencia'), [
+        ['.numora-theme-wrap'], ['.numora-season-wrap'], ['[data-fp="toggle-theme"]', () => say('Light or dark', 'Claro u oscuro')], ['[data-fp="fullscreen"]', () => say('Full screen', 'Pantalla completa')]]],
+      ['find', () => say('Find and help', 'Buscar y ayuda'), [
+        ['[data-fp="quick-jump"]', () => say('Search', 'Buscar')], ['[data-fp="shortcuts"]', () => say('Keyboard keys', 'Teclas')]]],
+      ['account', () => say('Account', 'Cuenta'), []],
+    ];
     const more = document.createElement('button');
     more.type = 'button';
     more.className = 'topbar-more';
-    more.textContent = 'More ⌄';
     more.setAttribute('aria-expanded', 'false');
-    more.addEventListener('click', () => {
-      const open = topActions.classList.toggle('show-more');
-      more.textContent = open ? 'Less ⌃' : 'More ⌄';
-      more.setAttribute('aria-expanded', String(open));
-    });
-    topActions.appendChild(more);
-  }
+    more.setAttribute('aria-controls', 'top-menu');
+    const menu = document.createElement('div');
+    menu.id = 'top-menu';
+    menu.className = 'top-menu';
+    menu.hidden = true;
+    menu.innerHTML = GROUPS.map(([id]) => `<section data-group="${id}" aria-labelledby="top-menu-${id}"><h2 id="top-menu-${id}"></h2><div></div></section>`).join('');
+    const box = id => menu.querySelector(`[data-group="${id}"] > div`);
 
+    // Other files add their buttons to the top bar at different times, so sort again when one comes in.
+    function sort() {
+      GROUPS.forEach(([id, , items]) => items.forEach(([selector, words], place) => {
+        const item = topActions.querySelector(selector);
+        if (!item) return;
+        if (words && !item.querySelector('.top-menu-word')) item.insertAdjacentHTML('beforeend', '<span class="top-menu-word"></span>');
+        item.style.order = place;
+        if (item.parentElement !== box(id)) box(id).appendChild(item);
+      }));
+      const tools = topActions.querySelector('.fp-topbar-tools');
+      if (tools && !tools.children.length) tools.remove();
+    }
+    function name() {
+      const words = say('More ⌄', 'Más ⌄');
+      if (more.textContent !== words) more.textContent = words;
+      const theme = menu.querySelector('.numora-theme-btn');
+      if (theme) theme.textContent = say('🎨 Theme ⌄', '🎨 Tema ⌄');
+      GROUPS.forEach(([id, title, items]) => {
+        menu.querySelector(`#top-menu-${id}`).textContent = title();
+        items.forEach(([selector, label]) => { const spot = label && menu.querySelector(`${selector} .top-menu-word`); if (spot) spot.textContent = label(); });
+      });
+    }
+    function show(open) {
+      if (open) name();
+      menu.hidden = !open;
+      more.setAttribute('aria-expanded', String(open));
+    }
+
+    // On phones there is no room for Log out in the bar, so it goes in the menu too.
+    const logout = topActions.querySelector('.logout-btn');
+    const phone = window.matchMedia('(max-width: 850px)');
+    const placeLogout = () => { if (!logout) return; if (phone.matches) box('account').appendChild(logout); else more.before(logout); };
+
+    name();
+    topActions.append(more, menu);
+    sort();
+    placeLogout();
+    phone.addEventListener('change', placeLogout);
+    new MutationObserver(sort).observe(topActions, { childList: true });
+
+    more.addEventListener('click', () => show(menu.hidden));
+    document.addEventListener('click', event => {
+      const target = event.target instanceof Element ? event.target : null;
+      if (menu.hidden || !target || target.closest('.topbar-more, .numora-theme-menu, .numora-season-menu') || !target.isConnected) return;
+      // These open something else, so the menu gets out of the way.
+      if (!menu.contains(target) || target.closest('.fpp-topbar-blitz, .fp-xp-pill, [data-fp="quick-jump"], [data-fp="shortcuts"], [data-fp="fullscreen"], .logout-btn')) show(false);
+    });
+    document.addEventListener('keydown', event => {
+      if (event.key !== 'Escape' || menu.hidden) return;
+      show(false);
+      more.focus();
+    });
+  }
   const dashboardObserver =new MutationObserver(cleanDashboard);
   dashboardObserver.observe(document.body, { childList: true, subtree: true });
   cleanDashboard();
