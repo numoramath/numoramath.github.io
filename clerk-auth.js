@@ -31,6 +31,8 @@
     try {
       const openPanel = mode === 'signUp' ? clerk.openSignUp : clerk.openSignIn;
       if (typeof openPanel !== 'function') throw new Error('The Clerk sign-in panel did not load.');
+      // Only one panel at a time, so Log in never covers Sign up.
+      if (mode === 'signUp') clerk.closeSignIn?.(); else clerk.closeSignUp?.();
       openPanel.call(clerk);
     } catch (error) {
       guestBar.style.display = 'none';
@@ -115,6 +117,23 @@
     }, 1200);
   };
 
+  let knownLoggedOut = false;
+  // True when the page was just opened by Google, Microsoft and so on, in the middle of signing up or logging in.
+  // Clerk puts its own panel back then. This is read now, because Clerk tidies the address while it loads.
+  let comingBack = /__clerk_modal_state|CLERK-ROUTER/i.test(location.href);
+  const PANEL_KEY = 'numoraOpenPanel';
+
+  // Opens the right panel for someone who isn't logged in: Sign up if they were signing up, or else Log in.
+  function openFirstPanel() {
+    let wanted = '';
+    try { wanted = sessionStorage.getItem(PANEL_KEY) || ''; sessionStorage.removeItem(PANEL_KEY); } catch {}
+    const open = () => showAuth(wanted === 'signUp' || clerk?.client?.signUp?.status === 'missing_requirements' ? 'signUp' : 'signIn', true);
+    if (!comingBack) { open(); return; }
+    comingBack = false;
+    guestBar.style.display = 'block';
+    setTimeout(() => { if (!clerk?.user && !isGuestSession() && !document.querySelector('.cl-modalBackdrop')) open(); }, 2500);
+  }
+
   function applyClerkUser(user, explicitAuthAction = false) {
     if (!user && hasLocalSession()) {
       guestBar.style.display = 'none';
@@ -124,13 +143,19 @@
       return;
     }
     if (!user) {
+      // Clerk also reports "nobody is logged in" at every step of signing up. Only the first
+      // report counts, or it would open Log in on top of an unfinished Sign up.
+      if (knownLoggedOut) return;
+      knownLoggedOut = true;
       window.numoraCloud?.stop();
       if (typeof saveCurrentAccountProgress === 'function') saveCurrentAccountProgress();
       appliedClerkUserId = null;
       clearCurrentSession();
-      if (!isGuestSession()) showAuth('signIn', true);
+      if (!isGuestSession()) openFirstPanel();
       return;
     }
+    knownLoggedOut = comingBack = false;
+    try { sessionStorage.removeItem(PANEL_KEY); } catch {}
 
     if (isGuestSession() && !explicitAuthAction) {
       clearCurrentSession();
@@ -244,7 +269,10 @@
       if (clerk) {
         if (clerk.user) {
           if (typeof saveCurrentAccountProgress === 'function') saveCurrentAccountProgress();
-          clerk.signOut().finally(() => showAuth(mode, true));
+          // Logging out can reload the page, so remember which panel was asked for.
+          const remember = () => { try { sessionStorage.setItem(PANEL_KEY, mode); } catch {} };
+          remember();
+          clerk.signOut().finally(() => { remember(); showAuth(mode, true); });
         } else {
           showAuth(mode, true);
         }

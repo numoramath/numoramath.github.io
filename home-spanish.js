@@ -154,10 +154,10 @@
     return es ? before + es + after : null;
   }
   // Other files add their pages here (pages-spanish.js).
-  window.numoraSpanishMore = { words: list => { for (const [en, es] of Object.entries(list)) if (!Object.hasOwn(WORDS, en)) WORDS[en] = es; }, lines: list => LINES.push(...list), find: known };
+  window.numoraSpanishMore = { words: list => { for (const [en, es] of Object.entries(list)) if (!Object.hasOwn(WORDS, en)) WORDS[en] = es; }, lines: list => LINES.push(...list), first: list => LINES.unshift(...list), find: known };
 
   window.numoraLessonSpanish = text => {
     const plain = String(text).replace(/\s+/g, ' ').trim();
-    return (plain.length >= 2 && plain.length <= 300 && known(plain)) || (lesson ? lesson(text) : null);
+    return (plain.length >= 2 && plain.length <= 400 && known(plain)) || (lesson ? lesson(text) : null);
   };
 })();

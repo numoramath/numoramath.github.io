@@ -1,5 +1,5 @@
 /* Spanish for the Game room and for the pages of the other subjects.
-   The lessons and words of the other subjects stay in English. Needs home-spanish.js first. */
+   The lessons are in subjects-spanish.js. Needs home-spanish.js first. */
 (() => {
   const more = window.numoraSpanishMore;
   if (!more) return;
@@ -23,7 +23,7 @@
     // Tools of the other subjects
     'Water lab': 'Laboratorio del agua', 'Animal sorter': 'Clasifica animales', 'Word sorter': 'Clasifica palabras', 'Sentence builder': 'Arma oraciones', 'Timeline builder': 'Línea de tiempo', 'Which came first?': '¿Qué pasó primero?', 'Web page maker': 'Crea una página web', 'Robot path': 'Camino del robot', 'Continent sorter': 'Clasifica continentes', 'Capital finder': 'Encuentra la capital', 'Color mixer': 'Mezcla colores', 'Instrument sorter': 'Clasifica instrumentos',
     'Slide the temperature and watch water change (at sea level).': 'Mueve la temperatura y mira cómo cambia el agua (al nivel del mar).', 'Solid (ice)': 'Sólido (hielo)', 'Liquid (water)': 'Líquido (agua)', 'Gas (water vapor)': 'Gas (vapor de agua)', 'Melting or freezing point': 'Punto de fusión o congelación', 'Boiling point': 'Punto de ebullición', 'The particles are locked in place and only vibrate.': 'Las partículas están fijas en su lugar y solo vibran.', 'Ice and liquid water can exist together here.': 'Aquí puede haber hielo y agua líquida a la vez.', 'The particles stay close but slide past each other.': 'Las partículas siguen cerca, pero se deslizan entre sí.', 'Liquid water is turning into water vapor.': 'El agua líquida se está convirtiendo en vapor.', 'The particles move fast and spread far apart.': 'Las partículas se mueven rápido y se separan mucho.',
-    'Edit the HTML and CSS, and see your page change.': 'Cambia el HTML y el CSS, y mira cómo cambia tu página.', 'Your code': 'Tu código', 'Your page': 'Tu página', 'Which group does this animal belong to?': '¿A qué grupo pertenece este animal?', 'Which family does this instrument belong to?': '¿A qué familia pertenece este instrumento?', 'Pick the part of speech for each word.': 'Elige la clase de cada palabra.', 'Pick the continent for each country.': 'Elige el continente de cada país.',
+    'Edit the HTML and CSS, and see your page change.': 'Cambia el HTML y el CSS, y mira cómo cambia tu página.', 'Your code': 'Tu código', 'Temperature': 'Temperatura', 'Leave': 'Salir', 'SCIENCE': 'CIENCIAS', 'HISTORY': 'HISTORIA', 'CODING': 'PROGRAMACIÓN', 'GEOGRAPHY': 'GEOGRAFÍA', 'ART & MUSIC': 'ARTE Y MÚSICA', 'HANDS-ON': 'MANOS A LA OBRA', 'What is the capital?': '¿Cuál es la capital?', 'Hide the words': 'Ocultar las palabras', 'Back to lessons': 'Volver a las lecciones', 'Key ideas': 'Ideas clave', 'Start practice': 'Empezar a practicar', 'New map': 'Otro mapa', 'Choose two paints and see what they make.': 'Elige dos pinturas y mira qué color forman.', 'Paint 1': 'Pintura 1', 'Paint 2': 'Pintura 2', 'Write a program that drives the robot to the flag.': 'Escribe un programa que lleve el robot a la bandera.', 'That’s a new best score!': '¡Es tu nueva mejor puntuación!', 'Your page': 'Tu página', 'Which group does this animal belong to?': '¿A qué grupo pertenece este animal?', 'Which family does this instrument belong to?': '¿A qué familia pertenece este instrumento?', 'Pick the part of speech for each word.': 'Elige la clase de cada palabra.', 'Pick the continent for each country.': 'Elige el continente de cada país.',
     'Tap the events from earliest to latest.': 'Toca los sucesos del más antiguo al más reciente.', 'Timeline complete!': '¡Línea de tiempo completa!', 'A perfect run!': '¡Sin errores!', 'New timeline': 'Otra línea de tiempo', 'Tap the one that happened first.': 'Toca lo que pasó primero.', 'Something else happened before that. Try again.': 'Algo pasó antes que eso. Inténtalo otra vez.',
     'Give the robot commands, then press Run. It starts facing right.': 'Dale órdenes al robot y pulsa Ejecutar. Empieza mirando a la derecha.', 'The robot stopped before the flag. Add more commands and run it again.': 'El robot se detuvo antes de la bandera. Añade más órdenes y ejecuta otra vez.', 'Your program is empty.': 'Tu programa está vacío.', 'Forward': 'Avanzar', 'Turn left': 'Girar a la izquierda', 'Turn right': 'Girar a la derecha', 'Run': 'Ejecutar',
     'Put the words in order to make a sentence.': 'Ordena las palabras para formar una oración.', 'Your sentence goes here.': 'Tu oración va aquí.', 'New sentence': 'Otra oración', 'Start over': 'Empezar de nuevo', 'That’s it! Great sentence.': '¡Eso es! Gran oración.', 'Not quite. Tap a word to take it out, then try again.': 'Todavía no. Toca una palabra para quitarla e inténtalo otra vez.', 'Tap the words in order.': 'Toca las palabras en orden.', 'Right!': '¡Correcto!',
@@ -41,7 +41,7 @@
     // Word games
     'WORDS AND MEANINGS': 'PALABRAS Y SIGNIFICADOS', 'Tap a word, then tap what it means.': 'Toca una palabra y luego su significado.', 'Take turns. Match a word with its meaning on your turn to get a point!': 'Por turnos: une una palabra con su significado y gana un punto.', 'True': 'Verdadero', 'False': 'Falso', 'Yes, that’s true!': '¡Sí, es verdad!', 'Next one': 'Siguiente',
     'BEAT THE CLOCK': 'CONTRA EL RELOJ', '60-second challenge': 'Reto de 60 segundos', 'Answer as many questions as you can in one minute.': 'Responde todas las preguntas que puedas en un minuto.', 'You move to the next question as soon as you pick an answer.': 'Pasas a la siguiente pregunta en cuanto eliges una respuesta.',
-    'Read the clue, then put the letters in order.': 'Lee la pista y ordena las letras.', 'Your word': 'Tu palabra', 'Mix again': 'Mezclar otra vez', 'Next word': 'Siguiente palabra', 'Type the word first!': '¡Primero escribe la palabra!', 'You finished the scramble!': '¡Terminaste las palabras revueltas!', 'Take turns. If you miss, the other player can try to get the point!': 'Por turnos: si fallas, el otro jugador puede ganar el punto.',
+    'Read the clue, then put the letters in order.': 'Lee la pista y ordena las letras. ¡La palabra va en inglés!', 'Your word': 'Tu palabra', 'Mix again': 'Mezclar otra vez', 'Next word': 'Siguiente palabra', 'Type the word first!': '¡Primero escribe la palabra!', 'You finished the scramble!': '¡Terminaste las palabras revueltas!', 'Take turns. If you miss, the other player can try to get the point!': 'Por turnos: si fallas, el otro jugador puede ganar el punto.',
     'FIND THE HIDDEN WORDS': 'BUSCA LAS PALABRAS ESCONDIDAS', 'Tap the first letter of a word, then its last letter.': 'Toca la primera letra de una palabra y luego la última.', 'Show the words': 'Mostrar las palabras', 'Find one for me': 'Busca una por mí', 'Letters': 'Letras', 'Now tap the last letter.': 'Ahora toca la última letra.', 'That’s not one of the words.': 'Esa no es una de las palabras.', 'That’s not one of the words. Try again!': 'Esa no es una de las palabras. ¡Inténtalo otra vez!', 'Words are in a straight line. Try again!': 'Las palabras van en línea recta. ¡Inténtalo otra vez!', 'Finish one with no help to win XP and set a best time.': 'Termina uno sin ayuda para ganar XP y marcar tu mejor tiempo.',
     'FILL IN THE WORDS': 'COMPLETA LAS PALABRAS', 'Tap a clue or a square, then type.': 'Toca una pista o una casilla y escribe.', 'Show a letter': 'Mostrar una letra', 'Across': 'Horizontales', 'Down': 'Verticales', 'New crossword': 'Otro crucigrama', 'Take turns. Fill in one word on your turn to get a point!': 'Por turnos: completa una palabra y gana un punto.', 'Type some letters first!': '¡Primero escribe algunas letras!', 'So far, so good!': '¡Todo bien hasta ahora!', 'There’s one letter for you.': 'Aquí tienes una letra.', 'Take turns. Find a pair to go again. The most pairs wins!': 'Por turnos: si encuentras una pareja, juegas otra vez. ¡Gana quien tenga más!',
     // Subject badges
@@ -155,21 +155,31 @@
     [/^\((\d+) letters\)$/, n => `(${n} letras)`],
     [/^([A-Z]), row (\d+), column (\d+)$/, (l, r, c) => `${l}, fila ${r}, columna ${c}`],
     [/^(\d+) (across|down), letter (\d+)$/, (n, way, l) => `${n} ${way === 'down' ? 'vertical' : 'horizontal'}, letra ${l}`],
-    [/^Match all (\d+) words with their meanings\.( Best .+)?$/, (n, b) => `Une las ${n} palabras con su significado.${best(b)}`],
+    [/^Use the clues to fill in the squares\.( Your best .+)?$/, b => `Usa las pistas para llenar las casillas. ¡Las palabras van en inglés!${best(b)}`],
+    [/^Match all (\d+) words with their meanings\.( Your best .+)?$/, (n, b) => `Une las ${n} palabras con su significado.${best(b)}`],
     [/^“(.+)” doesn’t go with that one\.$/, w => `«${w}» no va con ese.`],
-    [/^Does the meaning go with the word\? Get (\d+) in a row to win\.( Best .+)?$/, (n, b) => `¿El significado va con la palabra? Acierta ${n} seguidas para ganar.${best(b)}`],
+    [/^Does the meaning go with the word\? Get (\d+) in a row to win\.( Your best .+)?$/, (n, b) => `¿El significado va con la palabra? Acierta ${n} seguidas para ganar.${best(b)}`],
     [/^Take turns\. You get (\d+) cards each\. The most right answers wins!$/, n => `Por turnos: ${n} tarjetas cada uno. ¡Gana quien acierte más!`],
     [/^It starts with (\w)\.$/, l => `Empieza con ${l}.`],
     [/^The word is (.+)\.$/, w => `La palabra es ${w}.`],
     [/^Yes! (\S+)\. A point for (\S+)!$/, (w, who) => `¡Sí! ${w}. ¡Un punto para ${who}!`],
     [/^Yes! ([^.]+)\.$/, w => `¡Sí! ${w}.`],
     [/^“(.+)” isn’t it\. Try again\.$/, w => `No es «${w}». Inténtalo otra vez.`],
-    [/^(Words go [^.!]+[.!])( Best .+)?$/, (ways, b) => WAYS[ways] && WAYS[ways] + best(b)],
-    [/^Read each clue, then find its word\. (Words go [^.!]+[.!])( Best .+)?$/, (ways, b) => WAYS[ways] && `Lee cada pista y busca su palabra. ${WAYS[ways]}${best(b)}`],
+    [/^(Words go [^.!]+[.!])( Your best .+)?$/, (ways, b) => WAYS[ways] && WAYS[ways] + best(b)],
+    [/^Read each clue, then find its word\. (Words go [^.!]+[.!])( Your best .+)?$/, (ways, b) => WAYS[ways] && `Lee cada pista y busca su palabra en inglés. ${WAYS[ways]}${best(b)}`],
     [/^Take turns\. Find a word on your turn to get a point! (Words go .+)$/, ways => WAYS[ways] && `Por turnos: encuentra una palabra y gana un punto. ${WAYS[ways]}`],
-    [/^Find all (\d+) pairs in as few turns as you can\.( Best .+)?$/, (n, b) => `Encuentra las ${n} parejas en los menos turnos que puedas.${best(b)}`],
+    [/^Find all (\d+) pairs in as few turns as you can\.( Your best .+)?$/, (n, b) => `Encuentra las ${n} parejas en los menos turnos que puedas.${best(b)}`],
     [/^Now find the (meaning|word) that goes with it\.$/, what => `Ahora encuentra ${what === 'word' ? 'la palabra' : 'el significado'} que va con ella.`],
     [/^Wrong taps: (\d+)$/, n => `Toques equivocados: ${n}`],
+    [/^Your best time is (.+?)( seconds)?\.$/, (n, s) => `Tu mejor tiempo es ${n}${s ? ' segundos' : ''}.`],
+    [/^Your best is (\d+) turns\.$/, n => `Tu mejor resultado es ${n} turnos.`],
+    [/^Your best is (\d+) in a row\.$/, n => `Tu mejor racha es ${n} seguidas.`],
+    [/^Your best is (\d+:\d+)\.$/, n => `Tu mejor tiempo es ${n}.`],
+    [/^Best score: (\d+)$/, n => `Mejor puntuación: ${n}`],
+    [/^You sorted (\d+) of (\d+) correctly!$/, (a, b) => `¡Clasificaste bien ${a} de ${b}!`],
+    [/^(.+?)( (?:Your best is|Shortest paths found:) .+)$/, (text, b) => { const es = more.find(text); return es && es + best(b); }],
+    [/^(-?\d+°C \(-?\d+°F\)): (.+)$/, (n, text) => `${n}: ${tr(text)}`],
+    [/^You reached the flag with (\d+) commands! (?:That’s the shortest way\.|The shortest way uses (\d+)\.)$/, (n, s) => `¡Llegaste a la bandera con ${n} órdenes! ${s ? `El camino más corto usa ${s}.` : 'Es el camino más corto.'}`],
     [/^Your best is (\d+) of (\d+)\.$/, (a, b) => `Tu mejor resultado es ${a} de ${b}.`],
     [/^Sentences built: (\d+)\.$/, n => `Oraciones armadas: ${n}.`],
     [/^Shortest paths found: (\d+)\.$/, n => `Caminos más cortos hallados: ${n}.`],
