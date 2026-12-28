@@ -20,3 +20,21 @@
 .fp500-drill > strong { font: 700 24px 'Space Grotesk', sans-serif; }
 .fp500-drill p { margin: 0; min-height: 1.5em; font-weight: 600; }
 @media (max-width: 600px) { .fp500-box { padding: 16px; } .fp500-answers:not(.words) { grid-template-columns: 1fr 1fr; } }
+/* Word quiz and Formula quiz (math-glossary.js) */
+.wq-card { margin-top: 18px; padding: 22px; text-align: left; }
+.wq-card h2 { margin: 0 0 4px; }
+.wq-card > p { margin: 0 0 14px; }
+.wq-row { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
+.wq-row label { display: grid; gap: 5px; font-weight: 700; font-size: 13px; }
+.wq-row select { min-height: 44px; max-width: 100%; padding: 8px 12px; border: 1px solid var(--line, #dfe5ef); border-radius: 10px; background: var(--paper, #fff); color: var(--ink, #192433); font: inherit; font-size: 16px; }
+.wq-top { display: flex; justify-content: space-between; gap: 12px; margin: 8px 0; font-size: 14px; color: var(--muted, #5f6c83); }
+.wq-card .wq-ask { margin: 0 0 14px; font: 700 20px/1.35 'Space Grotesk', sans-serif; color: var(--ink, #192433); outline: none; }
+.wq-choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.wq-choices button { min-height: 52px; padding: 10px 14px; border: 2px solid var(--line, #dfe5ef); border-radius: 12px; background: var(--paper, #fff); color: var(--ink, #192433); font: 600 16px 'DM Sans', sans-serif; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+.wq-choices button:hover:not(:disabled) { border-color: var(--violet, #6356eb); }
+.wq-choices .is-right { border-color: #14804a; background: color-mix(in srgb, #14804a 16%, var(--paper, #fff)); }
+.wq-choices .is-wrong { border-color: #c2412d; background: color-mix(in srgb, #c2412d 14%, var(--paper, #fff)); }
+.wq-card .wq-note { min-height: 1.5em; margin: 12px 0; }
+.wq-missed { display: grid; gap: 8px; margin: 0 0 16px; padding: 0; list-style: none; }
+.wq-missed li { display: grid; gap: 2px; padding: 10px 14px; border: 1px solid var(--line, #dfe5ef); border-radius: 10px; }
+@media (max-width: 600px) { .wq-card { padding: 16px; } .wq-choices { grid-template-columns: 1fr; } }

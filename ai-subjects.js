@@ -63,7 +63,21 @@
     return BEFORE_CLUE.test(text) ? fromClue(text.replace(BEFORE_CLUE, '')) : null;
   }
   // When nothing else knows the answer: just a word ("Amendment") or just a clue.
-  const lastTry = question => explain(question) || fromClue(question) || (String(question).trim().split(/\s+/).length <= 5 ? explain(`what is ${question}`) : null);
+  // The 100 math words and 30 formulas (math-glossary.js).
+  const G = window.numoraGlossary, mathWords = new Map(Object.entries(G?.topics || {}).flatMap(([name, list]) => list.map(w => [plain(w.term), { ...w, name }])));
+  mathWords.set('standard deviation', mathWords.get('std dev'));
+  const formulaOf = new Map((G?.formulas || []).map(f => [plain(f[0]).replace(/ (?:formula|theorem)$/, ''), f]));
+  function mathWord(question) {
+    const text = String(question || '').trim(), about = text.match(ASK)?.[1] || text;
+    const formula = about.match(/^(?:the )?(?:formula|equation|rule) (?:for|of) (.+)$/i)?.[1] || about.match(/^(?:the )?(.+?) (?:formula|theorem)$/i)?.[1];
+    if (formula) {
+      const key = plain(formula).replace(/^(area|volume|surface area) (?:of )?(?:the |a |an )?(.+)$/, '$2 $1'), row = formulaOf.get(key);
+      if (row) return `**${row[0]}**: ${row[1]}`;
+    }
+    const word = mathWords.get(plain(about));
+    return word ? `**${word.term}** (Math): ${word.clue}.\n\nPractice words like this in the **Word quiz**: open **Math vocabulary** in the side menu.` : null;
+  }
+  const lastTry = question => explain(question) || mathWord(question) || fromClue(question) || (String(question).trim().split(/\s+/).length <= 5 ? explain(`what is ${question}`) : null);
 
   // ---------- quizzes: everything needed is in Numora's last message ----------
   const NAMES = { science: /\bscience\b/, english: /\benglish\b/, history: /\bhistory\b/, coding: /\b(coding|code|programming)\b/, geography: /\bgeography\b/, art: /\b(art|music)\b/ };
@@ -124,7 +138,7 @@
     const known = lessonQuestion(question);
     if (known) return known;
     // "What does erosion mean?" is about the word, not about the average.
-    if (/^what (?:does|do) .+ mean\b/i.test(String(question || '').trim())) { const word = explain(question); if (word) return word; }
+    if (/^what (?:does|do) .+ mean\b/i.test(String(question || '').trim())) { const word = explain(question) || mathWord(question); if (word) return word; }
     const usual = normalAnswer(question, history);
     return /^I’m not sure about/.test(usual) ? lastTry(question) || usual : usual;
   };

@@ -11,7 +11,7 @@
   // Clean up answers like 0.30000000000000004, and tan(90°), which has no value.
   const solve = (s, a, b) => {
     const out = s.run(a, b);
-    if (s.topic === 'Trig' && /= (-?\d{10,}\.\d+|-?Infinity|NaN)$/.test(out)) return out.replace(/= .*$/, '= undefined');
+    if (s.topic === 'Trig' && /= (-?\d{10,}\.\d+|-?Infinity|NaN)$/.test(out)) return out.replace(/= .*$/, '= no value');
     return out.replace(/-?\d+\.\d{7,}(e[+-]\d+)?/g, text => tidy(Number(text)));
   };
   const convGroups = {
@@ -40,36 +40,37 @@
         topic,
         name: `${120 + id}. ${topic} Tool #${j}`,
         run(a, b) {
-          if (topic === 'Arithmetic') return [`a+b=${a+b}`, `a−b=${a-b}`, `a×b=${a*b}`, `a÷b=${b?(a/b).toFixed(2):'—'}`, `a²=${a*a}`, `b²=${b*b}`, `2a+b=${2*a+b}`, `|a−b|=${Math.abs(a-b)}`, `Avg=${((a+b)/2).toFixed(2)}`, `Sum sq=${a*a+b*b}`][j-1];
-          if (topic === 'Fractions') return b ? [`${a}/${b} = ${(a/b).toFixed(4)}`, `${a}/${b} = ${((a/b)*100).toFixed(1)}%`, `Reciprocal: ${b}/${a}`, `Doubled: ${2*a}/${b}`, `Squared: ${a*a}/${b*b}`, `Half: ${a}/${2*b}`, `+1: ${a+b}/${b}`, `−1: ${a-b}/${b}`, `×3: ${3*a}/${b}`, `÷2: ${a}/${2*b}`][j-1] : 'b can’t be 0 in a fraction';
-          if (topic === 'Decimals') return [`Round 1dp: ${a.toFixed(1)}`, `Round 2dp: ${a.toFixed(2)}`, `×10 = ${(a*10).toFixed(2)}`, `×100 = ${(a*100).toFixed(2)}`, `÷10 = ${(a/10).toFixed(4)}`, `÷100 = ${(a/100).toFixed(4)}`, `Floor = ${Math.floor(a)}`, `Ceil = ${Math.ceil(a)}`, `Frac part = ${(a%1).toFixed(3)}`, `Abs = ${Math.abs(a)}`][j-1];
-          if (topic === 'Percents') return [`${a}% of ${b} = ${((a/100)*b).toFixed(2)}`, `${b} + ${a}% = ${(b*(1+a/100)).toFixed(2)}`, `${b} − ${a}% = ${(b*(1-a/100)).toFixed(2)}`, `${a} is ${b?((a/b)*100).toFixed(1):0}% of ${b}`, `10% of ${b} = ${(b*0.1).toFixed(2)}`, `15% of ${b} = ${(b*0.15).toFixed(2)}`, `20% of ${b} = ${(b*0.2).toFixed(2)}`, `25% of ${b} = ${(b*0.25).toFixed(2)}`, `50% of ${b} = ${(b*0.5).toFixed(2)}`, `75% of ${b} = ${(b*0.75).toFixed(2)}`][j-1];
-          if (topic === 'Algebra') return [`ax+b=0 → x=${a?(-b/a).toFixed(2):'—'}`, `x+a=b → x=${b-a}`, `a(x+1) at x=${b}: ${a*(b+1)}`, `(a+b)² = ${(a+b)**2}`, `(a−b)² = ${(a-b)**2}`, `a²−b² = ${a*a-b*b}`, `Slope (0,0)→(a,b): ${a?(b/a).toFixed(2):'—'}`, `Midpoint: (${a/2},${b/2})`, `2a + 3b = ${2*a+3*b}`, `a³ + b³ = ${a**3+b**3}`][j-1];
-          if (topic === 'Geometry') return [`Rect A=${a*b}`, `Rect P=${2*(a+b)}`, `Tri A=${(0.5*a*b).toFixed(2)}`, `Circle A=${(Math.PI*a*a).toFixed(2)}`, `Circle C=${(2*Math.PI*a).toFixed(2)}`, `Cube V=${a**3}`, `Sphere V=${((4/3)*Math.PI*a**3).toFixed(2)}`, `Cyl V=${(Math.PI*a*a*b).toFixed(2)}`, `Cone V=${((Math.PI*a*a*b)/3).toFixed(2)}`, `Hypot=${Math.hypot(a,b).toFixed(2)}`][j-1];
-          if (topic === 'Trig') { const rad = a * Math.PI / 180; return [`sin(${a}°) = ${Math.sin(rad).toFixed(4)}`, `cos(${a}°) = ${Math.cos(rad).toFixed(4)}`, `tan(${a}°) = ${Math.tan(rad).toFixed(4)}`, `sin²+cos² = 1`, `2sin·cos = ${Math.sin(2*rad).toFixed(4)}`, `rad = ${rad.toFixed(4)}`, `csc = ${(1/Math.sin(rad)).toFixed(3)}`, `sec = ${(1/Math.cos(rad)).toFixed(3)}`, `cot = ${(1/Math.tan(rad)).toFixed(3)}`, `Comp = ${90-a}°`][j-1]; }
-          if (topic === 'Calculus') return [`d/dx(${a}x²) at ${b} = ${2*a*b}`, `d/dx(${a}x³) at ${b} = ${3*a*b*b}`, `∫₀^${b} ${a}x dx = ${(0.5*a*b*b).toFixed(2)}`, `∫₀^${b} x² dx = ${((b**3)/3).toFixed(2)}`, `Avg rate (x² on [a,b]) = ${a+b}`, `e^${a} ≈ ${Math.exp(Math.min(10,a)).toFixed(2)}`, `ln(${Math.max(1,a)}) = ${Math.log(Math.max(1,a)).toFixed(3)}`, `d/dx(sin x) at ${a}° = ${Math.cos(a*Math.PI/180).toFixed(3)}`, `Slope of tangent = ${2*a}`, `Area under y=${a} on [0,${b}] = ${a*b}`][j-1];
-          if (topic === 'Stats') return [`Mean(${a},${b}) = ${(a+b)/2}`, `Range = ${Math.abs(a-b)}`, `Sum = ${a+b}`, `Geom Mean = ${Math.sqrt(Math.max(0,a*b)).toFixed(2)}`, `Harm Mean = ${(a+b)?((2*a*b)/(a+b)).toFixed(2):0}`, `Var([a,b]) = ${(((a-b)/2)**2).toFixed(2)}`, `SD([a,b]) = ${Math.abs((a-b)/2).toFixed(2)}`, `IQR est = ${Math.abs(a-b)/2}`, `Z(${a},μ=${b},σ=1) = ${a-b}`, `Max = ${Math.max(a,b)}`][j-1];
-          if (topic === 'Number Theory') return [`a mod b = ${b?a%b:'—'}`, `Even/Odd(a): ${Math.round(a)%2===0?'Even':'Odd'}`, `Next multiple of 5: ${Math.ceil(a/5)*5}`, `Next multiple of 10: ${Math.ceil(a/10)*10}`, `Factors of a: ${Number.isInteger(a)&&a>0&&a<=10000?Array.from({length:a},(_,i)=>i+1).filter(x=>a%x===0).join(', '):'—'}`, `Sum 1..${Math.max(1,Math.floor(a))} = ${(Math.max(1,Math.floor(a))*(Math.max(1,Math.floor(a))+1))/2}`, `a² mod 10 = ${(a*a)%10}`, `Is a>0? ${a>0}`, `Sign(a−b): ${Math.sign(a-b)}`, `Parity sum: ${(a+b)%2===0?'Even':'Odd'}`][j-1];
-          if (topic === 'Combinatorics') return [`2^n subsets (n=${Math.min(15,Math.max(0,Math.floor(a)))}): ${2**Math.min(15,Math.max(0,Math.floor(a)))}`, `Pairs from ${a}: ${(a*(a-1))/2}`, `Handshake(${a}) = ${(a*(a-1))/2}`, `Dice outcomes (${Math.min(4,Math.max(1,Math.floor(a)))} dice): ${6**Math.min(4,Math.max(1,Math.floor(a)))}`, `Coin flips (${Math.min(10,Math.max(1,Math.floor(a)))}): ${2**Math.min(10,Math.max(1,Math.floor(a)))}`, `Choices a×b = ${a*b}`, `P(same) on 2 dice = 1/6`, `P(sum=7) = 1/6`, `Arrangements of 3 = 6`, `Arrangements of 4 = 24`][j-1];
-          return [`Start at ${a}, add ${b} each time. 5th number: ${a+(4)*b}`, `Start at ${a}, times ${b} each time. 3rd number: ${a*(b**2)}`, `Next +${b}: ${a+b}`, `Next ×2: ${a*2}`, `Triangular T(${Math.floor(a)}) = ${(Math.floor(a)*(Math.floor(a)+1))/2}`, `Square S(${Math.floor(a)}) = ${Math.floor(a)**2}`, `Cube C(${Math.floor(a)}) = ${Math.floor(a)**3}`, `Sum 1..5 = 15`, `Sum 1..10 = 55`, `Sum 1..100 = 5050`][j-1];
+          const whole = Math.max(0, Math.floor(a)), dash = '—';
+          if (topic === 'Arithmetic') return [`a + b = ${a+b}`, `a − b = ${a-b}`, `a × b = ${a*b}`, `a ÷ b = ${b?(a/b).toFixed(2):dash}`, `a² = ${a*a}`, `b² = ${b*b}`, `2a + b = ${2*a+b}`, `a² + b² = ${a*a+b*b}`, `Average: ${((a+b)/2).toFixed(2)}`, `How far apart: ${Math.abs(a-b)}`][j-1];
+          if (topic === 'Fractions') {
+            if (!b) return 'The bottom number can’t be 0';
+            const gcd = (x, y) => (y ? gcd(y, x % y) : x), g = a % 1 || b % 1 ? 1 : (Math.abs(gcd(a, b)) || 1) * Math.sign(b);
+            return [`${a}/${b} = ${(a/b).toFixed(4)}`, `${a}/${b} = ${((a/b)*100).toFixed(1)}%`, `Simplest form: ${b/g === 1 ? a/g : `${a/g}/${b/g}`}`, `Upside down: ${a ? `${b}/${a}` : dash}`, `Doubled: ${2*a}/${b}`, `Half: ${a}/${2*b}`, `Squared: ${a*a}/${b*b}`, `Plus 1: ${a+b}/${b}`, `Minus 1: ${a-b}/${b}`, `Times 3: ${3*a}/${b}`][j-1];
+          }
+          if (topic === 'Decimals') return [`Rounded to 1 place: ${a.toFixed(1)}`, `Rounded to 2 places: ${a.toFixed(2)}`, `a × 10 = ${(a*10).toFixed(2)}`, `a × 100 = ${(a*100).toFixed(2)}`, `a ÷ 10 = ${(a/10).toFixed(4)}`, `a ÷ 100 = ${(a/100).toFixed(4)}`, `Rounded down: ${Math.floor(a)}`, `Rounded up: ${Math.ceil(a)}`, `Part after the point: ${Math.abs(a%1).toFixed(3)}`, `Distance from 0: ${Math.abs(a)}`][j-1];
+          if (topic === 'Percents') return [`${a}% of ${b} = ${((a/100)*b).toFixed(2)}`, `${b} + ${a}% = ${(b*(1+a/100)).toFixed(2)}`, `${b} − ${a}% = ${(b*(1-a/100)).toFixed(2)}`, b ? `${a} is ${((a/b)*100).toFixed(1)}% of ${b}` : `${a} ÷ 0 = ${dash}`, `10% of ${b} = ${(b*0.1).toFixed(2)}`, `15% of ${b} = ${(b*0.15).toFixed(2)}`, `20% of ${b} = ${(b*0.2).toFixed(2)}`, `25% of ${b} = ${(b*0.25).toFixed(2)}`, `50% of ${b} = ${(b*0.5).toFixed(2)}`, `75% of ${b} = ${(b*0.75).toFixed(2)}`][j-1];
+          if (topic === 'Algebra') return [`If ax + b = 0: x = ${a?(-b/a).toFixed(2):dash}`, `If x + a = b: x = ${b-a}`, `If ax = b: x = ${a?(b/a).toFixed(2):dash}`, `(a + b)² = ${(a+b)**2}`, `(a − b)² = ${(a-b)**2}`, `a² − b² = ${a*a-b*b}`, `Slope from (0, 0) to (a, b): ${a?(b/a).toFixed(2):dash}`, `Halfway from (0, 0) to (a, b): (${a/2}, ${b/2})`, `2a + 3b = ${2*a+3*b}`, `a³ + b³ = ${a**3+b**3}`][j-1];
+          if (topic === 'Geometry') return a < 0 || b < 0 ? 'Use numbers that are 0 or more' : [`Rectangle area: ${a*b}`, `Rectangle perimeter: ${2*(a+b)}`, `Triangle area: ${(0.5*a*b).toFixed(2)}`, `Right triangle’s longest side: ${Math.hypot(a,b).toFixed(2)}`, `Circle area, radius a: ${(Math.PI*a*a).toFixed(2)}`, `Around a circle, radius a: ${(2*Math.PI*a).toFixed(2)}`, `Cube volume, side a: ${a**3}`, `Sphere volume, radius a: ${((4/3)*Math.PI*a**3).toFixed(2)}`, `Cylinder volume, radius a, height b: ${(Math.PI*a*a*b).toFixed(2)}`, `Cone volume, radius a, height b: ${((Math.PI*a*a*b)/3).toFixed(2)}`][j-1];
+          if (topic === 'Trig') { const rad = a * Math.PI / 180; return [`sin(${a}°) = ${Math.sin(rad).toFixed(4)}`, `cos(${a}°) = ${Math.cos(rad).toFixed(4)}`, `tan(${a}°) = ${Math.tan(rad).toFixed(4)}`, `csc(${a}°) = ${(1/Math.sin(rad)).toFixed(3)}`, `sec(${a}°) = ${(1/Math.cos(rad)).toFixed(3)}`, `cot(${a}°) = ${(1/Math.tan(rad)).toFixed(3)}`, `sin(${2*a}°) = ${Math.sin(2*rad).toFixed(4)}`, `In radians: ${rad.toFixed(4)}`, `90° − ${a}° = ${90-a}°`, `sin² + cos² = 1`][j-1]; }
+          if (topic === 'Calculus') return [`d/dx(${a}x²) at x = ${b}: ${2*a*b}`, `d/dx(${a}x³) at x = ${b}: ${3*a*b*b}`, `∫₀^${b} ${a}x dx = ${(0.5*a*b*b).toFixed(2)}`, `∫₀^${b} x² dx = ${((b**3)/3).toFixed(2)}`, `Average change of x² from a to b: ${a+b}`, `Slope of x² at x = ${a}: ${2*a}`, `e^${a} ≈ ${Math.abs(Math.exp(a)) < 1e12 ? Number(Math.exp(a).toPrecision(8)) : Math.exp(a) === Infinity ? '∞' : Math.exp(a).toExponential(4)}`, `ln(${a}) = ${a > 0 ? Math.log(a).toFixed(3) : dash}`, `cos(${a}°) = ${Math.cos(a*Math.PI/180).toFixed(3)}`, `Area under y = ${a} from 0 to ${b}: ${a*b}`][j-1];
+          if (topic === 'Stats') return [`Mean: ${(a+b)/2}`, `Range: ${Math.abs(a-b)}`, `Sum: ${a+b}`, `Biggest: ${Math.max(a,b)}`, `Smallest: ${Math.min(a,b)}`, `Variance: ${(((a-b)/2)**2).toFixed(2)}`, `Standard deviation: ${Math.abs((a-b)/2).toFixed(2)}`, `Geometric mean: ${a>=0&&b>=0?Math.sqrt(a*b).toFixed(2):dash}`, `Harmonic mean: ${a>0&&b>0?((2*a*b)/(a+b)).toFixed(2):dash}`, `Z-score of a, with mean b and spread 1: ${a-b}`][j-1];
+          if (topic === 'Number Theory') {
+            const isWhole = Number.isInteger(a) && Number.isInteger(b), size = Math.abs(a);
+            if (!isWhole) return 'Use whole numbers here';
+            const prime = size > 1 && size <= 1e9 && !Array.from({ length: Math.floor(Math.sqrt(size)) - 1 }, (_, i) => i + 2).some(d => size % d === 0);
+            return [`Remainder of a ÷ b: ${b?((a%b)+Math.abs(b))%Math.abs(b):dash}`, `a is: ${a%2===0?'Even':'Odd'}`, `a + b is: ${(a+b)%2===0?'Even':'Odd'}`, `Is a prime? ${size > 1e9 ? dash : a > 1 && prime ? 'Yes' : 'No'}`, `Next multiple of 5: ${Math.floor(a/5)*5+5}`, `Next multiple of 10: ${Math.floor(a/10)*10+10}`, `Factors of a: ${a>0&&a<=10000?Array.from({length:a},(_,i)=>i+1).filter(x=>a%x===0).join(', '):dash}`, `Add 1 up to a: ${a>0?(a*(a+1))/2:dash}`, `Last digit of a²: ${size <= 9e7 ? (a*a)%10 : dash}`, `Which is bigger? ${a>b?'a':a<b?'b':'They are equal'}`][j-1];
+          }
+          if (topic === 'Combinatorics') return [`Groups you can make from ${Math.min(15,whole)} things: ${2**Math.min(15,whole)}`, `Pairs from ${whole} things: ${(whole*(whole-1))/2}`, `Handshakes between ${whole} people: ${(whole*(whole-1))/2}`, `Ways ${Math.min(4,Math.max(1,whole))} dice can land: ${6**Math.min(4,Math.max(1,whole))}`, `Ways ${Math.min(10,Math.max(1,whole))} coins can land: ${2**Math.min(10,Math.max(1,whole))}`, `Outfits with a shirts and b pants: ${whole*Math.max(0,Math.floor(b))}`, 'Chance of doubles on 2 dice: 1/6', 'Chance of a total of 7 on 2 dice: 1/6', 'Ways to line up 3 things: 6', 'Ways to line up 4 things: 24'][j-1];
+          return [`Start at ${a}, add ${b} each time. 5th number: ${a+4*b}`, `Start at ${a}, times ${b} each time. 3rd number: ${a*(b**2)}`, `Triangular number ${whole}: ${(whole*(whole+1))/2}`, `Square number ${whole}: ${whole**2}`, `Cube number ${whole}: ${whole**3}`, `Add 1 up to 5: 15`, `Add 1 up to 10: 55`, `Add 1 up to 100: 5050`][j-1] || '';
         }
       });
     }
   });
 
-  /* ====== 241–340: 100 GLOSSARY TERMS (10 BRANCHES × 10) ====== */
-  const glossaryBranches = {
-    'Arithmetic': [['Sum','Result of addition'],['Difference','Result of subtraction'],['Product','Result of multiplication'],['Quotient','Result of division'],['Remainder','Leftover after division'],['Factor','Number dividing evenly'],['Multiple','Product with an integer'],['Prime','Only 1 and itself divide it'],['Composite','Has >2 factors'],['Absolute Value','Distance from zero']],
-    'Fractions': [['Numerator','Top number of a fraction'],['Denominator','Bottom number (parts in whole)'],['Equivalent','Equal value fractions'],['Improper','Numerator ≥ Denominator'],['Mixed Number','Whole number + fraction'],['Reciprocal','Flipped fraction (b/a)'],['LCD','Least Common Denominator'],['Simplify','Divide top & bottom by GCF'],['Unit Fraction','Numerator is 1'],['Ratio','Comparison of two quantities']],
-    'Algebra': [['Variable','Letter representing an unknown'],['Coefficient','Number multiplying a variable'],['Constant','Fixed number term'],['Expression','Terms without equals sign'],['Equation','Two expressions set equal'],['Inequality','Comparison with <, >, ≤, ≥'],['Slope','Rate of change (rise/run)'],['Intercept','Point crossing an axis'],['Function','One output per input'],['Domain','All valid input values']],
-    'Geometry': [['Acute Angle','Angle < 90°'],['Right Angle','Angle = 90°'],['Obtuse Angle','90° < Angle < 180°'],['Perimeter','Distance around a shape'],['Area','Square units inside a shape'],['Circumference','Distance around a circle'],['Radius','Center to circle edge'],['Diameter','Across circle through center'],['Congruent','Same size and shape'],['Similar','Same shape, scaled size']],
-    'Statistics': [['Mean','Arithmetic average'],['Median','Middle sorted value'],['Mode','Most frequent value'],['Range','Max minus Min'],['Outlier','Value far from others'],['Quartile','Quarter-split boundary'],['IQR','Q3 minus Q1'],['Variance','Average squared deviation'],['Std Dev','Spread around the mean'],['Sample','Subset of population']],
-    'Probability': [['Trial','Single experiment run'],['Outcome','Possible result'],['Event','Set of outcomes'],['Sample Space','All possible outcomes'],['Theoretical','Expected math probability'],['Experimental','Observed trial frequency'],['Independent','One doesn’t affect other'],['Dependent','First affects second'],['Complement','1 minus event probability'],['Mutually Exclusive','Cannot happen together']],
-    'Trig': [['Sine','Opposite ÷ Hypotenuse'],['Cosine','Adjacent ÷ Hypotenuse'],['Tangent','Opposite ÷ Adjacent'],['Hypotenuse','Longest right-triangle side'],['Adjacent','Side next to angle'],['Opposite','Side across from angle'],['Radian','Arc length = radius angle'],['Unit Circle','Circle of radius 1'],['Amplitude','Half of wave height'],['Period','Length of one full cycle']],
-    'Calculus': [['Limit','Value approached by function'],['Derivative','Instantaneous rate of change'],['Integral','Accumulated area under curve'],['Tangent Line','Touches curve at 1 point'],['Continuity','No jumps or holes'],['Inflection Point','Concavity changes'],['Critical Point','Derivative is 0 or undefined'],['Antiderivative','Reverse of derivative'],['Chain Rule','Derivative of composite f(g(x))'],['Product Rule','(fg)′ = f′g + fg′']],
-    'Number Theory': [['GCF','Greatest Common Factor'],['LCM','Least Common Multiple'],['Even','Divisible by 2'],['Odd','Not divisible by 2'],['Modulo','Remainder after division'],['Coprime','GCF equals 1'],['Perfect Square','Integer squared'],['Perfect Cube','Integer cubed'],['Fibonacci','Each term = sum of prior 2'],['Factorial','Product n×(n−1)×…×1']],
-    'Logic & Sets': [['Set','Collection of distinct items'],['Union','Items in A or B (A ∪ B)'],['Intersection','Items in both A and B (A ∩ B)'],['Subset','All items also in larger set'],['Empty Set','Set with 0 items (∅)'],['Axiom','Statement assumed true'],['Theorem','Proven math statement'],['Conjecture','Unproven educated guess'],['Counterexample','Case disproving a claim'],['Bijection','One-to-one & onto mapping']]
-  };
+  /* ====== 241–340: 100 GLOSSARY TERMS. The words are in math-glossary.js, in both languages. ====== */
+  const glossary = window.numoraGlossary || { topics: { Arithmetic: [] } };
+  const glossaryBranches = glossary.topics;
+  const es = () => localStorage.getItem('numoraLanguage') === 'es';
 
   /* ====== MENTAL DRILLS ====== */
   const drillTiers = ['Adding', 'Taking away', 'Times', 'Find x', 'Area', 'Squares'];
@@ -83,15 +84,15 @@
   let glossBranch = 'Arithmetic', glossSearch = '';
   let drillTier = drillTiers[0], drill = makeDrill(drillTier), drillNote = 'Pick a kind and type the answer.';
 
-  const chips = (list, on, name) => `<div class="fp200-cats" role="group">${list.map(x => `<button type="button" class="fp-chip ${x === on ? 'active' : ''}" aria-pressed="${x === on}" data-fp500-${name}="${esc(x)}">${esc(x)}</button>`).join('')}</div>`;
+  const chips = (list, on, name) => `<div class="fp200-cats" role="group">${list.map(x => `<button type="button" class="fp-chip ${x === on ? 'active' : ''}" aria-pressed="${x === on}" data-fp500-${name} data-pick="${esc(x)}">${esc(x)}</button>`).join('')}</div>`;
   const answers = {
     conv: () => convGroups[convGroup].map(([name, times, unit]) => `<div><small>${esc(name)}</small><strong>${esc(tidy(num(convVal) * times))}${unit ? ` ${esc(unit)}` : ''}</strong></div>`).join(''),
-    solv: () => [...new Set(solvers.filter(s => s.topic === solverTopic).map(s => solve(s, num(sA), num(sB))))].map(text => `<div><strong>${esc(text)}</strong></div>`).join(''),
+    solv: () => [...new Set(solvers.filter(s => s.topic === solverTopic).map(s => solve(s, num(sA), num(sB))))].filter(Boolean).map(text => `<div><strong>${esc(text)}</strong></div>`).join(''),
     glos: () => {
       // A search on the page looks through every topic. Words that already have a card above are left out.
       const above = new Set([...content.querySelectorAll('.vocabulary-card h2, .vocabulary-card h3, .vocabulary-card strong')].map(x => x.textContent.trim().toLowerCase()));
-      const list = glossSearch ? Object.values(glossaryBranches).flat().filter(([term, def]) => `${term} ${def}`.toLowerCase().includes(glossSearch)) : glossaryBranches[glossBranch];
-      return list.filter(([term]) => !above.has(term.toLowerCase())).map(([term, def]) => `<div><strong>${esc(term)}</strong><small>${esc(def)}</small></div>`).join('') || '<p>No words here match your search.</p>';
+      const list = glossSearch ? Object.values(glossaryBranches).flat().filter(w => `${w.term} ${w.clue} ${w.es} ${w.clueEs}`.toLowerCase().includes(glossSearch)) : glossaryBranches[glossBranch];
+      return list.filter(w => !above.has(w.term.toLowerCase()) && !above.has(w.es?.toLowerCase())).map(w => `<div translate="no"><strong>${esc(es() ? w.es : w.term)}</strong><small>${esc(es() ? w.clueEs : w.clue)}</small></div>`).join('') || '<p>No words here match your search.</p>';
     }
   };
   const boxes = {
@@ -166,13 +167,14 @@
     if (act === 'toggle-analytics') { content.querySelector('.fp500-analytics-panel')?.classList.toggle('hidden'); return; }
     const box = t.closest('[data-fp500-box]')?.dataset.fp500Box, chip = t.closest('.fp500-box .fp-chip');
     if (!chip) return;
-    const pick = chip.textContent;
+    // Not the words on the button: they may be in Spanish.
+    const pick = chip.dataset.pick;
     if (box === 'conv') convGroup = pick;
     else if (box === 'solv') solverTopic = pick;
     else if (box === 'glos') { glossBranch = pick; glossSearch = ''; }
     else { drillTier = pick; drill = makeDrill(pick); drillNote = 'Type the answer.'; }
     drawBox(box);
-    [...content.querySelectorAll('.fp500-box .fp-chip')].find(b => b.textContent === pick)?.focus({ preventScroll: true });
+    [...content.querySelectorAll('.fp500-box .fp-chip')].find(b => b.dataset.pick === pick)?.focus({ preventScroll: true });
   });
 
   content.addEventListener('submit', e => {

@@ -54,6 +54,7 @@
 .nsub-words h2{margin:0 0 8px;font-size:18px}
 .nsub-read dl div,.nsub-words dl div{display:grid;grid-template-columns:minmax(120px,200px) 1fr;gap:14px;padding:11px 0;border-top:1px solid var(--line)}
 .nsub-read dt,.nsub-words dt{font-weight:700;color:var(--nsub-text);overflow-wrap:anywhere}
+body[data-theme=dark] :is(.nsub-read,.nsub-words) dt{color:color-mix(in srgb,var(--nsub-text) 80%,#fff)}
 .nsub-read dd,.nsub-words dd{margin:0;line-height:1.5}
 .nsub-read dd::first-letter,.nsub-words dd::first-letter{text-transform:uppercase}
 .nsub-words dl div.hidden{display:none}

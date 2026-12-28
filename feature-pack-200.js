@@ -63,23 +63,8 @@
   ];
 
   /* ====== 41–70: 30 FORMULA & THEOREM BANK ====== */
-  const formulas = [
-    ['Quadratic Formula', 'x = (-b ± √(b² - 4ac)) / 2a'], ['Slope Formula', 'm = (y₂ - y₁) / (x₂ - x₁)'],
-    ['Slope-Intercept', 'y = mx + b'], ['Point-Slope', 'y - y₁ = m(x - x₁)'],
-    ['Distance Formula', 'd = √((x₂ - x₁)² + (y₂ - y₁)²)'], ['Midpoint Formula', 'M = ((x₁+x₂)/2, (y₁+y₂)/2)'],
-    ['Pythagorean Theorem', 'a² + b² = c²'], ['Circle Area', 'A = πr²'],
-    ['Circumference', 'C = 2πr = πd'], ['Triangle Area', 'A = ½bh'],
-    ['Trapezoid Area', 'A = ½(b₁ + b₂)h'], ['Cylinder Volume', 'V = πr²h'],
-    ['Cone Volume', 'V = ⅓πr²h'], ['Sphere Volume', 'V = ⁴⁄₃πr³'],
-    ['Sphere Surface Area', 'SA = 4πr²'], ['Prism Volume', 'V = l × w × h'],
-    ['Simple Interest', 'I = P × r × t'], ['Compound Interest', 'A = P(1 + r/n)^(nt)'],
-    ['Arithmetic nth Term', 'aₙ = a₁ + (n - 1)d'], ['Geometric nth Term', 'aₙ = a₁ · r^(n - 1)'],
-    ['Combinations', 'nCr = n! / (r!(n - r)!)'], ['Permutations', 'nPr = n! / (n - r)!'],
-    ['SOH-CAH-TOA', 'sin = O/H, cos = A/H, tan = O/A'], ['Law of Cosines', 'c² = a² + b² - 2ab·cos(C)'],
-    ['Law of Sines', 'a/sin(A) = b/sin(B) = c/sin(C)'], ['Z-Score', 'z = (x - μ) / σ'],
-    ['Mean (Average)', 'x̄ = (Σx) / n'], ['Percent Change', '% = ((New - Old) / Old) × 100'],
-    ['Exponent Product', 'xᵃ · xᵇ = x^(a+b)'], ['Logarithm Rule', 'log_b(x·y) = log_b(x) + log_b(y)']
-  ];
+  // The list is in math-glossary.js, in both languages.
+  const formulas = window.numoraGlossary?.formulas || [];
 
   /* ====== 71–80: 10-MODE DAILY CHALLENGES ====== */
   const challengeModes = [
@@ -106,7 +91,7 @@
   const cats = ['All', ...new Set(microTools.map(m => m.cat))];
   let toolCat = 'All', activeTool = microTools[0], toolA = '6', toolB = '4';
   const toolAnswer = () => (String(toolA).trim() === '' || (activeTool.b && String(toolB).trim() === '') ? 'Type a number' : activeTool.fn(n(toolA), n(toolB)));
-  const formulaCards = search => formulas.filter(row => row.join(' ').toLowerCase().includes(search)).map(([title, eq]) => `<article class="fp200-formula-card"><strong>${esc(title)}</strong><code>${esc(eq)}</code><button type="button" class="text-link" data-fp200-copy="${esc(eq)}">Copy</button></article>`).join('') || '<p>No formulas match your search.</p>';
+  const formulaCards = search => formulas.filter(row => row.join(' ').toLowerCase().includes(search)).map(([title, eq, titleEs, eqEs = eq]) => (localStorage.getItem('numoraLanguage') === 'es' ? [titleEs, eqEs] : [title, eq])).map(([title, eq]) => `<article class="fp200-formula-card"><strong translate="no">${esc(title)}</strong><code>${esc(eq)}</code><button type="button" class="text-link" data-fp200-copy="${esc(eq)}">Copy</button></article>`).join('') || '<p>No formulas match your search.</p>';
   function drawCalculators(box) {
     box.innerHTML = `<h2>Everyday calculators</h2><p>Pick one and type your numbers.</p>
       <div class="fp200-cats" role="group">${cats.map(c => `<button type="button" class="fp-chip ${toolCat === c ? 'active' : ''}" aria-pressed="${toolCat === c}" data-fp200-cat="${c}">${c}</button>`).join('')}</div>
