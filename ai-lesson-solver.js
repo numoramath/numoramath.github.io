@@ -166,7 +166,7 @@
     ['move \\(#, #\\) (right|left) #\\. .*new x', (x, y, way, by) => [n(way === 'right' ? x + by : x - by), `Moving ${way} changes x: ${way === 'right' ? sum(x, by) : minus(x, by)}.`]],
     ['p is \\(#, #\\) and point q is \\(#, #\\)\\. how many units apart', (a, b, c, d) => { const far = Math.hypot(a - c, b - d); return [Number.isInteger(far) ? n(far) : two(far), b === d || a === c ? 'One coordinate matches, so subtract the others.' : 'Use the distance formula.', `They are ${Number.isInteger(far) ? n(far) : two(far)} units apart.`]; }],
     ['p is \\(#, #\\)\\. which quadrant', (x, y) => (x && y ? [x > 0 ? (y > 0 ? '1' : '4') : (y > 0 ? '2' : '3'), `x is ${x > 0 ? 'positive' : 'negative'} and y is ${y > 0 ? 'positive' : 'negative'}.`] : null)],
-    ['first number of \\(#, #\\) \\+ \\(#, #\\)', (a, b, c) => [n(a + c), `Add the first numbers: ${sum(a, c)}.`]],
+    ['(first|second) number of \\(#, #\\) \\+ \\(#, #\\)', (ask, a, b, c, d) => (ask === 'first' ? [n(a + c), `Add the first numbers: ${sum(a, c)}.`] : [n(b + d), `Add the second numbers: ${sum(b, d)}.`])],
     ['dot product of \\(#, #\\) and \\(#, #\\)', (a, b, c, d) => [n(a * c + b * d), `Multiply the matching numbers: ${times(a, c)} and ${times(b, d)}.`, `Add them: ${sum(a * c, b * d)}.`]],
     ['magnitude of (?:the )?vector \\(#, #\\)', (a, b) => { const v = Math.hypot(a, b); return [Number.isInteger(v) ? n(v) : two(v), `Square both and add: ${n(a * a)} + ${n(b * b)} = ${n(a * a + b * b)}.`, `Take the square root: √${n(a * a + b * b)} ≈ ${two(v)}.`]; }],
     ['radius of the circle .*= #', r2 => [n(Math.sqrt(r2)), `The number on the right is the radius squared: √${n(r2)} = ${n(Math.sqrt(r2))}.`]],

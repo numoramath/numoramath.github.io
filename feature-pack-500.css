@@ -38,3 +38,16 @@
 .wq-missed { display: grid; gap: 8px; margin: 0 0 16px; padding: 0; list-style: none; }
 .wq-missed li { display: grid; gap: 2px; padding: 10px 14px; border: 1px solid var(--line, #dfe5ef); border-radius: 10px; }
 @media (max-width: 600px) { .wq-card { padding: 16px; } .wq-choices { grid-template-columns: 1fr; } }
+
+/* Ready-made flashcard decks (flashcard-decks.js) */
+.deck-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: 12px; }
+.deck-item { display: grid; gap: 10px; align-content: space-between; padding: 16px; border: 1px solid var(--line, #dfe5ef); border-radius: 14px; }
+.deck-item label { display: grid; gap: 5px; font-weight: 700; font-size: 13px; }
+.deck-item select { min-height: 44px; width: 100%; padding: 8px 12px; border: 1px solid var(--line, #dfe5ef); border-radius: 10px; background: var(--paper, #fff); color: var(--ink, #192433); font: inherit; font-size: 16px; }
+.deck-card { display: grid; place-content: center; gap: 12px; width: 100%; min-height: 190px; margin: 14px 0; padding: 20px; text-align: center; border: 2px solid var(--line, #dfe5ef); border-radius: 18px; background: var(--paper, #fff); color: var(--ink, #192433); font: 500 17px/1.45 'DM Sans', sans-serif; cursor: pointer; overflow-wrap: anywhere; }
+.deck-card strong { font: 700 26px/1.25 'Space Grotesk', sans-serif; }
+.deck-card span { color: var(--muted, #5f6c83); }
+.deck-card.open { border-color: var(--violet, #6356eb); }
+.deck-card.open span { color: var(--ink, #192433); font-size: 19px; }
+.fp30-len-switch small { margin-right: 4px; }
+@media (max-width: 600px) { .skill-save-button { min-width: 40px; min-height: 40px; } .fpp-pin-btn { min-height: 40px; } }

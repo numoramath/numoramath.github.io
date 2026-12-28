@@ -100,7 +100,7 @@
       const curLen = Number(localStorage.getItem('numoraDefaultLessonLength') || 10);
       const lenWrap = document.createElement('span');
       lenWrap.className = 'fp30-len-switch';
-      lenWrap.innerHTML = [5, 10, 15, 20].map(n => `<button type="button" class="${curLen === n ? 'active' : ''}" data-fp30-len="${n}">${n}Q</button>`).join('');
+      lenWrap.innerHTML = `<small>${localStorage.getItem('numoraLanguage') === 'es' ? 'Próxima lección:' : 'Next lesson:'}</small>` + [5, 10, 15, 20].map(n => `<button type="button" class="${curLen === n ? 'active' : ''}" data-fp30-len="${n}">${n}Q</button>`).join('');
       meta.appendChild(lenWrap);
     }
 

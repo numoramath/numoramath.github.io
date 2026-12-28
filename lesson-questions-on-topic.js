@@ -244,6 +244,52 @@
     return [`How many minutes pass from ${clock(h, from)} to ${clock(Math.floor(end / 60), end % 60)}?`, more, `Count the minutes between the two times: ${more} minutes.`];
   });
 
+  /* ---------- lessons that used to repeat one number in every question ---------- */
+  const spread = (i, start, size, step) => start + (i * step) % size;
+  const divide = (low, size, step) => i => { const d = spread(i, 2, 8, 3), n = spread(i, low, size, step); return [`What is ${d * n} ÷ ${d}?`, n, `${d} × ${n} = ${d * n}, so ${d * n} ÷ ${d} = ${n}.`]; };
+  on('Division basics', divide(2, 11, 4));
+  on('Long division; Divide by one-digit numbers', divide(12, 23, 7));
+
+  const PARTS = [[1, 2], [2, 3], [3, 4], [2, 5], [5, 6], [1, 3], [3, 5], [1, 4], [4, 5], [3, 8]];
+  const common = (a, b) => (b ? common(b, a % b) : a);
+  const lowest = (top, bottom) => { const by = common(top, bottom); return bottom === by ? String(top / by) : `${top / by}/${bottom / by}`; };
+  // Two fractions with different denominators, a new pair for each i.
+  const pair = i => { const first = PARTS[i % 10]; let at = i * 3 + 1 + row(i) * 2; while (PARTS[at % 10][1] === first[1]) at++; return [...first, ...PARTS[at % 10]]; };
+  const like = answer => (answer.includes('/') ? ' Write it like 3/5.' : '');
+  const simpler = (top, bottom) => (lowest(top, bottom) === `${top}/${bottom}` ? '' : ` In simplest form, ${top}/${bottom} = ${lowest(top, bottom)}.`);
+  const timesParts = i => { const [a, b, c, d] = pair(i), answer = lowest(a * c, b * d); return [`What is ${a}/${b} × ${c}/${d}?${like(answer)}`, answer, `Multiply the tops and multiply the bottoms: ${a} × ${c} = ${a * c} and ${b} × ${d} = ${b * d}.${simpler(a * c, b * d)}`]; };
+  const addParts = i => { const [a, b, c, d] = pair(i), bottom = b * d / common(b, d), x = a * bottom / b, y = c * bottom / d, answer = lowest(x + y, bottom); return [`What is ${a}/${b} + ${c}/${d}?${like(answer)}`, answer, `Use ${bottom} as the common denominator: ${x}/${bottom} + ${y}/${bottom} = ${x + y}/${bottom}.${simpler(x + y, bottom)}`]; };
+  on('Multiply fractions', timesParts);
+  on('Add unlike fractions', addParts);
+  on('Operations with fractions', i => (i % 2 ? addParts(i) : timesParts(i)));
+  on('Divide fractions', i => { const [a, b, c, d] = pair(i), answer = lowest(a * d, b * c); return [`What is ${a}/${b} ÷ ${c}/${d}?${like(answer)}`, answer, `Flip the second fraction and multiply: ${a}/${b} × ${d}/${c} = ${a * d}/${b * c}.${simpler(a * d, b * c)}`]; });
+
+  on('Expressions', i => { const m = spread(i, 2, 8, 3), x = spread(i, 2, 9, 4), c = spread(i, 1, 10, 7); return [`Evaluate ${m}x + ${c} when x = ${x}`, m * x + c, `Put ${x} in place of x: ${m} × ${x} + ${c} = ${m * x + c}.`]; });
+  const twoStep = i => { const m = spread(i, 2, 8, 3), x = spread(i, 2, 11, 4), c = spread(i, 1, 9, 5), minus = i % 2, end = minus ? m * x - c : m * x + c; return [`If ${m}x ${minus ? '−' : '+'} ${c} = ${end}, what is x?`, x, `${minus ? `Add ${c} to` : `Subtract ${c} from`} both sides: ${m}x = ${m * x}. Then divide by ${m}: x = ${x}.`]; };
+  on('Expressions and equations; Solve two-step equations; Linear equations', twoStep);
+  on('Solve linear equations', i => { if (i % 2 === 0) return twoStep(i); const less = 2 + i % 3, m = less + 2 + i % 5, x = spread(i, 2, 11, 4), c = spread(i, 1, 9, 5), end = (m - less) * x + c; return [`If ${m}x + ${c} = ${less}x + ${end}, what is x?`, x, `Take ${less}x from both sides: ${m - less}x + ${c} = ${end}. Then ${m - less}x = ${end - c}, so x = ${x}.`]; });
+  on('Multiply and divide rational numbers', i => {
+    const a = 2 + i % 9, b = [1.5, 2.5, 0.5, 3.5][i % 4], show = v => String(Number(v.toFixed(2)));
+    if (i % 3 === 0) return [`What is -${a} × ${b}?`, show(-a * b), `${a} × ${b} = ${show(a * b)}, and a negative times a positive is negative.`];
+    if (i % 3 === 1) return [`What is -${a} × -${b}?`, show(a * b), `${a} × ${b} = ${show(a * b)}, and a negative times a negative is positive.`];
+    const d = 2 + i % 7; return [`What is -${a * d} ÷ ${d}?`, -a, `${a * d} ÷ ${d} = ${a}, and a negative divided by a positive is negative.`];
+  });
+  on('Transformations', i => {
+    const x = spread(i, 2, 9, 4), y = spread(i, 1, 10, 7), move = 2 + i % 5;
+    return [[`Rotate point (${x}, ${y}) 90° counterclockwise around the origin. What is the new x-coordinate?`, -y, `A 90° counterclockwise turn changes (x, y) to (−y, x), so the new x-coordinate is −${y}.`],
+      [`Reflect (${x}, ${y}) over the x-axis. What is the new y-coordinate?`, -y, `A flip across the x-axis changes the sign of y: −${y}.`],
+      [`Reflect (${x}, ${y}) over the y-axis. What is the new x-coordinate?`, -x, `A flip across the y-axis changes the sign of x: −${x}.`],
+      [`Move (${x}, ${y}) right ${move}. What is the new x-coordinate?`, x + move, `Moving right adds to x: ${x} + ${move} = ${x + move}.`]][i % 4];
+  });
+  on('Compare functions', i => { const a = spread(i, 2, 9, 4), b = i % 2 ? Math.max(1, a - 1 - i % 3) : a + 1 + i % 4, c = 1 + i % 6, d = 9 - i % 7; return [`Function A is y = ${a}x + ${c}. Function B is y = ${b}x + ${d}. Which one grows faster, A or B?`, a > b ? 'A' : 'B', `Compare the slopes: ${a} and ${b}. The bigger slope grows faster.`]; });
+  on('Polynomials; Polynomial operations', i => { const a = spread(i, 2, 7, 3), b = spread(i, 2, 5, 2), c = spread(i, 1, 9, 4), d = 1 + i % 4, x = 2 + i % 4, total = a * x + c + b * x - d; return [`Evaluate (${a}x + ${c}) + (${b}x − ${d}) when x = ${x}`, total, `Combine like terms: ${a + b}x${c === d ? '' : ` ${c > d ? '+' : '−'} ${Math.abs(c - d)}`}. With x = ${x}, that is ${total}.`]; });
+  on('Modeling with functions; Applied modeling; Regression models; Regression lines', i => { const m = spread(i, 2, 8, 3), c = spread(i, 1, 9, 5), x = spread(i, 3, 10, 7); return [`A linear model is y = ${m}x + ${c}. What value does it predict when x = ${x}?`, m * x + c, `Put ${x} in place of x: y = ${m} × ${x} + ${c} = ${m * x + c}.`]; });
+  on('Limits', i => { const m = spread(i, 2, 7, 3), c = spread(i, 1, 9, 5), x = spread(i, 1, 8, 3); return [`What is lim x→${x} of (${m}x + ${c})?`, m * x + c, `The line has no breaks, so put ${x} in place of x: ${m} × ${x} + ${c} = ${m * x + c}.`]; });
+  on('Conic sections', i => { const a = 4 + i, b = 2 + i % 2, h = 1 + i % 6; return i % 2 ? [`What is the radius of the circle (x − ${h})² + y² = ${a * a}?`, a, `The right side is the radius squared: √${a * a} = ${a}.`] : [`For the ellipse x²/${a * a} + y²/${b * b} = 1, what is the positive x-coordinate of a vertex?`, a, `The x-radius is √${a * a} = ${a}, so the positive x-coordinate is ${a}.`]; });
+  on('Optimization', i => { const peak = 2 + i, top = spread(i, 5, 13, 5); return [`The function f(x) = −(x − ${peak})² + ${top} has its maximum at what x-value?`, peak, `The squared part is never less than 0, so f is biggest when x − ${peak} = 0. That is x = ${peak}.`]; });
+  on('Vector operations', i => { const a = spread(i, 2, 9, 4), b = spread(i, 1, 8, 3), c = 3 + i % 4, d = 2 + i % 5, second = i % 2; return [`What is the ${second ? 'second' : 'first'} number of (${a}, ${b}) + (${c}, ${d})?`, second ? b + d : a + c, second ? `Add the second numbers: ${b} + ${d} = ${b + d}.` : `Add the first numbers: ${a} + ${c} = ${a + c}.`]; });
+  on('Hypothesis testing', i => { const mean = 40 + (i * 15) % 100, error = 2 + i % 3, z = (1 + i % 8) / 2; return [`The claimed mean is ${mean}, the sample mean is ${mean + error * z} and the standard error is ${error}. What is the z-score?`, z, `z = (${mean + error * z} − ${mean}) ÷ ${error} = ${z}.`]; });
+
   // Lessons that share a title across grades but need a different level.
   const byGrade = {
     'Grade 2|number patterns': i => { const a = 4 + i, d = 2 + i % 4; return [`What comes next: ${a}, ${a + d}, ${a + 2 * d}, ?`, a + 3 * d, `Add ${d} each time: ${a + 2 * d} + ${d} = ${a + 3 * d}.`]; },
