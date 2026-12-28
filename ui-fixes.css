@@ -70,6 +70,19 @@ body[data-theme="dark"] .sidebar-shortcuts a:hover,body[data-theme="dark"] .side
 /* A big XP number gets the whole row, and wraps if it still doesn't fit */
 .top-menu .fp-xp-pill{grid-column:1/-1;order:-1!important;min-width:0;flex-wrap:wrap;text-align:left}
 .top-menu .fp-xp-pill strong{min-width:0;overflow-wrap:anywhere}
+/* Your year in Numora (year-recap.js) */
+.yr section{margin-bottom:18px;padding:18px 20px}
+.yr h2{margin:0 0 8px;font-size:20px}
+.yr-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:16px;text-align:center}
+.yr-fact span{display:block;font-size:30px}
+.yr-fact strong{display:block;font-size:32px;line-height:1.2;overflow-wrap:anywhere}
+.yr-fact small{color:var(--muted);font-size:14px}
+.yr-row{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.yr-months{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px;align-items:end;margin:12px 0}
+.yr-months span{display:flex;flex-direction:column;align-items:center;gap:4px}
+.yr-months b{min-height:18px;font-size:13px}
+.yr-months i{display:block;width:70%;max-width:34px;min-height:3px;border-radius:4px 4px 0 0;background:var(--violet)}
+.yr-months small{color:var(--muted);font-size:13px}
 /* Birthday surprise (birthday.js) */
 .bday-banner{display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px;margin:0 0 18px;padding:16px 20px;border:2px solid #f3a6c8;background:#fff0f7;color:#4a1230}
 .bday-banner div{flex:1 1 200px;min-width:0}

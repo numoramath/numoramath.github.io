@@ -17,7 +17,7 @@
   const say = message => window.showToast?.(message);
   const clock = s => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
   const daysUntil = date => Math.round((Date.parse(`${date}T00:00:00Z`) - Date.parse(`${today()}T00:00:00Z`)) / 86400000);
-  const lastDays = n => Array.from({ length: n }, (_, i) => { const d = new Date(); d.setDate(d.getDate() - (n - 1 - i)); return [localDateKey(d), d.toLocaleDateString(undefined, { weekday: 'short' })]; });
+  const lastDays = n => Array.from({ length: n }, (_, i) => { const d = new Date(); d.setDate(d.getDate() - (n - 1 - i)); return [localDateKey(d), d.toLocaleDateString(localStorage.getItem('numoraLanguage') === 'es' ? 'es' : undefined, { weekday: 'short' })]; });
   const loggedIn = () => Boolean(localStorage.getItem('numoraActiveEmail')) && !window.numoraGuestMode;
   const account = () => (loggedIn() ? findNumoraAccount(localStorage.getItem('numoraActiveEmail')) : null);
   window.numoraSetGrade = grade => { selectedGrade = grade; };
@@ -241,6 +241,7 @@
   const roundTo = (n, places) => { const [m, e = 0] = String(Math.abs(n)).split('e'); const up = Math.round(`${m}e${Number(e) + places}`); return Math.sign(n) * Number(`${up}e${-places}`) || 0; };
   const roundHtml = n => (Number.isFinite(n) ? [['tenth', 1], ['whole number', 0], ['10', -1], ['100', -2], ['1,000', -3]].map(([t, p]) => `<li>Nearest ${t}: <strong>${roundTo(n, p).toLocaleString(undefined, { maximumFractionDigits: 6 })}</strong></li>`).join('') : '<li>Type a number.</li>');
   function inWords(n) {
+    if (localStorage.getItem('numoraLanguage') === 'es' && window.numoraSpanishNumber) return window.numoraSpanishNumber(n);
     if (!Number.isInteger(n) || Math.abs(n) >= 1e12) return 'Type a whole number smaller than a trillion.';
     if (n === 0) return 'zero';
     const ones = 'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(' '), tens = '  twenty thirty forty fifty sixty seventy eighty ninety'.split(' ');

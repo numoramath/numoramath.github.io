@@ -29,6 +29,14 @@
     const date = inYear(year) <= today ? inYear(year) : inYear(year - 1);
     return { date, since: dayNumber(today) - dayNumber(date) };
   }
+  function daysToGo() {
+    const b = lastBirthday();
+    if (!b || !b.since) return 0;
+    const [y, m, d] = b.date.split('-').map(Number), saved = space().bday, next = y + 1;
+    const leap = new Date(Date.UTC(next, 1, 29)).getUTCMonth() === 1;
+    const day = saved === '02-29' ? (leap ? '02-29' : '02-28') : `${two(m)}-${two(d)}`;
+    return dayNumber(`${next}-${day}`) - dayNumber(todayKey());
+  }
   // One party a year. Changing the date doesn't give another one.
   function party() {
     const b = lastBirthday();
@@ -46,6 +54,7 @@
       <select data-bday="month" aria-label="${say('Month', 'Mes')}"><option value="">${say('Month', 'Mes')}</option>${months().map((name, i) => `<option value="${i + 1}" ${m === i + 1 ? 'selected' : ''}>${name}</option>`).join('')}</select>
       <select data-bday="day" aria-label="${say('Day', 'Día')}"><option value="">${say('Day', 'Día')}</option>${Array.from({ length: 31 }, (_, i) => `<option ${d === i + 1 ? 'selected' : ''}>${i + 1}</option>`).join('')}</select>
       <button type="button" class="secondary-btn" data-bday="save">${say('Save', 'Guardar')}</button></div>
+      ${daysToGo() ? `<p><b>${daysToGo() === 1 ? say('Your birthday is tomorrow!', '¡Tu cumpleaños es mañana!') : say(`${daysToGo()} days until your birthday.`, `Faltan ${daysToGo()} días para tu cumpleaños.`)}</b></p>` : ''}
       <p>${say('On your birthday you get 1,000 XP, a gift pack from the XP shop, and a free answer for every 5 questions. Numora never asks what year you were born.', 'En tu cumpleaños recibes 1,000 XP, un regalo de la tienda de XP y una respuesta gratis cada 5 preguntas. Numora nunca pregunta en qué año naciste.')}</p>`);
   };
   function saveBirthday(button) {
@@ -53,6 +62,7 @@
     if (!m || !d) return window.showToast?.(say('Pick a month and a day.', 'Elige un mes y un día.'));
     if (d > new Date(2024, m, 0).getDate()) return window.showToast?.(say(`${months()[m - 1]} doesn’t have ${d} days.`, `${months()[m - 1]} no tiene ${d} días.`));
     keep({ bday: `${two(m)}-${two(d)}` });
+    if (document.querySelector('.ms-tabs')) window.numoraOpenMySpace?.();
     window.showToast?.(party()?.today ? say('🎂 That’s today! Open your gifts in My learning.', '🎂 ¡Es hoy! Abre tus regalos en Mi aprendizaje.') : say('🎂 Birthday saved!', '🎂 ¡Cumpleaños guardado!'));
   }
 

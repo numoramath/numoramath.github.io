@@ -346,5 +346,7 @@
     [/^(Save|Remove|Saved:?|Unsave) (.+)$/, (what, lesson) => { const es = look(lesson); return es && `${/^(Remove|Unsave)/.test(what) ? 'Quitar' : 'Guardar'} ${es}`; }],
     [/^(.+)$/s, look]
   ]);
+  // Lesson names, for pages outside the subjects.
+  window.numoraSubjectSpanishTitle = title => (Object.hasOwn(REST, title) ? REST[title] : title);
   window.numoraSubjectSpanishCheck = () => ({ wrong, words: Object.keys(TERMS).length, lines: Object.keys(REST).length });
 })();

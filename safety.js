@@ -59,8 +59,10 @@
       box.setAttribute('aria-labelledby', 'nsafe-title');
       box.innerHTML = `<div class="nsafe-icon" aria-hidden="true">${icon}</div><h2 id="nsafe-title">${title}</h2><p>${html}</p><div class="nsafe-buttons">${buttons.map(([value, words], i) => `<button type="button" value="${value}" class="${i ? '' : 'main'}">${words}</button>`).join('')}</div>`;
       let picked = '';
-      box.addEventListener('click', event => { const b = event.target.closest('button'); if (b) { picked = b.value; box.close(); } });
-      box.addEventListener('close', () => { box.remove(); done(picked); });
+      box.addEventListener('click', event => { const b = event.target.closest('button'); if (b) { picked = b.value; box.close(); finish(); } });
+      // The close event can come late, so a button answers right away.
+      const finish = () => { if (box.isConnected) { box.remove(); done(picked); } };
+      box.addEventListener('close', finish);
       document.body.append(box);
       box.showModal();
     });
@@ -222,6 +224,7 @@
     if (now && !isLocked() && pin() && away()) lock();
     // One line in the activity list each time Numora is opened, so people can spot a visit that wasn't them.
     try { if (now && sessionStorage.getItem('numoraVisitLogged') !== now) { sessionStorage.setItem('numoraVisitLogged', now); log(say('Numora opened', 'Numora abierta')); } } catch {}
+    if (now && !isLocked() && !document.querySelector('dialog[open]') && window.numoraPasskeysOn?.() && window.numoraPasskeyWanted(window.Clerk?.user)) offerPasskey();
     const wanted = Boolean(pin());
     document.querySelectorAll('[data-nsafe-lock-button]').forEach(b => { b.hidden = !wanted; b.textContent = say('🔒 Lock Numora', '🔒 Bloquear Numora'); });
   }
@@ -303,6 +306,12 @@
     }
     button.disabled = false;
     refresh();
+  }
+
+  // They pressed Turn on a passkey in the sign up message, and now they have logged in.
+  async function offerPasskey() {
+    const pick = await ask('🔑', say('Turn on your passkey?', '¿Activar tu passkey?'), say('Next time you can log in with your face, fingerprint or device PIN. Only do this on your own device.', 'La próxima vez podrás entrar con tu cara, huella o el PIN de tu dispositivo. Hazlo solo en tu propio dispositivo.'), [['go', say('Turn it on', 'Activarlo')], ['', say('Not now', 'Ahora no')]]);
+    if (pick === 'go') makePasskey(document.createElement('button'));
   }
 
   /* ---------- the card in Settings ---------- */

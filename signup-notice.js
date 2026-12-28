@@ -3,7 +3,8 @@
    out again and asks what they want to do.
    Used by the main page (clerk-auth.js) and the Numora AI page (ai-clerk.js). */
 (() => {
-  const TRYING = 'numoraTryingSignUp', USED = 'numoraSignUpUsedEmail', HAS_KEY = 'numoraUsedEmailHasPasskey';
+  const TRYING = 'numoraTryingSignUp', USED = 'numoraSignUpUsedEmail', HAS_KEY = 'numoraUsedEmailHasPasskey', EMAIL = 'numoraUsedEmailAddress', WANTS = 'numoraWantsPasskey';
+  const text = (key, value) => { try { if (value === undefined) return sessionStorage.getItem(key) || ''; if (value) sessionStorage.setItem(key, value); else sessionStorage.removeItem(key); } catch {} return ''; };
   const get = key => { try { return Number(sessionStorage.getItem(key)) || 0; } catch { return 0; } };
   const set = (key, on) => { try { if (on) sessionStorage.setItem(key, String(Date.now())); else sessionStorage.removeItem(key); } catch {} };
 
@@ -26,10 +27,18 @@
     // An account made more than a minute before the sign up click was already there.
     const used = tried > 0 && Date.now() - tried < 30 * 60000 && made < tried - 60000;
     // Logging out can reload the page, so the message waits here until it is answered.
-    if (used) { set(USED, true); set(HAS_KEY, user.passkeys?.length > 0); }
+    if (used) { set(USED, true); set(HAS_KEY, user.passkeys?.length > 0); text(EMAIL, user.primaryEmailAddress?.emailAddress?.trim().toLowerCase() || ''); }
     return used;
   };
   window.numoraForgetUsedEmail = () => set(USED, false);
+
+  // True once, after someone pressed Turn on a passkey and then logged in to that same account.
+  window.numoraPasskeyWanted = user => {
+    const wanted = text(WANTS);
+    if (!wanted || !user) return false;
+    text(WANTS, '');
+    return wanted === user.primaryEmailAddress?.emailAddress?.trim().toLowerCase() && !user.passkeys?.length;
+  };
 
   // Shows the message if it is waiting. next gets 'signIn' or 'signUp'.
   window.numoraUsedEmailMessage = next => {
@@ -45,18 +54,20 @@
     const main = 'border:0;background:#2563eb;color:#fff', plain = 'border:1px solid #c9d3e3;background:#fff;color:#192433';
     const tip = !passkeys ? '' : hasKey
       ? (es ? '¿Es tu cuenta? Usa tu passkey para entrar de forma segura.' : 'Is it your account? Use your passkey to get in safely.')
-      : (es ? '¿Es tu cuenta? Inicia sesión y crea un passkey en Configuración para la próxima vez.' : 'Is it your account? Log in to it, then make a passkey in Settings for next time.');
+      : (es ? '¿Es tu cuenta? Inicia sesión en ella para activar un passkey.' : 'Is it your account? Log in to it to turn on a passkey.');
     const button = 'min-height:46px;padding:11px 18px;border-radius:12px;font:700 15px DM Sans,sans-serif;cursor:pointer;';
     box.innerHTML = `<div style="font-size:40px;line-height:1.2" aria-hidden="true">✋</div>
       <h2 id="numora-signup-notice-title" style="margin:8px 0;font-size:22px;color:#192433">${es ? 'Este correo ya tiene una cuenta' : 'This email already has an account'}</h2>
       <p style="margin:0 0 ${tip ? 10 : 20}px;color:#46536a">${es ? 'No puedes registrarte otra vez con él. Usa otro correo o una cuenta diferente.' : 'You can’t sign up with it again. Use another email or use a different account.'}</p>
       ${tip ? `<p style="margin:0 0 16px;color:#46536a">${tip}</p>` : ''}<p data-passkey-says role="status" style="margin:0;color:#b42318;font-weight:700"></p>
-      <div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:center">${hasKey ? `<button type="button" value="passkey" style="${button}${main}">🔑 ${es ? 'Usar passkey' : 'Use passkey'}</button>` : ''}<button type="button" value="signUp" style="${button}${hasKey ? plain : main}">${es ? 'Usar otro correo' : 'Use another email'}</button><button type="button" value="signIn" style="${button}${plain}">${es ? 'Usar otra cuenta' : 'Use a different account'}</button></div>`;
+      <div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:center">${hasKey ? `<button type="button" value="passkey" style="${button}${main}">🔑 ${es ? 'Usar passkey' : 'Use passkey'}</button>` : passkeys ? `<button type="button" value="makePasskey" style="${button}${plain}">🔑 ${es ? 'Activar un passkey' : 'Turn on a passkey'}</button>` : ''}<button type="button" value="signUp" style="${button}${hasKey ? plain : main}">${es ? 'Usar otro correo' : 'Use another email'}</button><button type="button" value="signIn" style="${button}${plain}">${es ? 'Usar otra cuenta' : 'Use a different account'}</button></div>`;
     let choice = 'signIn';
     box.addEventListener('click', event => {
       const picked = event.target.closest('button')?.value;
       if (picked === 'passkey') { usePasskey(event.target.closest('button')); return; }
-      if (picked) { choice = picked; box.close(); }
+      // Only the owner can log in, so nobody else can add a passkey to the account.
+      if (picked === 'makePasskey') { text(WANTS, text(EMAIL)); choice = 'signIn'; box.close(); finish(); return; }
+      if (picked) { text(WANTS, ''); choice = picked; box.close(); finish(); }
     });
     async function usePasskey(pressed) {
       const says = box.querySelector('[data-passkey-says]');
@@ -68,7 +79,7 @@
         if (result.status !== 'complete') throw new Error(`Passkey log in stopped at ${result.status}`);
         await clerk.setActive({ session: result.createdSessionId });
         choice = '';
-        box.close();
+        box.close(); finish();
       } catch (error) {
         console.warn('Numora passkey:', error);
         pressed.disabled = false;
@@ -76,7 +87,9 @@
         says.textContent = es ? 'El passkey no funcionó. Inténtalo otra vez o usa otra opción.' : 'The passkey didn’t work. Try again or pick another choice.';
       }
     }
-    box.addEventListener('close', () => { box.remove(); set(USED, false); set(HAS_KEY, false); if (choice && !window.Clerk?.user) next(choice); });
+    // The close event can come late, so the buttons don't wait for it.
+    const finish = () => { if (!box.isConnected) return; box.remove(); set(USED, false); set(HAS_KEY, false); text(EMAIL, ''); if (choice && !window.Clerk?.user) next(choice); };
+    box.addEventListener('close', finish);
     document.body.append(box);
     box.showModal();
     return true;
