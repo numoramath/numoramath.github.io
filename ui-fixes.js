@@ -163,7 +163,7 @@
     }
 
     const gradeButton = target.closest('.secondary-btn');
-    const isGradeButton = gradeButton && /^(?:Grade \d+|Pre-K|Kindergarten|College) ⌄$/.test(gradeButton.textContent.trim());
+    const isGradeButton = gradeButton && /^(?:Grade \d+|Pre-K|Kindergarten|College|Grado \d+|Preescolar|Jardín de infancia|Universidad) ⌄$/.test(gradeButton.textContent.trim());
     const existingMenu = document.querySelector('.grade-menu');
 
     if (!isGradeButton) {
