@@ -3,9 +3,15 @@
    out again and asks what they want to do.
    Used by the main page (clerk-auth.js) and the Numora AI page (ai-clerk.js). */
 (() => {
-  const TRYING = 'numoraTryingSignUp', USED = 'numoraSignUpUsedEmail';
+  const TRYING = 'numoraTryingSignUp', USED = 'numoraSignUpUsedEmail', HAS_KEY = 'numoraUsedEmailHasPasskey';
   const get = key => { try { return Number(sessionStorage.getItem(key)) || 0; } catch { return 0; } };
   const set = (key, on) => { try { if (on) sessionStorage.setItem(key, String(Date.now())); else sessionStorage.removeItem(key); } catch {} };
+
+  // Passkeys have to be turned on in the Clerk dashboard. Until then nothing about them is shown.
+  window.numoraPasskeysOn = () => {
+    const env = window.Clerk?.__unstable__environment || window.Clerk?.__internal_environment;
+    return Boolean(env?.userSettings?.attributes?.passkey?.enabled && window.PublicKeyCredential);
+  };
 
   // Remember which Clerk box the last click was in, because Google opens another page before coming back.
   document.addEventListener('click', event => {
@@ -20,7 +26,7 @@
     // An account made more than a minute before the sign up click was already there.
     const used = tried > 0 && Date.now() - tried < 30 * 60000 && made < tried - 60000;
     // Logging out can reload the page, so the message waits here until it is answered.
-    if (used) set(USED, true);
+    if (used) { set(USED, true); set(HAS_KEY, user.passkeys?.length > 0); }
     return used;
   };
   window.numoraForgetUsedEmail = () => set(USED, false);
@@ -34,17 +40,43 @@
     box.id = 'numora-signup-notice';
     box.setAttribute('aria-labelledby', 'numora-signup-notice-title');
     box.style.cssText = 'width:min(420px,calc(100vw - 32px));box-sizing:border-box;padding:26px 24px;border:0;border-radius:18px;background:#fff;color:#192433;font:500 16px/1.5 "DM Sans",sans-serif;text-align:center;box-shadow:0 24px 70px rgba(10,20,40,.4)';
+    // Only the owner can use the passkey, because their own device asks for their face, fingerprint or PIN.
+    const passkeys = window.numoraPasskeysOn(), hasKey = passkeys && get(HAS_KEY) > 0;
+    const main = 'border:0;background:#2563eb;color:#fff', plain = 'border:1px solid #c9d3e3;background:#fff;color:#192433';
+    const tip = !passkeys ? '' : hasKey
+      ? (es ? '¿Es tu cuenta? Usa tu passkey para entrar de forma segura.' : 'Is it your account? Use your passkey to get in safely.')
+      : (es ? '¿Es tu cuenta? Inicia sesión y crea un passkey en Configuración para la próxima vez.' : 'Is it your account? Log in to it, then make a passkey in Settings for next time.');
     const button = 'min-height:46px;padding:11px 18px;border-radius:12px;font:700 15px DM Sans,sans-serif;cursor:pointer;';
     box.innerHTML = `<div style="font-size:40px;line-height:1.2" aria-hidden="true">✋</div>
       <h2 id="numora-signup-notice-title" style="margin:8px 0;font-size:22px;color:#192433">${es ? 'Este correo ya tiene una cuenta' : 'This email already has an account'}</h2>
-      <p style="margin:0 0 20px;color:#46536a">${es ? 'No puedes registrarte otra vez con él. Usa otro correo o una cuenta diferente.' : 'You can’t sign up with it again. Use another email or use a different account.'}</p>
-      <div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:center"><button type="button" value="signUp" style="${button}border:0;background:#2563eb;color:#fff">${es ? 'Usar otro correo' : 'Use another email'}</button><button type="button" value="signIn" style="${button}border:1px solid #c9d3e3;background:#fff;color:#192433">${es ? 'Usar otra cuenta' : 'Use a different account'}</button></div>`;
+      <p style="margin:0 0 ${tip ? 10 : 20}px;color:#46536a">${es ? 'No puedes registrarte otra vez con él. Usa otro correo o una cuenta diferente.' : 'You can’t sign up with it again. Use another email or use a different account.'}</p>
+      ${tip ? `<p style="margin:0 0 16px;color:#46536a">${tip}</p>` : ''}<p data-passkey-says role="status" style="margin:0;color:#b42318;font-weight:700"></p>
+      <div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:center">${hasKey ? `<button type="button" value="passkey" style="${button}${main}">🔑 ${es ? 'Usar passkey' : 'Use passkey'}</button>` : ''}<button type="button" value="signUp" style="${button}${hasKey ? plain : main}">${es ? 'Usar otro correo' : 'Use another email'}</button><button type="button" value="signIn" style="${button}${plain}">${es ? 'Usar otra cuenta' : 'Use a different account'}</button></div>`;
     let choice = 'signIn';
     box.addEventListener('click', event => {
       const picked = event.target.closest('button')?.value;
+      if (picked === 'passkey') { usePasskey(event.target.closest('button')); return; }
       if (picked) { choice = picked; box.close(); }
     });
-    box.addEventListener('close', () => { box.remove(); set(USED, false); next(choice); });
+    async function usePasskey(pressed) {
+      const says = box.querySelector('[data-passkey-says]');
+      says.textContent = '';
+      pressed.disabled = true;
+      set(TRYING, false);
+      try {
+        const clerk = window.Clerk, result = await clerk.client.signIn.authenticateWithPasskey({ flow: 'discoverable' });
+        if (result.status !== 'complete') throw new Error(`Passkey log in stopped at ${result.status}`);
+        await clerk.setActive({ session: result.createdSessionId });
+        choice = '';
+        box.close();
+      } catch (error) {
+        console.warn('Numora passkey:', error);
+        pressed.disabled = false;
+        says.style.marginBottom = '12px';
+        says.textContent = es ? 'El passkey no funcionó. Inténtalo otra vez o usa otra opción.' : 'The passkey didn’t work. Try again or pick another choice.';
+      }
+    }
+    box.addEventListener('close', () => { box.remove(); set(USED, false); set(HAS_KEY, false); if (choice && !window.Clerk?.user) next(choice); });
     document.body.append(box);
     box.showModal();
     return true;

@@ -29,6 +29,7 @@
     html.numora-locked body>*:not(#numora-lock):not(#numora-idle-box):not(.nsafe-top){visibility:hidden!important}
     html.numora-locked body>*:not(#numora-lock):not(#numora-idle-box):not(.nsafe-top) *{visibility:hidden!important}
     html.numora-locked{overflow:hidden}
+    [data-nsafe-lock-button][hidden]{display:none!important}
     html.numora-hidden::after{content:"🙈 Numora";position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;background:#e8eef8;color:#192433;font:700 28px "DM Sans",sans-serif}
     .nsafe-box{width:min(400px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto;box-sizing:border-box;padding:26px 24px;border:0;border-radius:18px;background:#fff;color:#192433;font:500 16px/1.5 "DM Sans",sans-serif;text-align:center;box-shadow:0 24px 70px rgba(10,20,40,.4)}
     .nsafe-box::backdrop{background:rgba(15,25,45,.6)}
@@ -286,6 +287,24 @@
     };
   }
 
+  /* ---------- passkeys ---------- */
+  async function makePasskey(button) {
+    button.disabled = true;
+    try {
+      await window.Clerk.user.createPasskey();
+      log(say('Passkey made', 'Passkey creado'));
+      toast(say('Passkey saved. You can use it to log in.', 'Passkey guardado. Puedes usarlo para entrar.'));
+    } catch (error) {
+      console.warn('Numora passkey:', error);
+      const code = `${error?.code || ''} ${error?.errors?.[0]?.code || ''}`;
+      // Clerk's own page can ask people to prove who they are first.
+      if (/reverification/.test(code)) { document.querySelector('#utility-modal')?.classList.add('hidden'); window.Clerk.openUserProfile?.(); toast(say('Open Security, then add a passkey.', 'Abre Seguridad y agrega un passkey.')); }
+      else toast(/already_exists/.test(code) ? say('This device already has a passkey for your account.', 'Este dispositivo ya tiene un passkey para tu cuenta.') : say('No passkey was made. You can try again.', 'No se creó el passkey. Puedes intentarlo otra vez.'));
+    }
+    button.disabled = false;
+    refresh();
+  }
+
   /* ---------- the card in Settings ---------- */
   const on = key => get(key) !== 'false';
   const checks = () => [
@@ -315,6 +334,8 @@
       ${me() ? `<p style="margin-top:12px"><b>PIN</b>: ${hasPin ? say('on. Numora locks when you open it, or after 5 minutes away.', 'activado. Numora se bloquea al abrirla o después de 5 minutos.') : say('off. A PIN keeps other people out while you stay logged in.', 'desactivado. Un PIN protege tu cuenta sin cerrar tu sesión.')}</p>
       <div class="settings-tool-buttons">${hasPin ? button('lock', say('Lock now', 'Bloquear ahora')) + button('pin', say('Change PIN', 'Cambiar PIN')) + button('nopin', say('Turn off PIN', 'Quitar PIN')) : button('pin', say('Make a PIN', 'Crear un PIN'))}</div>
       <div class="settings-tool-buttons">${window.Clerk?.user ? button('devices', say('My devices and password', 'Mis dispositivos y contraseña')) : ''}<button type="button" class="secondary-btn" data-safe-logout>${say('Log out now', 'Cerrar sesión ahora')}</button></div>
+      ${window.Clerk?.user && window.numoraPasskeysOn?.() ? `<p style="margin-top:12px"><b>${say('Passkey', 'Passkey')}</b>: ${window.Clerk.user.passkeys?.length ? say('on. You can log in with your face, fingerprint or device PIN.', 'activado. Puedes entrar con tu cara, huella o el PIN de tu dispositivo.') : say('off. A passkey lets you log in with your face, fingerprint or device PIN. Only make one on your own device.', 'desactivado. Un passkey te deja entrar con tu cara, huella o el PIN de tu dispositivo. Créalo solo en tu propio dispositivo.')}</p>
+      <div class="settings-tool-buttons">${button('passkey', window.Clerk.user.passkeys?.length ? say('Add another passkey', 'Agregar otro passkey') : say('🔑 Make a passkey', '🔑 Crear un passkey'))}</div>` : ''}
       <p style="margin:12px 0 0"><b>${say('What happened on this device', 'Lo que pasó en este dispositivo')}</b></p>
       <ul class="nsafe-log">${log.map(item => `<li><span>${esc(item.type)}</span><small>${esc(new Date(item.at).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }))}</small></li>`).join('') || `<li>${say('Nothing yet.', 'Nada todavía.')}</li>`}</ul>` : `<p>${say('Log in to use a PIN.', 'Inicia sesión para usar un PIN.')}</p>`}
     </div>`;
@@ -339,6 +360,7 @@
     if (act === 'lock') lock();
     if (act === 'pin') setPin();
     if (act === 'nopin') removePin();
+    if (act === 'passkey') makePasskey(event.target.closest('button'));
     if (act === 'devices') { document.querySelector('#utility-modal')?.classList.add('hidden'); window.Clerk?.openUserProfile?.(); }
     if (act === 'all') {
       if (!Number(get('numoraAutoLogoutMinutes'))) localStorage.setItem('numoraAutoLogoutMinutes', '15');
