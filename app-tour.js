@@ -15,6 +15,50 @@
     ['.sidebar [data-action="settings"]', '[data-phone="menu"]', () => say('Make it yours', 'Hazlo tuyo'), () => (small.matches ? say('Everything else is in this menu. Look for Settings to change colors, the voice and the language. Help center is there too.', 'Todo lo demás está en este menú. Busca Configuración para cambiar los colores, la voz y el idioma. El Centro de ayuda también está ahí.') : say('Change colors, the voice and the language in Settings. Help center is right below it.', 'Cambia los colores, la voz y el idioma en Configuración. El Centro de ayuda está justo debajo.'))]
   ];
 
+  // KJ, the cartoon guide. A made-up character, not a picture of a real person.
+  const KJ = `<svg class="kj" viewBox="0 0 130 140" role="img" aria-label="KJ">
+    <g class="kj-arm"><path d="M104 118C116 104 118 92 115 78" fill="none" stroke="#6658e8" stroke-width="15" stroke-linecap="round"/><circle cx="114" cy="70" r="9" fill="#c98d62"/><path d="M108 65L105 57M113 62L112 53M119 63L121 55" stroke="#c98d62" stroke-width="4.5" stroke-linecap="round"/></g>
+    <path d="M12 140V118C12 102 26 96 42 94H82C98 96 112 102 112 118V140Z" fill="#6658e8"/>
+    <path d="M52 82H72V94Q62 104 52 94Z" fill="#b87b52"/>
+    <text x="62" y="118" class="kj-name">KJ</text><text x="62" y="134" class="kj-job">Creator</text>
+    <circle cx="28" cy="58" r="7" fill="#c98d62"/><circle cx="96" cy="58" r="7" fill="#c98d62"/>
+    <rect x="30" y="24" width="64" height="66" rx="30" fill="#d79b6f"/>
+    <path d="M29 50C25 24 42 14 62 14S99 24 95 50C90 44 88 40 86 36H38C36 41 33 45 29 50Z" fill="#4a3023"/>
+    <path d="M31 33C32 13 46 6 62 6S92 13 93 33Z" fill="#ff9a5c"/><path d="M28 34Q62 24 112 36Q113 42 106 42Q66 34 30 40Q26 38 28 34Z" fill="#e97f3f"/>
+    <path d="M62 12L64.6 17.4L70.5 18.2L66.2 22.3L67.3 28.2L62 25.4L56.7 28.2L57.8 22.3L53.5 18.2L59.4 17.4Z" fill="#ffd76a"/>
+    <g class="kj-eyes" fill="#26180f"><circle cx="49" cy="56" r="4.6"/><circle cx="75" cy="56" r="4.6"/><circle cx="50.6" cy="54.4" r="1.5" fill="#fff"/><circle cx="76.6" cy="54.4" r="1.5" fill="#fff"/></g>
+    <path d="M43 47Q49 43 55 47M69 47Q75 43 81 47" fill="none" stroke="#4a3023" stroke-width="2.6" stroke-linecap="round"/>
+    <circle cx="41" cy="67" r="5" fill="#e98a6b" opacity=".5"/><circle cx="83" cy="67" r="5" fill="#e98a6b" opacity=".5"/>
+    <path class="kj-smile" d="M48 69Q62 84 76 69Z" fill="#fff" stroke="#8a3b2c" stroke-width="2.4" stroke-linejoin="round"/>
+    <g class="kj-talk"><path d="M50 69Q62 66 74 69Q73 85 62 85T50 69Z" fill="#8a3b2c"/><path d="M53 69.6Q62 67.6 71 69.6L70 73H54Z" fill="#fff"/><ellipse cx="62" cy="81" rx="6" ry="3" fill="#ef8a80"/></g>
+  </svg>`;
+
+  // KJ's voice. Voice, speed and pitch come from Settings (numora-voice.js).
+  const synth = window.speechSynthesis, canTalk = Boolean(synth && window.SpeechSynthesisUtterance);
+  const silent = () => !canTalk || localStorage.getItem('numoraTourVoice') === 'false' || localStorage.getItem('numoraMasterMute') === 'true';
+  let turn = 0, speaking = false, words = '';
+  const mouth = on => layer?.querySelector('.kj')?.classList.toggle('talking', on);
+  function hush() {
+    turn++;
+    if (speaking) synth.cancel();
+    speaking = false;
+    mouth(false);
+  }
+  function talk(text) {
+    hush();
+    words = text;
+    if (silent()) return;
+    const mine = turn, line = new SpeechSynthesisUtterance(text), es = say(false, true);
+    line.lang = es ? 'es-US' : 'en-US';
+    if (es) { const voices = synth.getVoices().filter(v => /^es/i.test(v.lang)); line.voice = voices.find(v => /US|MX|419/i.test(v.lang)) || voices[0] || null; if (line.voice) line.lang = line.voice.lang; }
+    line.onstart = () => { if (mine === turn) mouth(true); };
+    line.onend = line.onerror = () => { if (mine === turn) { speaking = false; mouth(false); } };
+    if (synth.speaking || synth.pending) synth.cancel();
+    speaking = true;
+    synth.speak(line);
+  }
+  const voiceButton = () => (canTalk ? `<button type="button" class="tour-voice" data-tour="voice" aria-pressed="${!silent()}">${silent() ? say('🔇 Voice off', '🔇 Sin voz') : say('🔊 Voice on', '🔊 Con voz')}</button>` : '');
+
   let layer = null, at = -1, stops = [], before = null, waiting = 0;
   const target = stop => find(stop[small.matches ? 1 : 0]);
 
@@ -31,11 +75,20 @@
       else if (does === 'next') show(at + 1);
       else if (does === 'back') show(at - 1);
       else if (does === 'close') close();
+      else if (does === 'voice') {
+        const on = silent();
+        localStorage.setItem('numoraTourVoice', String(on));
+        if (on) localStorage.removeItem('numoraMasterMute');
+        event.target.closest('[data-tour]').outerHTML = voiceButton();
+        layer.querySelector('[data-tour="voice"]').focus();
+        if (on) talk(words); else hush();
+      }
       else if (does === 'lesson') { close(); find('.continue-card .primary-btn')?.click(); }
     });
     document.body.append(layer);
   }
   function close() {
+    hush();
     layer?.remove();
     layer = null;
     if (at >= 0) window.scrollTo({ top: 0, behavior: 'instant' });
@@ -51,7 +104,8 @@
   function ask() {
     open();
     layer.classList.add('middle');
-    card(`<span class="tour-star" aria-hidden="true">👋</span><h2 id="tour-title">${say('Do you want a quick tour?', '¿Quieres un recorrido rápido?')}</h2><p id="tour-words">${say('I’ll show you where everything is. It takes about one minute.', 'Te mostraré dónde está todo. Toma más o menos un minuto.')}</p><div class="tour-row"><button type="button" class="secondary-btn" data-tour="no">${say('No, thanks', 'No, gracias')}</button><button type="button" class="primary-btn" data-tour="yes">${say('Yes, show me', 'Sí, muéstrame')}</button></div>`);
+    card(`${KJ}<h2 id="tour-title">${say('Do you want a quick tour?', '¿Quieres un recorrido rápido?')}</h2><p id="tour-words">${say('Hi, I’m KJ, the creator of Numora! I’ll show you where everything is. It takes about one minute.', '¡Hola, soy KJ, el creador de Numora! Te mostraré dónde está todo. Toma más o menos un minuto.')}</p>${voiceButton()}<div class="tour-row"><button type="button" class="secondary-btn" data-tour="no">${say('No, thanks', 'No, gracias')}</button><button type="button" class="primary-btn" data-tour="yes">${say('Yes, show me', 'Sí, muéstrame')}</button></div>`);
+    talk(say('Hi, I’m KJ, the creator of Numora! Do you want a quick tour?', '¡Hola, soy KJ, el creador de Numora! ¿Quieres un recorrido rápido?'));
   }
   function start() {
     document.querySelector('#utility-modal')?.classList.add('hidden');
@@ -69,16 +123,23 @@
     const done = at >= stops.length;
     layer.classList.toggle('middle', done);
     if (done) {
-      card(`<span class="tour-star" aria-hidden="true">🎉</span><h2 id="tour-title">${say('You’re ready!', '¡Ya estás listo!')}</h2><p id="tour-words">${say('That’s the tour. You can see it again in Help center.', 'Ese fue el recorrido. Puedes verlo otra vez en el Centro de ayuda.')}</p><div class="tour-row"><button type="button" class="secondary-btn" data-tour="close">${say('Look around', 'Explorar')}</button><button type="button" class="primary-btn" data-tour="lesson">${say('Start a lesson', 'Empezar una lección')}</button></div>`);
+      card(`${KJ}<h2 id="tour-title">${say('You’re ready!', '¡Ya estás listo!')}</h2><p id="tour-words">${say('That’s the tour. You can see it again in Help center.', 'Ese fue el recorrido. Puedes verlo otra vez en el Centro de ayuda.')}</p><div class="tour-row"><button type="button" class="secondary-btn" data-tour="close">${say('Look around', 'Explorar')}</button><button type="button" class="primary-btn" data-tour="lesson">${say('Start a lesson', 'Empezar una lección')}</button></div>`);
+      talk(say('You’re ready! Have fun learning.', '¡Ya estás listo! Diviértete aprendiendo.'));
       return;
     }
-    const [, , title, words] = stops[at];
-    card(`<button type="button" class="tour-x" data-tour="close" aria-label="${say('End the tour', 'Terminar el recorrido')}">×</button><small>${at + 1} / ${stops.length}</small><h2 id="tour-title">${title()}</h2><p id="tour-words">${words()}</p><div class="tour-row">${at ? `<button type="button" class="secondary-btn" data-tour="back">${say('Back', 'Atrás')}</button>` : ''}<button type="button" class="primary-btn" data-tour="next">${say('Next', 'Siguiente')}</button></div>`);
+    const [, , title, about] = stops[at];
+    card(`<button type="button" class="tour-x" data-tour="close" aria-label="${say('End the tour', 'Terminar el recorrido')}">×</button><div class="tour-top">${KJ}<div><small>${at + 1} / ${stops.length}</small><h2 id="tour-title">${title()}</h2>${voiceButton()}</div></div><p id="tour-words">${about()}</p><div class="tour-row">${at ? `<button type="button" class="secondary-btn" data-tour="back">${say('Back', 'Atrás')}</button>` : ''}<button type="button" class="primary-btn" data-tour="next">${say('Next', 'Siguiente')}</button></div>`);
     const el = target(stops[at]), menu = el?.closest('.sidebar'), spot = el?.getBoundingClientRect();
     // Things in the side menu move only the menu, so the page doesn't jump.
     if (menu) { menu.scrollTop += spot.top + spot.height / 2 - window.innerHeight / 2; window.scrollTo({ top: 0, behavior: 'instant' }); }
-    else el?.scrollIntoView({ block: 'center', behavior: 'instant' });
+    else if (el) {
+      el.scrollIntoView({ block: 'center', behavior: 'instant' });
+      // When the card doesn't fit above or below, move the stop up under the top bar to make room.
+      const now = el.getBoundingClientRect(), room = layer.querySelector('.tour-card').offsetHeight + 30;
+      if (now.top < room && window.innerHeight - now.bottom < room) window.scrollBy({ top: now.top - 84, behavior: 'instant' });
+    }
     place();
+    talk(about());
   }
   // Puts the light on the stop and the card beside it, wherever there is room.
   function place() {
