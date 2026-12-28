@@ -33,7 +33,8 @@
       if (typeof openPanel !== 'function') throw new Error('The Clerk sign-in panel did not load.');
       // Only one panel at a time, so Log in never covers Sign up.
       if (mode === 'signUp') clerk.closeSignIn?.(); else clerk.closeSignUp?.();
-      openPanel.call(clerk);
+      // Signing up always asks which Google or Microsoft email to use, instead of picking one by itself.
+      openPanel.call(clerk, mode === 'signUp' ? { oidcPrompt: 'select_account' } : undefined);
     } catch (error) {
       guestBar.style.display = 'none';
       modalBody.innerHTML = previousMarkup;
@@ -141,6 +142,7 @@
 
   // Opens the right panel for someone who isn't logged in: Sign up if they were signing up, or else Log in.
   function openFirstPanel() {
+    if (window.numoraUsedEmailMessage?.(mode => showAuth(mode, true))) { comingBack = false; return; }
     let wanted = '';
     try { wanted = sessionStorage.getItem(PANEL_KEY) || ''; sessionStorage.removeItem(PANEL_KEY); } catch {}
     const open = () => showAuth(wanted === 'signUp' || clerk?.client?.signUp?.status === 'missing_requirements' ? 'signUp' : 'signIn', true);
@@ -150,7 +152,25 @@
     setTimeout(() => { if (!clerk?.user && !isGuestSession() && !document.querySelector('.cl-modalBackdrop')) open(); }, 2500);
   }
 
+  // Someone signed up with an email that already has an account. Log them out again, then openFirstPanel tells them.
+  let refusing = false;
+  async function refuseUsedEmail() {
+    refusing = true;
+    knownLoggedOut = false;
+    clerk.closeSignIn?.();
+    clerk.closeSignUp?.();
+    try { await clerk.signOut(); } catch (error) {
+      // Still logged in, so carry on as a normal log in.
+      console.error('Clerk sign-out failed:', error);
+      window.numoraForgetUsedEmail?.();
+    }
+    refusing = false;
+    applyClerkUser(clerk.user || null);
+  }
+
   function applyClerkUser(user, explicitAuthAction = false) {
+    if (refusing) return;
+    if (user && !appliedClerkUserId && window.numoraSignUpUsedEmail?.(user)) { refuseUsedEmail(); return; }
     if (!user && hasLocalSession()) {
       guestBar.style.display = 'none';
       document.querySelector('.logout-btn')?.classList.remove('hidden');
@@ -225,8 +245,7 @@
     window.applyNumoraLanguage?.();
     // Someone who made their account today gets asked about the tour, once.
     const made = user.createdAt ? Date.now() - new Date(user.createdAt) < 864e5 : picked.isNew;
-    const hadAccount = window.numoraSignUpNotice?.(user, () => document.querySelector('.signup-btn')?.click());
-    if (made && !hadAccount) window.numoraTour?.created(email); else window.numoraTour?.check();
+    if (made) window.numoraTour?.created(email); else window.numoraTour?.check();
     window.numoraCloud?.start(clerk, () => {
       if (localStorage.getItem('numoraActiveEmail') !== email) return null;
       saveCurrentAccountProgress();

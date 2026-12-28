@@ -16,6 +16,7 @@
     try { old = JSON.parse(localStorage.getItem('numoraAIAccounts') || '{}') || {}; } catch {}
     return Object.values(aiReadAccounts()).some(a => a?.passwordHash || a?.password) || Object.keys(old).length > 0;
   };
+  const usedEmailMessage = () => Boolean(window.numoraUsedEmailMessage?.(mode => openClerk(mode === 'signUp' ? 'signup' : 'login')));
   const deviceSession = () => Boolean(active()) && localStorage.getItem('numoraLocalSession') === active() && Boolean(aiAccountFor(active())?.passwordHash);
 
   const bar = document.createElement('div');
@@ -40,7 +41,7 @@
     const here = location.origin + location.pathname;
     const options = { fallbackRedirectUrl: here, signUpFallbackRedirectUrl: here, signInFallbackRedirectUrl: here };
     try {
-      if (mode === 'signup') clerk.openSignUp(options); else clerk.openSignIn(options);
+      if (mode === 'signup') clerk.openSignUp({ ...options, oidcPrompt: 'select_account' }); else clerk.openSignIn(options);
       delete bar.dataset.seen;
       bar.classList.toggle('hidden', !hasDeviceAccounts());
     } catch (error) {
@@ -65,8 +66,21 @@
     $('#accountStatus').textContent = ends && !Number.isNaN(+ends) ? `Logged in until ${ends.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}` : 'Logged in';
   }
 
+  // Someone signed up with an email that already has an account. Log them out again and tell them.
+  async function refuseUsedEmail() {
+    leaving = true;
+    closeClerk();
+    try { await clerk.signOut({ redirectUrl: location.origin + location.pathname }); } catch (error) {
+      console.error('Numora AI: Clerk could not log out:', error);
+      window.numoraForgetUsedEmail?.();
+    }
+    leaving = false;
+    if (clerk.user) applyUser(clerk.user); else usedEmailMessage();
+  }
+
   function applyUser(user) {
     if (leaving) return;
+    if (user && active() !== user.primaryEmailAddress?.emailAddress?.trim().toLowerCase() && window.numoraSignUpUsedEmail?.(user)) { refuseUsedEmail(); return; }
     if (user) {
       localStorage.removeItem('numoraGuestSession');
       const email = user.primaryEmailAddress?.emailAddress?.trim().toLowerCase();
@@ -83,7 +97,6 @@
       closeClerk();
       $('#authModal').classList.add('hidden');
       showLoggedIn(picked);
-      window.numoraSignUpNotice?.(user, async () => { await $('#signoutBtn').onclick(); if (!clerk.user) openClerk('signup'); });
       return;
     }
     if (deviceSession()) return;
@@ -146,6 +159,7 @@
       applyUser(clerk.user || null);
       const firstVisit = localStorage.getItem('numoraAIHasVisited') !== 'true' && localStorage.getItem('numoraGuestSession') !== '1';
       localStorage.setItem('numoraAIHasVisited', 'true');
+      if (leaving || (!clerk.user && usedEmailMessage())) return;
       if (!clerk.user && !active() && (waiting || firstVisit)) openClerk(waiting || 'signup');
     } catch (error) {
       failed = true;
