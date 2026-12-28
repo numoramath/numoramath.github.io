@@ -227,17 +227,23 @@
     'numoraAutoFocusAnswer', 'numoraAutoExplain', 'numoraShowTimer', 'numoraAnswerControl',
     'numoraClickToTypeAnswer', 'numoraLessonCelebrations', 'numoraSpeechRate', 'numoraVoiceName',
     'numoraCompactSidebar', 'numoraShowStreakTip', 'numoraFocusMode',
-    'numoraDefaultLessonLength', 'numoraDailyGoal', 'numoraWeeklyGoal', 'numoraLanguage'
+    'numoraDefaultLessonLength', 'numoraDailyGoal', 'numoraWeeklyGoal', 'numoraLanguage',
+    'numoraHideWhenAway', 'numoraWarnLeaving', 'numoraAIPrivacy'
   ];
   const allSettingKeys = [...new Set([...coreSettingKeys, ...extra50Schema.map(i => i.k)])];
   const allowedSettingSet = new Set(allSettingKeys);
   window.numoraAllSettingKeys = allSettingKeys;
 
+  // Backup files and settings codes can come from other people, so nothing that could run as code gets in.
+  const unsafeText = text => /<\s*\/?(script|iframe|object|embed|link|meta|base|form)\b|<[^>]*[\s"'\/]on[a-z]{3,}\s*=|javascript\s*:/i.test(text);
+  // These are about keeping an account safe, so a code from someone else can't change them.
+  const SAFETY_KEYS = ['numoraAutoLogoutMinutes', 'numoraConfirmLogout', 'numoraHideWhenAway', 'numoraWarnLeaving', 'numoraAIPrivacy'];
+
   function encodeSettingsCode() {
     const payload = {};
     allSettingKeys.forEach(k => {
       const v = localStorage.getItem(k);
-      if (v !== null) payload[k] = v;
+      if (v !== null && !SAFETY_KEYS.includes(k)) payload[k] = v;
     });
     const json = JSON.stringify(payload);
     const b64 = btoa(unescape(encodeURIComponent(json)));
@@ -281,15 +287,16 @@
 
   function applySettingsCode(raw) {
     const trimmed = String(raw || '').trim();
-    if (!trimmed.startsWith('NUMORA-')) return false;
+    if (!trimmed.startsWith('NUMORA-') || trimmed.length > 30000) return false;
     try {
       const b64 = trimmed.slice(7);
       const json = decodeURIComponent(escape(atob(b64)));
       const parsed = JSON.parse(json);
       if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return false;
-      allSettingKeys.forEach(k => localStorage.removeItem(k));
+      if (Object.values(parsed).some(v => typeof v === 'string' && (v.length > 300 || /[<>"`]/.test(v) || unsafeText(v)))) return false;
+      allSettingKeys.forEach(k => { if (!SAFETY_KEYS.includes(k)) localStorage.removeItem(k); });
       Object.entries(parsed).forEach(([k, v]) => {
-        if (allowedSettingSet.has(k) && typeof v === 'string') localStorage.setItem(k, v);
+        if (allowedSettingSet.has(k) && !SAFETY_KEYS.includes(k) && typeof v === 'string') localStorage.setItem(k, v);
       });
       applyAllVisualSettings();
       window.applyNumoraLanguage?.();
@@ -366,19 +373,8 @@
       </label>
     </div>`;
 
-    const awayMinutes = localStorage.getItem('numoraAutoLogoutMinutes') || '0';
-    const safeHtml = `<div class="answer-setting" data-setting-cat="privacy">
-      <strong>${es ? '🔒 Protege tu cuenta' : '🔒 Keep my account safe'}</strong>
-      <p>${es ? '¿Otras personas usan este dispositivo? Numora puede cerrar tu sesión cuando te vayas, aunque cierres la página.' : 'Do other people use this device? Numora can log you out when you’re away, even if you close the page.'}</p>
-      <label class="setting-row">${es ? 'Cerrar mi sesión si no estoy' : 'Log me out when I’m away'}
-        <select data-extra-setting="numoraAutoLogoutMinutes">${[['0', es ? 'Nunca' : 'Never'], ['5'], ['15'], ['30'], ['60']].map(([v, name]) => `<option value="${v}" ${awayMinutes === v ? 'selected' : ''}>${name || `${es ? 'Después de' : 'After'} ${v} ${es ? 'minutos' : 'minutes'}`}</option>`).join('')}</select>
-      </label>
-      <label class="setting-check">
-        <input type="checkbox" data-extra-setting="numoraConfirmLogout" ${localStorage.getItem('numoraConfirmLogout') === 'true' ? 'checked' : ''}>
-        <span>${es ? 'Preguntar antes de cerrar sesión' : 'Ask me before logging out'}</span>
-      </label>
-      ${localStorage.getItem('numoraActiveEmail') ? `<button type="button" class="secondary-btn" style="margin-top:10px" data-safe-logout>${es ? 'Cerrar sesión ahora' : 'Log out now'}</button>` : ''}
-    </div>`;
+    // The card and what it does are in safety.js.
+    const safeHtml = window.numoraSafetyCard?.() || '';
 
     const voiceHtml = !window.numoraVoice ? '' : `<div class="answer-setting" data-setting-cat="audio">
       <strong>${es ? '🔊 Voz' : '🔊 Voice'}</strong>
@@ -487,7 +483,7 @@
         const val = cur ?? item.opts[0][0];
         return `<label class="setting-row">${esc(item.label)}<select data-extra-setting="${item.k}">${item.opts.map(([ov, ol]) => `<option value="${esc(ov)}" ${val === ov ? 'selected' : ''}>${esc(ol)}</option>`).join('')}</select></label>`;
       }).join('');
-      const extraBtn = catId === 'data' ? `<div class="settings-tool-buttons" style="margin-top:10px"><button type="button" class="secondary-btn" data-export-settings-only>50. Export settings JSON</button></div>` : catId === 'privacy' ? `<div class="settings-tool-buttons" style="margin-top:10px"><button type="button" class="secondary-btn" data-lock-logout-now>🔒 Log out now</button></div><div class="asec-log-list">${(window.readNumoraSecurityLog?.() || []).slice(0, 5).map(item => `<div class="asec-log-item"><span><b>${esc(item.type)}</b> · ${esc(item.detail)}</span><small>${new Date(item.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</small></div>`).join('') || '<small style="color:var(--muted)">No security events yet.</small>'}</div>` : '';
+      const extraBtn = catId === 'data' ? `<div class="settings-tool-buttons" style="margin-top:10px"><button type="button" class="secondary-btn" data-export-settings-only>50. Export settings JSON</button></div>` : '';
       return `<div class="answer-setting" data-setting-cat="${catId}"><strong>${esc(catTitle)}</strong>${rows}${extraBtn}</div>`;
     }).join('');
 
@@ -873,10 +869,15 @@
       window.showToast?.(target.checked ? (isEs() ? 'Cronómetro activado.' : 'Lesson timer enabled.') : (isEs() ? 'Cronómetro desactivado.' : 'Lesson timer hidden.'));
     } else if (target.matches('[data-import-progress]') && target instanceof HTMLInputElement && target.files?.[0]) {
       try {
+        if (target.files[0].size > 3000000) throw new Error('Too big');
         const text = await target.files[0].text();
         const data = JSON.parse(text);
         if (!data || data.app !== 'Numora' || !data.progress || typeof data.progress !== 'object') {
           throw new Error('Invalid backup file');
+        }
+        if (Object.values(data.progress).some(v => typeof v === 'string' && unsafeText(v))) {
+          window.showToast?.(isEs() ? 'Este archivo tiene código que no es seguro, así que Numora no lo abrió.' : 'This file has unsafe code in it, so Numora didn’t use it.');
+          return;
         }
         let restored = 0;
         Object.entries(data.progress).forEach(([k, v]) => {

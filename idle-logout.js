@@ -25,6 +25,8 @@
       box.style.cssText = 'width:min(400px,calc(100vw - 32px));box-sizing:border-box;padding:26px 24px;border:0;border-radius:18px;background:#fff;color:#192433;font:500 16px/1.5 "DM Sans",sans-serif;text-align:center;box-shadow:0 24px 70px rgba(10,20,40,.4)';
       box.innerHTML = '<style>#numora-idle-box::backdrop{background:rgba(15,25,45,.6)}#numora-idle-box.locked::backdrop{background:#e8eef8}</style><div style="font-size:40px;line-height:1.2" aria-hidden="true">🔒</div><h2 id="numora-idle-title" style="margin:8px 0;font-size:22px;color:#192433"></h2><p style="margin:0 0 18px;color:#46536a"></p><button type="button" style="min-height:46px;padding:11px 18px;border:0;border-radius:12px;background:#2563eb;color:#fff;font:700 15px DM Sans,sans-serif;cursor:pointer"></button>';
       box.addEventListener('cancel', event => { event.preventDefault(); if (!leaving) stay(); });
+      // Browsers can close a window on the second Esc. This one stays until it is done.
+      box.addEventListener('close', () => { if (box && box.isConnected) box.showModal(); });
       document.body.append(box);
       box.showModal();
     }
@@ -45,11 +47,11 @@
   }
 
   // Hides the page right away, then logs out as soon as Clerk has loaded.
-  function leave() {
+  function leave(reason) {
     if (leaving) return;
     leaving = true;
     const title = es() ? 'Cerrando tu sesión' : 'Logging you out';
-    show(title, es() ? 'Estuviste fuera un rato, así que Numora protege tu cuenta.' : 'You were away for a while, so Numora is keeping your account safe.');
+    show(title, reason || (es() ? 'Estuviste fuera un rato, así que Numora protege tu cuenta.' : 'You were away for a while, so Numora is keeping your account safe.'));
     const started = Date.now();
     let pressed = false;
     const timer = setInterval(() => {
@@ -60,7 +62,7 @@
         window.numoraAutoLoggingOut = true;
         exit.click();
         // The log out button empties sessionStorage, so this goes after it.
-        try { sessionStorage.setItem(NOTE, '1'); } catch {}
+        if (!reason) try { sessionStorage.setItem(NOTE, '1'); } catch {}
       }
       if (Date.now() - started > 25000) {
         clearInterval(timer);
@@ -68,6 +70,8 @@
       }
     }, 300);
   }
+
+  window.numoraSafeLogOut = leave;
 
   function check() {
     if (leaving) return;
