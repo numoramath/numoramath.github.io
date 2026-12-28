@@ -67,6 +67,26 @@ body[data-theme="dark"] .sidebar-shortcuts a:hover,body[data-theme="dark"] .side
 .top-menu .fp-icon-pill{display:flex;align-items:center}
 .top-menu .fp-pill:not(button),.top-menu .fp30-lv-pill{background:none;cursor:default}
 .top-menu button:is(:hover,:focus-visible){border-color:var(--violet)}
+/* A big XP number gets the whole row, and wraps if it still doesn't fit */
+.top-menu .fp-xp-pill{grid-column:1/-1;order:-1!important;min-width:0;flex-wrap:wrap;text-align:left}
+.top-menu .fp-xp-pill strong{min-width:0;overflow-wrap:anywhere}
+/* Birthday surprise (birthday.js) */
+.bday-banner{display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px;margin:0 0 18px;padding:16px 20px;border:2px solid #f3a6c8;background:#fff0f7;color:#4a1230}
+.bday-banner div{flex:1 1 200px;min-width:0}
+.bday-banner strong{display:block;font-size:19px}
+.bday-banner small{color:#6b2a4a;font-size:14px}
+.bday-cake{font-size:40px;line-height:1.1}
+.bday-box{width:min(420px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto;box-sizing:border-box;padding:26px 24px;border:0;border-radius:18px;background:#fff;color:#192433;font:500 16px/1.5 'DM Sans',sans-serif;text-align:center;box-shadow:0 24px 70px rgba(10,20,40,.4)}
+.bday-box::backdrop{background:rgba(15,25,45,.6)}
+.bday-box h2{margin:8px 0;color:#192433;font-size:23px;overflow-wrap:anywhere}
+.bday-box p{margin:0 0 14px;color:#46536a}
+.bday-gifts{display:flex;justify-content:center;gap:12px;margin:0 0 18px}
+.bday-gifts button{width:84px;height:84px;padding:0;border:2px solid #f3a6c8;border-radius:16px;background:#fff0f7;font-size:42px;cursor:pointer}
+.bday-gifts button:is(:hover,:focus-visible){border-color:#b5376f;background:#ffe0ee}
+.bday-prize{margin:0 0 18px;padding:16px;border-radius:14px;background:#fff0f7}
+.bday-prize span{display:block;font-size:46px;line-height:1.2}
+.bday-prize b{display:block;color:#4a1230;font-size:18px}
+.bday-prize small{color:#6b2a4a;font-size:14px}
 /* Math vocabulary: the example box stuck out of its card and the text touched the edge */
 .math-vocabulary-page .vocabulary-card { min-height: 0; padding: 22px; }
 .math-vocabulary-page .vocabulary-card .skill-tag { margin-top: 0; }
