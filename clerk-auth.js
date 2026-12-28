@@ -99,7 +99,7 @@
       'numoraXP', 'numoraLifetimeXP', 'numoraRedeemedBonusCodes', 'numoraBadgeProgress', 'numoraSavedSkills',
       'numoraTheme', 'numoraLanguage', 'numoraDailyGoal', 'numoraWeeklyGoal',
       'numoraStreakFreezes', 'numoraCustomTitle', 'numoraBestChallenge', 'numoraBestChallengeStreak',
-      'numoraSeasonalTheme', 'numoraSeasonBook', 'numoraThemePreset', 'numoraThemePlus', 'numoraGameRoom', 'numoraAccentColor',
+      'numoraSeasonalTheme', 'numoraSeasonBook', 'numoraThemePreset', 'numoraThemePlus', 'numoraGameRoom', 'numoraLabMissions', 'numoraAccentColor',
       ...Object.keys(progress).filter(k => k.startsWith('numoraSubject_') && progress[k].length <= 1200), ...Object.keys(out)
     ];
     const trimmed = {};

@@ -67,6 +67,9 @@
         const r2 = Number(((-b + Math.sqrt(disc)) / (2 * safeA)).toFixed(2));
         rootsText = `x = ${r1}, ${r2}`;
       }
+      // x², not 1x², and no "+ 0x".
+      const part = (size, letter) => (size === 1 && letter ? letter : size + letter);
+      const equation = (safeA < 0 ? '−' : '') + part(Math.abs(safeA), 'x²') + [[b, 'x'], [c, '']].map(([k, letter]) => (k ? ` ${k > 0 ? '+' : '−'} ${part(Math.abs(k), letter)}` : '')).join('');
       const pts = [];
       for (let x = -10; x <= 10; x += 0.25) {
         const y = safeA * x * x + b * x + c;
@@ -81,7 +84,7 @@
       numoraPaint(root, `<div class="page-wrap ml-page"><div class="hero-row"><div><span class="eyebrow">ALGEBRA II</span><h1>Quadratic &amp; parabola lab</h1><p>Explore y = ax² + bx + c, vertex, discriminant, and real roots.</p></div></div>
       <div class="ml-two-col">
         <section class="card ml-card">
-          <div class="ml-eq-tag">y = ${safeA}x² ${b >= 0 ? '+' : '−'} ${Math.abs(b)}x ${c >= 0 ? '+' : '−'} ${Math.abs(c)}</div>
+          <div class="ml-eq-tag">y = ${equation}</div>
           <svg viewBox="0 0 360 360" class="ml-svg"><defs><clipPath id="qclip"><rect x="20" y="20" width="320" height="320"/></clipPath></defs>${grid}<g clip-path="url(#qclip)"><polyline fill="none" stroke="var(--violet,#6356eb)" stroke-width="2.8" points="${pts.join(' ')}"/><circle cx="${180 + vx * 16}" cy="${180 - vy * 16}" r="5" fill="#e05b48"/></g></svg>
         </section>
         <section class="card ml-card">
@@ -160,7 +163,7 @@
           <label>Find term n<input type="number" min="1" max="30" value="${n}" data-ml="seq:n"></label>
         </div>
         <div class="ml-chips">${terms.map((t, i) => `<span class="ml-chip">a<sub>${i + 1}</sub> = ${t}</span>`).join('')}</div>
-        <div class="ml-result-card"><span>Term a<sub>${n}</sub> = <strong>${nth}</strong></span><small>Sum of first ${n} terms: <b>${sum}</b></small></div>
+        <div class="ml-result-card"><span>Term a<sub>${n}</sub> = <strong>${nth}</strong></span><small>Sum of first ${n} ${n === 1 ? 'term' : 'terms'}: <b>${sum}</b></small></div>
       </section></div>`);
     },
 
@@ -239,7 +242,7 @@
         <section class="card ml-card">
           <h2>Add minutes to start time</h2>
           <label class="ml-field">Minutes to add<input type="number" value="${num(state.time.addMin, 0)}" data-ml-raw="time:addMin"></label>
-          <div class="ml-result-card"><strong>${ah}:${am}</strong><small>24-hour clock result</small></div>
+          <div class="ml-result-card"><strong>${(ah % 12) || 12}:${am} ${ah < 12 ? 'AM' : 'PM'}</strong><small>24-hour clock: ${ah}:${am}</small></div>
         </section>
       </div></div>`);
     },
@@ -260,11 +263,11 @@
       <section class="card ml-card">
         <label class="ml-field">Numbers (comma-separated)<input type="text" value="${esc(state.stats.raw)}" data-ml-raw="stats:raw"></label>
         <div class="ml-stat-box">
-          <div><small>Mean</small><strong>${mean}</strong></div>
-          <div><small>Median</small><strong>${median}</strong></div>
+          <div><small>Mean</small><strong>${n ? mean : '—'}</strong></div>
+          <div><small>Median</small><strong>${n ? median : '—'}</strong></div>
           <div><small>Mode</small><strong>${modes}</strong></div>
-          <div><small>Range</small><strong>${range}</strong></div>
-          <div><small>Std Dev (σ)</small><strong>${sd}</strong></div>
+          <div><small>Range</small><strong>${n ? range : '—'}</strong></div>
+          <div><small>Std Dev (σ)</small><strong>${n ? sd : '—'}</strong></div>
           <div><small>Count (n)</small><strong>${n}</strong></div>
         </div>
       </section></div>`);

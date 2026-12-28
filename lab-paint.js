@@ -29,12 +29,16 @@
     before.slice(after.length).forEach(node => node.remove());
   }
 
+  // What was drawn last. The title on the page may have been changed to Spanish, so it can't be used to compare.
+  let drawn = {};
+
   window.numoraPaint = (root, html) => {
     const template = document.createElement('template');
     template.innerHTML = html;
     const now = root.firstElementChild, next = template.content.firstElementChild;
     // A different page is drawn fresh; the same page is updated in place.
-    if (root.childElementCount !== 1 || !next || now.className !== next.className || now.querySelector('h1')?.textContent !== next.querySelector('h1')?.textContent) root.innerHTML = html;
+    const title = next?.querySelector('h1')?.textContent;
+    if (root.childElementCount !== 1 || !next || now !== drawn.page || now.className !== next.className || title !== drawn.title) { root.innerHTML = html; drawn = { page: root.firstElementChild, title }; }
     else syncChildren(root, template.content);
   };
 

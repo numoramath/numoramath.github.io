@@ -163,4 +163,27 @@
     [/^Win (\d+) (different )?games (on Hard )?in the Game room\.$/, (n, d, hard) => `Gana ${n} juegos${d ? ' diferentes' : ''}${hard ? ' en Difícil' : ''} en la Sala de juegos.`],
     [/^· ([\d,]+) correct answers · ([\d,]+) lessons finished$/, (a, b) => `· ${a} respuestas correctas · ${b} lecciones terminadas`]
   ]);
+
+  // The math labs
+  more.words({
+    'Quadratic & parabola lab': 'Laboratorio de parábolas', 'ALGEBRA II': 'ÁLGEBRA II', 'Explore y = ax² + bx + c, vertex, discriminant, and real roots.': 'Explora y = ax² + bx + c, el vértice, el discriminante y las raíces reales.',
+    'Vertex': 'Vértice', 'Discriminant': 'Discriminante', 'Real roots': 'Raíces reales', 'No real roots': 'Sin raíces reales',
+    'Pythagorean theorem lab': 'Laboratorio del teorema de Pitágoras', 'GEOMETRY': 'GEOMETRÍA', 'Explore right triangles and see how a² + b² = c² works.': 'Explora triángulos rectángulos y mira cómo funciona a² + b² = c².', 'Leg a:': 'Cateto a:', 'Leg b:': 'Cateto b:', '✦ Exact Pythagorean triple!': '✦ ¡Terna pitagórica exacta!',
+    '2×2 Matrix lab': 'Laboratorio de matrices 2×2', 'LINEAR ALGEBRA': 'ÁLGEBRA LINEAL', '2×2 Matrix calculator': 'Calculadora de matrices 2×2', 'Add, subtract, multiply 2×2 matrices and check determinants.': 'Suma, resta y multiplica matrices 2×2 y mira sus determinantes.', 'Matrix A': 'Matriz A', 'Matrix B': 'Matriz B', 'Result': 'Resultado',
+    'Sequences & patterns lab': 'Laboratorio de sucesiones', 'PATTERNS': 'PATRONES', 'Sequences & series lab': 'Laboratorio de sucesiones y series', 'Explore arithmetic and geometric progressions, nth terms, and sums.': 'Explora sucesiones aritméticas y geométricas, sus términos y sus sumas.', 'Arithmetic (+ d)': 'Aritmética (+ d)', 'Geometric (× r)': 'Geométrica (× r)', 'First term (a₁)': 'Primer término (a₁)', 'Common difference (d)': 'Diferencia (d)', 'Common ratio (r)': 'Razón (r)', 'Find term n': 'Buscar el término n', 'Term a': 'Término a',
+    'Roman numerals & bases': 'Números romanos y bases', 'NUMBER SYSTEMS': 'SISTEMAS DE NUMERACIÓN', 'Convert between standard numbers, Roman numerals, binary, and hex.': 'Convierte entre números normales, romanos, binarios y hexadecimales.', 'Decimal → Bases': 'Decimal → Bases', 'Number (1–3999)': 'Número (1–3999)', 'Roman': 'Romano', 'Binary (Base 2)': 'Binario (base 2)', 'Hex (Base 16)': 'Hexadecimal (base 16)', 'Roman → Decimal': 'Romano → Decimal', 'Roman numeral': 'Número romano', 'Invalid Roman numeral': 'Número romano no válido', 'Valid symbols: I, V, X, L, C, D, M': 'Símbolos válidos: I, V, X, L, C, D, M',
+    'Venn diagram & sets lab': 'Laboratorio de conjuntos', 'SET THEORY': 'CONJUNTOS', 'Compare two sets to find their union, intersection, and differences.': 'Compara dos conjuntos y halla su unión, su intersección y sus diferencias.', 'Set A (comma-separated)': 'Conjunto A (separado por comas)', 'Set B (comma-separated)': 'Conjunto B (separado por comas)', 'A ∪ B (Union):': 'A ∪ B (unión):', 'A ∩ B (Intersection):': 'A ∩ B (intersección):', 'A − B (Only A):': 'A − B (solo A):', 'B − A (Only B):': 'B − A (solo B):',
+    'Elapsed time & clock lab': 'Laboratorio del tiempo', 'MEASUREMENT': 'MEDIDAS', 'Find exact elapsed hours and minutes or add minutes to any time.': 'Halla las horas y minutos que pasaron o suma minutos a una hora.', 'Start time': 'Hora de inicio', 'End time': 'Hora final', 'Add minutes to start time': 'Suma minutos a la hora de inicio', 'Minutes to add': 'Minutos para sumar',
+    'Statistics & summary lab': 'Laboratorio de estadística', 'DATA & STATISTICS': 'DATOS Y ESTADÍSTICA', 'Enter a dataset to compute mean, median, mode, range, and standard deviation.': 'Escribe unos datos y mira su media, mediana, moda, rango y desviación estándar.', 'Numbers (comma-separated)': 'Números (separados por comas)', 'Mean': 'Media', 'Median': 'Mediana', 'Mode': 'Moda', 'Range': 'Rango', 'Std Dev (σ)': 'Desv. estándar (σ)', 'Count (n)': 'Cantidad (n)', 'None': 'Ninguna',
+    '3D Volume & surface area': 'Volumen y superficie en 3D', '3D GEOMETRY': 'GEOMETRÍA 3D', 'Explore solids, dimensions, formulas, volume, and surface area.': 'Explora cuerpos, medidas, fórmulas, volumen y área de la superficie.', 'Cube': 'Cubo', 'Prism': 'Prisma', 'Cylinder': 'Cilindro', 'Cone': 'Cono', 'Sphere': 'Esfera', 'Side (s)': 'Lado (s)', 'Radius (r)': 'Radio (r)', 'Height (h)': 'Altura (h)', 'Length (l)': 'Largo (l)', 'Width (w)': 'Ancho (w)', 'Surface Area': 'Área de la superficie', 'Formulas': 'Fórmulas',
+    'Slope & equation challenge': 'Reto de pendientes y ecuaciones', 'ALGEBRA CHALLENGE': 'RETO DE ÁLGEBRA', 'Find the line y = mx + b passing through the two points and earn +10 XP.': 'Halla la línea y = mx + b que pasa por los dos puntos y gana +10 XP.', 'Slope (m)': 'Pendiente (m)', 'y-intercept (b)': 'Corte con el eje y (b)', 'Check equation': 'Comprobar la ecuación', 'New points →': 'Otros puntos →', 'solved': 'resueltos'
+  });
+  more.first([
+    [/^24-hour clock: (\d+:\d+)$/, t => `Reloj de 24 horas: ${t}`],
+    [/^Sum of first (\d+) terms?:$/, n => `Suma de ${Number(n) === 1 ? 'el primer término' : `los primeros ${n} términos`}:`],
+    [/^det\(A\) = (\S+) \((Singular|Invertible)\)$/, (d, kind) => `det(A) = ${d} (${kind === 'Singular' ? 'singular' : 'invertible'})`],
+    [/^Points: (.+) and (.+)$/, (a, b) => `Puntos: ${a} y ${b}`],
+    [/^Correct! (y = .+) \(\+10 XP\)$/, line => `¡Correcto! ${line} (+10 XP)`],
+    [/^Not quite — use (m = .+)$/, line => `Casi: usa ${line}`]
+  ]);
 })();

@@ -29,6 +29,21 @@
   const fraction = (up, down) => { const g = gcd(up, down); return `${up}/${down}` + (g > 1 ? `, which is the same as ${up / g}/${down / g}` : ''); };
 
   const KINDS = [
+    // The Word problem workshop
+    ['charges # (?:plus|and) # (?:per|for each|for every|a|an) @\\..*(?:costs?|is|was|paid|pays) #\\. how (?:many|far)', (start, each, total) => (each && total >= start ? [n((total - start) / each), `Take away the starting cost: ${minus(total, start)}.`, `Divide by the cost of each one: ${over(total - start, each)}.`] : null)],
+    ['there (?:are|were) # @(?: @)?\\. # (?:of them )?(?:float|fly|flew|run|ran|roll|fall|fell|go|went|drive|swim|swam|walk|hop|melt|break|broke|pop|leave|left|are|were|get|got)\\w*(?: @)?\\. how many (?:are|were) left', take],
+    ['there (?:are|were) # @(?: @)?\\. # (?:more )?(?:@ )?(?:fly in|come|came|join|joined|arrive|arrived|are added|show up)\\w*(?: @)*\\. how many', add],
+    ['(?:has|have|are|were) # @ and # @\\. how many (?:people|animals|pets|things|toys|pieces|(?:@ )?(?:in all|in total|altogether))', add],
+    ['costs? #(?: each)? and (?:i|you|we|they|he|she|@) (?:have|has) #\\. how many .*buy', (cost, money) => (cost > 0 && money >= 0 ? [n(Math.floor(money / cost)), `See how many times ${n(cost)} fits into ${n(money)}: ${over(money, cost).replace(/ = .*/, '')}.`, `${n(Math.floor(money / cost))} × ${n(cost)} = ${n(Math.floor(money / cost) * cost)}${money % cost ? `, with ${n(money - Math.floor(money / cost) * cost)} left over` : ''}.`] : null)],
+    ['uses? # @(?: of @)? for (?:one|1|each) @\\. how many .* for # @', (a, b) => [n(a * b), `Each one needs ${n(a)}, so multiply: ${times(a, b)}.`]],
+    ['number (?:plus|increased by) # (?:equals|is) #', (a, b) => [n(b - a), `Write it as x + ${n(a)} = ${n(b)}.`, `Undo the adding: ${minus(b, a)}.`]],
+    ['number (?:minus|decreased by) # (?:equals|is) #', (a, b) => [n(a + b), `Write it as x − ${n(a)} = ${n(b)}.`, `Undo the taking away: ${sum(b, a)}.`]],
+    ['number (?:times|multiplied by) # (?:equals|is) #', (a, b) => (a ? [n(b / a), `Write it as ${n(a)}x = ${n(b)}.`, `Undo the multiplying: ${over(b, a)}.`] : null)],
+    ['number divided by # (?:equals|is) #', (a, b) => (a ? [n(a * b), `Write it as x ÷ ${n(a)} = ${n(b)}.`, `Undo the dividing: ${times(b, a)}.`] : null)],
+    ['#% (?:discount|off).* (?:off|on) an? # @\\. how (?:many dollars|much)(?: money)? (?:are|is|do you|did you) save', (p, cost) => [n(cost * p / 100), `Find ${n(p)}% of ${n(cost)}.`, `${n(cost)} × ${n(p)} ÷ 100 = ${n(cost * p / 100)}.`]],
+    ['values #, #, #,? and one more value x\\. its mean is #', (a, b, c, mean) => [n(4 * mean - a - b - c), `The 4 numbers must add up to 4 × ${n(mean)} = ${n(4 * mean)}.`, `The ones you know add up to ${n(a + b + c)}.`, minus(4 * mean, a + b + c) + '.']],
+    ['f\\(t\\) = t²\\. what is the (?:instantaneous )?rate of change when t = #', a => [n(2 * a), 'The derivative of t² is 2t.', times(2, a) + '.']],
+    ['what number is # in binary', a => (/^[01]+$/.test(String(a)) ? [n(parseInt(String(a), 2)), 'From the right, the places are worth 1, 2, 4, 8, and so on.', `Add the places that have a 1: ${[...String(a)].map((d, i, all) => (d === '1' ? 2 ** (all.length - 1 - i) : 0)).filter(Boolean).join(' + ') || 0} = ${parseInt(String(a), 2)}.`] : null)],
     // Counting, comparing and patterns
     ['pictures? has # (@)\\. how many sides', picture],
     ['number comes? (?:right |just )?after #', a => [n(a + 1), `Count forward one: ${sum(a, 1)}.`]],

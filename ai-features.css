@@ -45,7 +45,7 @@
 .toggle-switch input:checked + .toggle-slider{background:var(--purple)}
 .toggle-switch input:checked + .toggle-slider:before{transform:translateX(18px)}
 
-#toast{pointer-events:none}
+#toast{pointer-events:none}@media(max-width:850px){#toast{top:76px;bottom:auto;left:16px;right:16px;text-align:center;z-index:60}}
 body.dark .voice-bar{background:#2a2744;border-color:#443f70}
 body.dark .voice-bar-actions button{background:#20222c!important;color:var(--ink)!important}
 body.dark .setting-row{background:#191a24}

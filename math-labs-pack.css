@@ -32,3 +32,17 @@
 .ml-score strong { font: 700 24px 'Space Grotesk', sans-serif; color: var(--violet-text, #6356eb); }
 .ml-feedback { margin: 12px 0 0; font-weight: 700; color: var(--violet-text, #6356eb); min-height: 22px; }
 @media (max-width: 820px) { .ml-two-col { grid-template-columns: 1fr; } }
+/* Lab missions (lab-missions.js) */
+.lab-missions { margin-top: 18px; padding: 22px; }
+.lab-missions-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.lab-missions-head h2 { margin: 0; font: 700 18px 'Space Grotesk', sans-serif; }
+.lab-missions-head span { padding: 4px 10px; border-radius: 999px; background: color-mix(in srgb, var(--violet, #6356eb) 12%, var(--paper, #fff)); color: var(--violet-text, #6356eb); font-size: 13px; font-weight: 700; white-space: nowrap; }
+.lab-missions ul { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.lab-missions li { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid var(--line, #dfe5ef); border-radius: 12px; }
+.lab-missions li > div { flex: 1; min-width: 0; display: grid; gap: 3px; }
+.lab-missions li strong { font-size: 15px; color: var(--ink, #18263b); }
+.lab-missions li small, .lab-missions > p { font-size: 13px; color: var(--muted, #5f6c83); }
+.lab-missions > p { margin: 12px 0 0; }
+.lab-missions .text-link { min-height: 40px; padding: 0 6px; }
+.lab-mission-mark { display: grid; place-items: center; flex: 0 0 30px; height: 30px; border-radius: 50%; background: color-mix(in srgb, var(--violet, #6356eb) 12%, var(--paper, #fff)); color: var(--violet-text, #6356eb); font-weight: 700; }
+.lab-missions .is-done .lab-mission-mark { background: #14804a; color: #fff; }

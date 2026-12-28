@@ -39,6 +39,32 @@
     return `${math}${seen.map(f => `**${f.term}** (${f.lesson.subject}): ${f.clue}.`).join('\n\n')}\n\nFrom the same lesson, **${home.title}**:\n\n${others.map(([t, c], i) => `${i + 1}. **${t}**: ${c}`).join('\n')}`;
   }
 
+  // ---------- the questions from the lessons ----------
+  // Only the words that matter, in order, so "What is melting?" and "what's the melting" are the same,
+  // but "a gas turning into a liquid" and "a liquid turning into a gas" are not.
+  const SMALL = new Set('a an the of to is are was were does do did it its that this please one'.split(' '));
+  const core = text => String(text).toLowerCase().replace(/[’'“”"]/g, '').replace(/[^\p{L}\p{N}.%°$/:[\]-]+/gu, ' ').replace(/[.:](?=\s|$)/g, ' ').split(/\s+/).filter(w => w && !SMALL.has(w)).map(w => (w.length > 3 ? w.replace(/ies$/, 'y').replace(/([^s])s$/, '$1') : w)).join(' ');
+  const asked = new Map(), clues = new Map();
+  Object.values(DATA).forEach(s => ['e', 'm', 'h'].forEach(level => s[level].forEach(([title, , , , extra = []]) => extra.forEach(([q, choices, right, why]) => asked.set(core(q), { right: typeof right === 'number' ? choices[right] : right, why, title, subject: s.name })))));
+  lessons.forEach(lesson => lesson.facts.forEach(([term, clue]) => { const key = core(clue); clues.set(key, [...(clues.get(key) || []), { term, clue, lesson }]); }));
+  const BEFORE_CLUE = /^(?:which one matches this clue\s*[?:]?|(?:what|which)(?:['’]s| is)? (?:the )?(?:\w+ )?(?:word|term|name)(?: that)? (?:means?|for)|what do (?:you|we|people) call|what(?:['’]s| is) it called when|what (?:is|are) called)\s*:?\s*/i;
+  const fromClue = text => {
+    const found = clues.get(core(text));
+    return found ? found.filter((f, i) => found.findIndex(g => g.term === f.term) === i).slice(0, 3).map(f => `Answer: **${f.term}**\n\n**${f.term}** (${f.lesson.subject}): ${f.clue}.\n\nIt is from the lesson **${f.lesson.title}**.`).join('\n\n') : null;
+  };
+  // A pasted question can have its choices under it, like "A) Ice".
+  function lessonQuestion(question) {
+    const text = String(question || '').split(/\n+\s*(?:\(?[A-D][).:])\s/)[0].trim();
+    if (!text || text.length > 400) return null;
+    const known = asked.get(core(text));
+    if (known) return `Answer: **${known.right}**${known.why ? `\n\n**Why?** ${known.why}` : ''}\n\nIt is from the lesson **${known.title}** (${known.subject}).`;
+    const word = text.match(/^which clue best matches\s+[“"']?(.+?)[”"']?\s*\??$/i)?.[1];
+    if (word) return explain(`what is ${word}`);
+    return BEFORE_CLUE.test(text) ? fromClue(text.replace(BEFORE_CLUE, '')) : null;
+  }
+  // When nothing else knows the answer: just a word ("Amendment") or just a clue.
+  const lastTry = question => explain(question) || fromClue(question) || (String(question).trim().split(/\s+/).length <= 5 ? explain(`what is ${question}`) : null);
+
   // ---------- quizzes: everything needed is in Numora's last message ----------
   const NAMES = { science: /\bscience\b/, english: /\benglish\b/, history: /\bhistory\b/, coding: /\b(coding|code|programming)\b/, geography: /\bgeography\b/, art: /\b(art|music)\b/ };
   const quizName = id => (id === 'art' ? 'art' : id);
@@ -95,11 +121,15 @@
   answer = (question, history) => {
     const quiz = quizReply(question, history);
     if (quiz) return quiz;
+    const known = lessonQuestion(question);
+    if (known) return known;
     // "What does erosion mean?" is about the word, not about the average.
     if (/^what (?:does|do) .+ mean\b/i.test(String(question || '').trim())) { const word = explain(question); if (word) return word; }
     const usual = normalAnswer(question, history);
-    return /^I’m not sure about/.test(usual) ? explain(question) || usual : usual;
+    return /^I’m not sure about/.test(usual) ? lastTry(question) || usual : usual;
   };
+  const enhanced = window.numoraEnhancedAnswer;
+  if (enhanced) window.numoraEnhancedAnswer = (question, history) => lessonQuestion(question) || enhanced(question, history);
   const askGemini = window.askGeminiNumora;
   if (askGemini) window.askGeminiNumora = (question, chat, image) => (!image && quizReply(question, chat?.messages?.slice(0, -2)) ? null : askGemini(question, chat, image));
   window.numoraSubjectsAI = { explain, quizReply, words, lessons };

@@ -1447,9 +1447,11 @@
     const q = question.trim();
     const low = q.toLowerCase();
 
+    // "A guitar belongs to which family?" is not about Numora AI's own family.
+    const aboutMe = /\b(?:you|your|yours|numora)\b/i.test(low) && !/\d/.test(low);
     const asksAge = /\b(how old are you|your age|what'?s your age|when were you born)\b/i.test(low);
-    const asksGrandparents = /\b(grandparents?|grandma|grandpa|grandmother|grandfather)\b/i.test(low);
-    const asksParents = /\b(parents?|mom|dad|mother|father|family|your life|about your life)\b/i.test(low);
+    const asksGrandparents = aboutMe && /\b(grandparents?|grandma|grandpa|grandmother|grandfather)\b/i.test(low);
+    const asksParents = aboutMe && /\b(parents?|mom|dad|mother|father|family|your life|about your life)\b/i.test(low);
     if (asksAge || asksGrandparents || asksParents) {
       if ((asksAge && (asksParents || asksGrandparents)) || (asksParents && asksGrandparents) || /\b(family|your life|about your life)\b/i.test(low)) {
         return `Here’s my life and family story! 😊\n\n1. **Age**: I’m **12 years old** (in AI years), living inside the Numora app.\n2. **Parents**: My mom is **Ada** (a super-organized logic and geometry builder) and my dad is **Pascal** (an algebra and fraction-pie baker).\n3. **Grandparents**: **Grandma Hypatia** (a geometry & astronomy storyteller) and **Grandpa Euler** (a classic puzzles & patterns grandmaster).`;
@@ -1532,7 +1534,8 @@
       [/\b(theme|dark mode)s?\b/, 'Press **Theme studio** in the side menu. You can pick a theme, make your own, or let themes change with the season or holidays.'],
       [/\bstickers?\b/, 'Go to **My learning** and answer the season question of the day. Each season gives you one sticker a day.'],
       [/\b(daily quests?|chest)\b/, 'Your **Daily quests** are on **My learning**. Finish all of them to open the chest and get **30 XP**.'],
-      [/\bgame room\b|\b(tic.?tac.?toe|pair pop|make 24|merge up|mini sudoku|code breaker|boss battle)\b/, 'Open **Game room** in the side menu. It has 7 games: Boss battle, Tic-tac-toe, Make 24, Pair pop, Merge up, Mini sudoku and Code breaker. A win gives **5 XP**, up to 10 wins a day.'],
+      [/\blab missions?\b/, 'Open a math lab in the side menu, such as **Quadratic & parabola lab**. Under the lab you see **3 missions**. Numora checks them by itself while you change the lab. Each one gives **5 XP** the first time, and there is a hint if you are stuck.'],
+      [/\bgame room\b|\b(?:what|which) games\b.*\b(?:play|have|there|numora)\b|\b(tic.?tac.?toe|pair pop|make 24|merge up|mini sudoku|code breaker|boss battle|memory match|word scramble|word search|word memory|crossword)\b/, 'Open **Game room** in the side menu. It has 14 games: Tic-tac-toe, Make 24, Pair pop, Boss battle, Merge up, Mini sudoku, Code breaker, Memory match, Match up, Word scramble, True or false, Word search, Crossword and Word memory. Under them are 12 more from the other subjects, like Robot path and Capital finder. A win gives **5 XP**, up to 10 wins a day.'],
       [/\b(get|earn|more)\b.*\bxp\b/, 'Each correct answer gives you **10 XP**. The daily puzzle, daily quests and Game room give XP too. You never lose XP for a wrong answer.'],
       [/\b(change|pick|switch)\b.*\bgrade\b/, 'Open the **Skill library** in Numora and pick your grade.']
     ];
