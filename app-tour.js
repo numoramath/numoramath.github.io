@@ -35,30 +35,61 @@
 
   // KJ's voice. Voice, speed and pitch come from Settings (numora-voice.js).
   const synth = window.speechSynthesis, canTalk = Boolean(synth && window.SpeechSynthesisUtterance);
-  const silent = () => !canTalk || localStorage.getItem('numoraTourVoice') === 'false' || localStorage.getItem('numoraMasterMute') === 'true';
-  let turn = 0, speaking = false, words = '';
+  const silent = () => !canTalk || localStorage.getItem('numoraTourMuted') === 'true' || localStorage.getItem('numoraMasterMute') === 'true';
+  let turn = 0, line = null, started = false, blocked = false, words = '', timer = 0;
   const mouth = on => layer?.querySelector('.kj')?.classList.toggle('talking', on);
+  const note = text => { const spot = layer?.querySelector('.tour-note'); if (spot && spot.textContent !== text) { spot.textContent = text; place(); } };
   function hush() {
     turn++;
-    if (speaking) synth.cancel();
-    speaking = false;
+    clearTimeout(timer);
+    if (line) synth.cancel();
+    line = null;
+    started = false;
     mouth(false);
   }
   function talk(text) {
+    const cut = started;
     hush();
     words = text;
+    blocked = false;
+    note('');
     if (silent()) return;
-    const mine = turn, line = new SpeechSynthesisUtterance(text), es = say(false, true);
-    line.lang = es ? 'es-US' : 'en-US';
-    if (es) { const voices = synth.getVoices().filter(v => /^es/i.test(v.lang)); line.voice = voices.find(v => /US|MX|419/i.test(v.lang)) || voices[0] || null; if (line.voice) line.lang = line.voice.lang; }
-    line.onstart = () => { if (mine === turn) mouth(true); };
-    line.onend = line.onerror = () => { if (mine === turn) { speaking = false; mouth(false); } };
-    if (synth.speaking || synth.pending) synth.cancel();
-    speaking = true;
-    synth.speak(line);
+    if (!line && (synth.speaking || synth.pending)) synth.cancel();
+    // Chrome can skip a line that comes right after another one was cut off, so wait a moment.
+    if (cut) timer = setTimeout(() => speak(text, 1), 150); else speak(text, 1);
   }
-  const voiceButton = () => (canTalk ? `<button type="button" class="tour-voice" data-tour="voice" aria-pressed="${!silent()}">${silent() ? say('🔇 Voice off', '🔇 Sin voz') : say('🔊 Voice on', '🔊 Con voz')}</button>` : '');
-
+  // Some voices never start. Then KJ tries again, with a voice that is saved on the device.
+  function speak(text, attempt) {
+    const mine = ++turn, es = say(false, true), now = new SpeechSynthesisUtterance(text);
+    line = now; // Kept here, because Chrome can lose a line that nothing points to.
+    started = false;
+    now.lang = es ? 'es-US' : 'en-US';
+    const voices = synth.getVoices().filter(v => (es ? /^es/i : /^en/i).test(v.lang));
+    if (attempt > 1) { now.numoraKeepVoice = true; now.voice = voices.find(v => v.localService) || voices[0] || null; }
+    else if (es) now.voice = voices.find(v => /US|MX|419/i.test(v.lang)) || voices[0] || null;
+    if (now.voice) now.lang = now.voice.lang;
+    const again = () => {
+      if (mine !== turn) return;
+      clearTimeout(timer);
+      synth.cancel();
+      if (attempt < 3) { timer = setTimeout(() => speak(text, attempt + 1), 200); return; }
+      line = null;
+      note(say('I can’t find a voice on this device. You can read the words instead.', 'No encuentro una voz en este dispositivo. Puedes leer las palabras.'));
+    };
+    now.onstart = () => { if (mine !== turn) return; started = true; clearTimeout(timer); mouth(true); note(''); };
+    now.onend = () => { if (mine !== turn) return; if (!started) { again(); return; } line = null; started = false; mouth(false); };
+    now.onerror = event => {
+      if (mine !== turn) return;
+      mouth(false);
+      if (event.error === 'not-allowed') { clearTimeout(timer); line = null; blocked = true; note(say('Tap “Hear KJ” to turn on the sound.', 'Toca “Oír a KJ” para activar el sonido.')); }
+      else if (/interrupted|canceled/.test(event.error) || started) { clearTimeout(timer); line = null; started = false; }
+      else again();
+    };
+    synth.resume();
+    synth.speak(now);
+    timer = setTimeout(again, 3500);
+  }
+  const voiceButton = () => (canTalk ? `<div class="tour-sound"><button type="button" class="tour-voice" data-tour="hear">${say('🔊 Hear KJ', '🔊 Oír a KJ')}</button>${silent() ? '' : `<button type="button" class="tour-voice" data-tour="mute">${say('🔇 Mute', '🔇 Silenciar')}</button>`}</div>` : '');
   let layer = null, at = -1, stops = [], before = null, waiting = 0;
   const target = stop => find(stop[small.matches ? 1 : 0]);
 
@@ -75,15 +106,17 @@
       else if (does === 'next') show(at + 1);
       else if (does === 'back') show(at - 1);
       else if (does === 'close') close();
-      else if (does === 'voice') {
-        const on = silent();
-        localStorage.setItem('numoraTourVoice', String(on));
-        if (on) localStorage.removeItem('numoraMasterMute');
-        event.target.closest('[data-tour]').outerHTML = voiceButton();
-        layer.querySelector('[data-tour="voice"]').focus();
-        if (on) talk(words); else hush();
+      else if (does === 'hear' || does === 'mute') {
+        // Hearing KJ also turns the sound back on.
+        localStorage.setItem('numoraTourMuted', String(does === 'mute'));
+        if (does === 'hear') localStorage.removeItem('numoraMasterMute');
+        layer.querySelector('.tour-sound').outerHTML = voiceButton();
+        layer.querySelector('[data-tour="hear"]').focus({ preventScroll: true });
+        if (does === 'hear') talk(words); else { hush(); note(''); }
       }
       else if (does === 'lesson') { close(); find('.continue-card .primary-btn')?.click(); }
+      // The browser wanted a click before any sound, and this was one.
+      else if (blocked) talk(words);
     });
     document.body.append(layer);
   }
@@ -104,7 +137,7 @@
   function ask() {
     open();
     layer.classList.add('middle');
-    card(`${KJ}<h2 id="tour-title">${say('Do you want a quick tour?', '¿Quieres un recorrido rápido?')}</h2><p id="tour-words">${say('Hi, I’m KJ, the creator of Numora! I’ll show you where everything is. It takes about one minute.', '¡Hola, soy KJ, el creador de Numora! Te mostraré dónde está todo. Toma más o menos un minuto.')}</p>${voiceButton()}<div class="tour-row"><button type="button" class="secondary-btn" data-tour="no">${say('No, thanks', 'No, gracias')}</button><button type="button" class="primary-btn" data-tour="yes">${say('Yes, show me', 'Sí, muéstrame')}</button></div>`);
+    card(`${KJ}<h2 id="tour-title">${say('Do you want a quick tour?', '¿Quieres un recorrido rápido?')}</h2><p id="tour-words">${say('Hi, I’m KJ, the creator of Numora! I’ll show you where everything is. It takes about one minute.', '¡Hola, soy KJ, el creador de Numora! Te mostraré dónde está todo. Toma más o menos un minuto.')}</p>${voiceButton()}<p class="tour-note" role="status"></p><div class="tour-row"><button type="button" class="secondary-btn" data-tour="no">${say('No, thanks', 'No, gracias')}</button><button type="button" class="primary-btn" data-tour="yes">${say('Yes, show me', 'Sí, muéstrame')}</button></div>`);
     talk(say('Hi, I’m KJ, the creator of Numora! Do you want a quick tour?', '¡Hola, soy KJ, el creador de Numora! ¿Quieres un recorrido rápido?'));
   }
   function start() {
@@ -128,7 +161,7 @@
       return;
     }
     const [, , title, about] = stops[at];
-    card(`<button type="button" class="tour-x" data-tour="close" aria-label="${say('End the tour', 'Terminar el recorrido')}">×</button><div class="tour-top">${KJ}<div><small>${at + 1} / ${stops.length}</small><h2 id="tour-title">${title()}</h2>${voiceButton()}</div></div><p id="tour-words">${about()}</p><div class="tour-row">${at ? `<button type="button" class="secondary-btn" data-tour="back">${say('Back', 'Atrás')}</button>` : ''}<button type="button" class="primary-btn" data-tour="next">${say('Next', 'Siguiente')}</button></div>`);
+    card(`<button type="button" class="tour-x" data-tour="close" aria-label="${say('End the tour', 'Terminar el recorrido')}">×</button><div class="tour-top">${KJ}<div><small>${at + 1} / ${stops.length}</small><h2 id="tour-title">${title()}</h2>${voiceButton()}</div></div><p id="tour-words">${about()}</p><p class="tour-note" role="status"></p><div class="tour-row">${at ? `<button type="button" class="secondary-btn" data-tour="back">${say('Back', 'Atrás')}</button>` : ''}<button type="button" class="primary-btn" data-tour="next">${say('Next', 'Siguiente')}</button></div>`);
     const el = target(stops[at]), menu = el?.closest('.sidebar'), spot = el?.getBoundingClientRect();
     // Things in the side menu move only the menu, so the page doesn't jump.
     if (menu) { menu.scrollTop += spot.top + spot.height / 2 - window.innerHeight / 2; window.scrollTo({ top: 0, behavior: 'instant' }); }

@@ -29,5 +29,7 @@
 @keyframes kj-wave{from{transform:rotate(-6deg)}to{transform:rotate(12deg)}}
 @keyframes kj-blink{0%,95%,100%{transform:scaleY(1)}97.5%{transform:scaleY(.1)}}
 .tour-voice{min-height:36px;padding:4px 12px;border:1px solid var(--line,#e7ebf0);border-radius:999px;background:transparent;color:inherit;font:600 13px 'DM Sans',sans-serif;cursor:pointer}
-.app-tour.middle .tour-voice{margin:0 0 14px}
+.tour-sound{display:flex;gap:6px;flex-wrap:wrap}.tour-top .tour-voice{padding:4px 9px;font-size:12px;white-space:nowrap}.tour-top{margin-right:-14px}
+.app-tour.middle .tour-sound{justify-content:center;margin:0 0 14px}
+.tour-card .tour-note{font-size:14px;font-weight:700}.tour-card .tour-note:empty{display:none}
 @media (prefers-reduced-motion:reduce){.kj *{animation:none!important}}

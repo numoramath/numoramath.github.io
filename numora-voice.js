@@ -15,7 +15,7 @@
   Object.getPrototypeOf(synth).speak = function (utterance) {
     const voice = chosen();
     // An English voice can't read Spanish well, so it is only used for its own language.
-    if (voice && (!utterance.lang || language(utterance.lang) === language(voice.lang))) { utterance.voice = voice; utterance.lang = voice.lang; }
+    if (voice && !utterance.numoraKeepVoice && (!utterance.lang || language(utterance.lang) === language(voice.lang))) { utterance.voice = voice; utterance.lang = voice.lang; }
     utterance.rate = number('numoraSpeechRate', 0.5, 2);
     utterance.pitch = number('numoraVoicePitch', 0.5, 2);
     return speak.call(this, utterance);
