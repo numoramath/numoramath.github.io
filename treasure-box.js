@@ -107,14 +107,22 @@
     if (window.numoraGuestMode || localStorage.getItem('numoraGuestSession') === '1' || !localStorage.getItem('numoraActiveEmail')) return;
     let nick = '';
     try { nick = JSON.parse(localStorage.getItem('numoraMySpace') || '{}')?.nick || ''; } catch {}
-    if (![nick, localStorage.getItem('numoraUser')].some(name => String(name || '').trim().toLowerCase() === GIFT_NAME)) return;
     const redeemed = readJsonObj(BONUS_REDEEMED_KEY);
-    if (redeemed[GIFT_KEY]) return;
-    redeemed[GIFT_KEY] = true;
-    writeJsonObj(BONUS_REDEEMED_KEY, redeemed);
-    window.setXpBalance(Math.max(window.getXpBalance(), GIFT_XP), 'Gift from Numora');
+    const named = [nick, localStorage.getItem('numoraUser')].some(name => String(name || '').trim().toLowerCase() === GIFT_NAME);
+    if (!named && !redeemed[GIFT_KEY]) return;
+    const said = [];
+    if (!redeemed[GIFT_KEY]) {
+      redeemed[GIFT_KEY] = true;
+      writeJsonObj(BONUS_REDEEMED_KEY, redeemed);
+      window.setXpBalance(Math.max(window.getXpBalance(), GIFT_XP), 'Gift from Numora');
+      said.push(`${window.numoraXpText(GIFT_XP.toLocaleString())} XP`);
+    }
+    // Every lesson too. The full list is too long for the online copy, so each device fills it in again.
+    const lessons = (window.finishAllLessonsInNumora?.() || 0) + (window.numoraSubjects?.finishAll?.() || 0);
+    if (lessons) said.push(`all ${lessons} lessons finished`);
+    if (!said.length) return;
     window.launchNumoraConfetti?.();
-    window.showToast?.(`🎁 You got ${window.numoraXpText(GIFT_XP.toLocaleString())} XP!`);
+    window.showToast?.(`🎁 You got ${said.join(' and ')}!`);
     if (['Today', 'My learning'].includes(document.querySelector('#page-title')?.textContent.trim())) window.homeView?.();
   }
   // syncProfile runs after logging in and after a new nickname. The wait lets the right account finish loading.

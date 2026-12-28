@@ -1357,6 +1357,16 @@
   window.numoraSubjects = {
     ids: Object.keys(DATA),
     info: id => inSubject(id, () => { const s = state(); return { name: sub().name, icon: sub().icon, state: s, best: key => getBest(s, key), next: nextLesson(s), missed: s.mw.filter(findWord), daily: s.dq.d === dayKey() }; }),
+    // Marks every lesson in every subject as finished. Returns how many were new.
+    finishAll: () => Object.keys(DATA).reduce((sum, id) => sum + inSubject(id, () => {
+      const s = state(), fresh = allLessons().map(l => l.id).filter(l => !s.done.includes(l));
+      if (!fresh.length) return 0;
+      s.done.push(...fresh);
+      s.p = {};
+      s.bg = [...new Set([...s.bg, ...Object.values(LEVEL_BADGES)])];
+      saveState(s);
+      return fresh.length;
+    }), 0),
     today: () => dayKey(),
     // The two hands-on activities in each subject: [subject, page, name].
     labs: () => Object.keys(DATA).flatMap(id => [[id, 'lab', LABS[id]], [id, 'lab2', LABS2[id]]]),

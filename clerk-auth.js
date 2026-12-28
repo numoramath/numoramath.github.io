@@ -88,19 +88,35 @@
       if (typeof v === 'string' && v.length <= 1200) out[k] = v;
     }
     const json = JSON.stringify(out);
-    if (json.length <= 6500) return out;
+    // When the lesson history was too long for the quick way, the list below makes room for it.
+    if (json.length <= 6500 && (!progress.numoraBadgeProgress || out.numoraBadgeProgress)) return out;
     const priority = [
       'numoraGrade', 'numoraFreshStart', 'numoraCompleted', 'numoraStreak',
       'numoraAccuracyAttempts', 'numoraAccuracyCorrect', 'numoraTodayDate',
       'numoraTodayCompleted', 'numoraMonthKey', 'numoraMonthCompleted',
-      'numoraXP', 'numoraLifetimeXP', 'numoraBadgeProgress', 'numoraSavedSkills',
+      'numoraXP', 'numoraLifetimeXP', 'numoraRedeemedBonusCodes', 'numoraBadgeProgress', 'numoraSavedSkills',
       'numoraTheme', 'numoraLanguage', 'numoraDailyGoal', 'numoraWeeklyGoal',
       'numoraStreakFreezes', 'numoraCustomTitle', 'numoraBestChallenge', 'numoraBestChallengeStreak',
       'numoraSeasonalTheme', 'numoraSeasonBook', 'numoraThemePreset', 'numoraThemePlus', 'numoraGameRoom', 'numoraAccentColor',
-      ...Object.keys(progress).filter(k => k.startsWith('numoraSubject_') && progress[k].length <= 1200)
+      ...Object.keys(progress).filter(k => k.startsWith('numoraSubject_') && progress[k].length <= 1200), ...Object.keys(out)
     ];
     const trimmed = {};
-    priority.forEach(k => { if (typeof progress[k] === 'string') trimmed[k] = progress[k]; });
+    let room = 6500;
+    new Set(priority).forEach(k => {
+      let value = progress[k];
+      if (typeof value !== 'string') return;
+      // A long lesson history doesn't fit online, and Clerk would then refuse to save anything at all.
+      if (k === 'numoraBadgeProgress' && value.length > 3500) {
+        try {
+          const { finishedAt, lessonProgress, practicedLessons, ...short } = JSON.parse(value);
+          value = JSON.stringify(short);
+        } catch { return; }
+      }
+      const size = JSON.stringify({ [k]: value }).length;
+      if (size > room) return;
+      room -= size;
+      trimmed[k] = value;
+    });
     return trimmed;
   }
 
