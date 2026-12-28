@@ -600,16 +600,17 @@ document.addEventListener('click',e=>{
   const note=document.createElement('section');
   note.className='notification-popover';
   const message=freshStart?`Welcome to Numora, ${firstName()}! Your first lesson is ready.`:`You have completed ${monthCompleted} question${monthCompleted===1?'':'s'} this month. Keep going!`;
-  note.innerHTML=`<button class="notification-close" aria-label="Close notification">×</button><strong>${freshStart?'Welcome to Numora!':'Your learning update'}</strong><p>${message}</p>`;
+  const gift=window.numoraGiftMessage?.()||'';
+  note.innerHTML=`<button class="notification-close" aria-label="Close notification">×</button><strong>${freshStart?'Welcome to Numora!':'Your learning update'}</strong><p>${message}</p>${gift}`;
   button.parentElement.appendChild(note);
   let swipeStart=0,swipeDistance=0;
   const dismiss=()=>{note.classList.add('swipe-away');setTimeout(()=>note.remove(),180);};
   note.querySelector('.notification-close').onclick=dismiss;
-  note.addEventListener('pointerdown',event=>{if(event.target.closest('.notification-close'))return;swipeStart=event.clientX;swipeDistance=0;note.style.transition='none';note.setPointerCapture?.(event.pointerId);});
+  note.addEventListener('pointerdown',event=>{if(event.target.closest('button'))return;swipeStart=event.clientX;swipeDistance=0;note.style.transition='none';note.setPointerCapture?.(event.pointerId);});
   note.addEventListener('pointermove',event=>{if(!swipeStart)return;swipeDistance=event.clientX-swipeStart;note.style.transform=`translateX(${swipeDistance}px)`;});
   note.addEventListener('pointerup',()=>{note.style.transition='';if(Math.abs(swipeDistance)>30)dismiss();else note.style.transform='';swipeStart=0;});
   note.addEventListener('pointercancel',()=>{note.style.transition='';note.style.transform='';swipeStart=0;});
-  setTimeout(dismiss,3000);
+  if(!gift)setTimeout(dismiss,3000);
   button.querySelector('i')?.remove();
 });
 document.addEventListener('click',e=>{
