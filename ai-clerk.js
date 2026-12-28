@@ -83,6 +83,7 @@
       closeClerk();
       $('#authModal').classList.add('hidden');
       showLoggedIn(picked);
+      window.numoraSignUpNotice?.(user, async () => { await $('#signoutBtn').onclick(); if (!clerk.user) openClerk('signup'); });
       return;
     }
     if (deviceSession()) return;

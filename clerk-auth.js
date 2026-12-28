@@ -225,7 +225,8 @@
     window.applyNumoraLanguage?.();
     // Someone who made their account today gets asked about the tour, once.
     const made = user.createdAt ? Date.now() - new Date(user.createdAt) < 864e5 : picked.isNew;
-    if (made) window.numoraTour?.created(email); else window.numoraTour?.check();
+    const hadAccount = window.numoraSignUpNotice?.(user, () => document.querySelector('.signup-btn')?.click());
+    if (made && !hadAccount) window.numoraTour?.created(email); else window.numoraTour?.check();
     window.numoraCloud?.start(clerk, () => {
       if (localStorage.getItem('numoraActiveEmail') !== email) return null;
       saveCurrentAccountProgress();
