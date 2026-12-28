@@ -47,28 +47,39 @@
   }
 
   /* ---------- the card in My space ---------- */
+  const picker = (m, d) => `
+      <select data-bday="month" aria-label="${say('Month', 'Mes')}"><option value="">${say('Month', 'Mes')}</option>${months().map((name, i) => `<option value="${i + 1}" ${m === i + 1 ? 'selected' : ''}>${name}</option>`).join('')}</select>
+      <select data-bday="day" aria-label="${say('Day', 'Día')}"><option value="">${say('Day', 'Día')}</option>${Array.from({ length: 31 }, (_, i) => `<option ${d === i + 1 ? 'selected' : ''}>${i + 1}</option>`).join('')}</select>
+      <button type="button" class="secondary-btn" data-bday="save">${say('Save', 'Guardar')}</button>`;
   window.numoraBirthdayCard = card => {
     const [m, d] = (space().bday || '').split('-').map(Number);
     if (!loggedIn()) return card('birthday', say('🎂 My birthday', '🎂 Mi cumpleaños'), `<p>${say('Log in to save your birthday and get a surprise.', 'Inicia sesión para guardar tu cumpleaños y recibir una sorpresa.')}</p>`);
-    return card('birthday', say('🎂 My birthday', '🎂 Mi cumpleaños'), `<div class="ms-row">
-      <select data-bday="month" aria-label="${say('Month', 'Mes')}"><option value="">${say('Month', 'Mes')}</option>${months().map((name, i) => `<option value="${i + 1}" ${m === i + 1 ? 'selected' : ''}>${name}</option>`).join('')}</select>
-      <select data-bday="day" aria-label="${say('Day', 'Día')}"><option value="">${say('Day', 'Día')}</option>${Array.from({ length: 31 }, (_, i) => `<option ${d === i + 1 ? 'selected' : ''}>${i + 1}</option>`).join('')}</select>
-      <button type="button" class="secondary-btn" data-bday="save">${say('Save', 'Guardar')}</button></div>
+    return card('birthday', say('🎂 My birthday', '🎂 Mi cumpleaños'), `<div class="ms-row">${picker(m, d)}</div>
       ${daysToGo() ? `<p><b>${daysToGo() === 1 ? say('Your birthday is tomorrow!', '¡Tu cumpleaños es mañana!') : say(`${daysToGo()} days until your birthday.`, `Faltan ${daysToGo()} días para tu cumpleaños.`)}</b></p>` : ''}
       <p>${say('On your birthday you get 1,000 XP, a gift pack from the XP shop, and a free answer for every 5 questions. Numora never asks what year you were born.', 'En tu cumpleaños recibes 1,000 XP, un regalo de la tienda de XP y una respuesta gratis cada 5 preguntas. Numora nunca pregunta en qué año naciste.')}</p>`);
   };
   function saveBirthday(button) {
-    const box = button.closest('.ms-card'), m = Number(box.querySelector('[data-bday="month"]').value), d = Number(box.querySelector('[data-bday="day"]').value);
+    const box = button.closest('.ms-card, .bday-banner'), m = Number(box.querySelector('[data-bday="month"]').value), d = Number(box.querySelector('[data-bday="day"]').value);
     if (!m || !d) return window.showToast?.(say('Pick a month and a day.', 'Elige un mes y un día.'));
     if (d > new Date(2024, m, 0).getDate()) return window.showToast?.(say(`${months()[m - 1]} doesn’t have ${d} days.`, `${months()[m - 1]} no tiene ${d} días.`));
     keep({ bday: `${two(m)}-${two(d)}` });
     if (document.querySelector('.ms-tabs')) window.numoraOpenMySpace?.();
+    refresh();
     window.showToast?.(party()?.today ? say('🎂 That’s today! Open your gifts in My learning.', '🎂 ¡Es hoy! Abre tus regalos en Mi aprendizaje.') : say('🎂 Birthday saved!', '🎂 ¡Cumpleaños guardado!'));
   }
 
   /* ---------- the banner on My learning ---------- */
   function banner() {
     const hero = content.querySelector('.hero-row'), old = content.querySelector('.bday-banner'), now = party();
+    // On My learning, people who haven't saved a birthday are asked for it until they save it or say no.
+    if (content.querySelector('.continue-card') && hero && loggedIn() && !space().bday && !space().bdayNo) {
+      const lang = es() ? 'es' : 'en';
+      if (old?.dataset.ask === lang) return;
+      old?.remove();
+      hero.insertAdjacentHTML('afterend', `<section class="card bday-banner bday-ask" translate="no" data-ask="${lang}" aria-label="${say('Add your birthday', 'Agrega tu cumpleaños')}"><span class="bday-cake" aria-hidden="true">🎂</span><div><strong>${say('Add your birthday', 'Agrega tu cumpleaños')}</strong><small>${say('Get 1,000 XP and a present on your day!', '¡Recibe 1,000 XP y un regalo en tu día!')}</small></div><span class="bday-pick">${picker()}<button type="button" class="bday-no" data-bday="no">${say('No thanks', 'No, gracias')}</button></span></section>`);
+      return;
+    }
+    if (old?.dataset.ask) { old.remove(); return banner(); }
     if (!hero || !now) { old?.remove(); return; }
     const mine = space(), left = mine.bdayXp !== now.date || mine.bdayPack !== now.date;
     if (!left && !now.today) { old?.remove(); return; }
@@ -169,6 +180,7 @@
     if (!button) return;
     const act = button.dataset.bday;
     if (act === 'save') saveBirthday(button);
+    if (act === 'no') { keep({ bdayNo: 1 }); refresh(); window.showToast?.(say('Okay! You can add it later in My space.', '¡Está bien! Puedes agregarlo luego en Mi espacio.')); }
     if (act === 'open') openGifts();
     if (act === 'pick') pickGift(button);
     if (act === 'close') button.closest('dialog').close();

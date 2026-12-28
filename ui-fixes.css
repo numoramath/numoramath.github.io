@@ -89,6 +89,13 @@ body[data-theme="dark"] .sidebar-shortcuts a:hover,body[data-theme="dark"] .side
 .bday-banner strong{display:block;font-size:19px}
 .bday-banner small{color:#6b2a4a;font-size:14px}
 .bday-cake{font-size:40px;line-height:1.1}
+body[data-theme="dark"] .bday-banner{background:#4a2338;color:#ffe6f1}
+body[data-theme="dark"] .bday-banner :is(strong,small,.bday-no){color:#ffe6f1}
+body[data-theme="dark"] .bday-pick .secondary-btn{background:#f3a6c8;border-color:#f3a6c8;color:#3a0d25}
+.bday-pick{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.bday-pick select{min-height:44px;padding:8px 10px;border:1px solid #c98aa8;border-radius:10px;background:#fff;color:#4a1230;font:600 16px 'DM Sans',sans-serif}
+.bday-pick .secondary-btn{min-height:44px;background:#a32c62;border-color:#a32c62;color:#fff}
+.bday-no{min-height:44px;padding:8px 10px;border:0;background:none;color:#6b2a4a;font:600 14px 'DM Sans',sans-serif;text-decoration:underline;cursor:pointer}
 .bday-box{width:min(420px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto;box-sizing:border-box;padding:26px 24px;border:0;border-radius:18px;background:#fff;color:#192433;font:500 16px/1.5 'DM Sans',sans-serif;text-align:center;box-shadow:0 24px 70px rgba(10,20,40,.4)}
 .bday-box::backdrop{background:rgba(15,25,45,.6)}
 .bday-box h2{margin:8px 0;color:#192433;font-size:23px;overflow-wrap:anywhere}
