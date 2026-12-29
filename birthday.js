@@ -83,7 +83,7 @@
     if (!hero || !now) { old?.remove(); return; }
     const mine = space(), left = mine.bdayXp !== now.date || mine.bdayPack !== now.date;
     if (!left && !now.today) { old?.remove(); return; }
-    const html = `<span class="bday-cake" aria-hidden="true">🎂</span><div><strong>${now.today ? say('Happy birthday!', '¡Feliz cumpleaños!') : say('Happy late birthday!', '¡Feliz cumpleaños atrasado!')}</strong><small>${left ? say('Your presents are here.', 'Tus regalos están aquí.') + (now.today ? say(' You also get a free answer for every 5 questions in Math lessons!', ' ¡Y una respuesta gratis cada 5 preguntas en las lecciones de Matemáticas!') : '') : say('Today you get a free answer for every 5 questions in Math lessons.', 'Hoy recibes una respuesta gratis cada 5 preguntas en las lecciones de Matemáticas.')}</small></div>${left ? `<button type="button" class="primary-btn" data-bday="open">🎁 ${say('Open my gifts', 'Abrir mis regalos')}</button>` : ''}`;
+    const html = `<span class="bday-cake" aria-hidden="true">🎂</span><div><strong>${now.today ? say('Happy birthday!', '¡Feliz cumpleaños!') : say('Happy late birthday!', '¡Feliz cumpleaños atrasado!')}</strong><small>${left ? say('Your presents are here.', 'Tus regalos están aquí.') + (now.today ? say(' You also get a free answer for every 5 questions in your lessons!', ' ¡Y una respuesta gratis cada 5 preguntas en tus lecciones!') : '') : say('Today you get a free answer for every 5 questions in your lessons.', 'Hoy recibes una respuesta gratis cada 5 preguntas en tus lecciones.')}</small></div>${left ? `<button type="button" class="primary-btn" data-bday="open">🎁 ${say('Open my gifts', 'Abrir mis regalos')}</button>` : ''}`;
     if (old?.dataset.html === html) return;
     const section = old || document.createElement('section');
     section.className = 'card bday-banner';
@@ -140,38 +140,55 @@
   }
 
   /* ---------- a free answer for every 5 questions ---------- */
+  // Right answers from Math and from the other subjects count together.
+  const doneToday = () => todayCompleted + (window.numoraSubjects?.rightToday() || 0);
   function answersLeft(now) {
     const used = space().bdayUsed;
-    return Math.floor(todayCompleted / EVERY) - (used?.day === now.date ? used.n : 0);
+    return Math.floor(doneToday() / EVERY) - (used?.day === now.date ? used.n : 0);
   }
   function answerButton() {
-    const check = content.querySelector('.practice-controls .check-btn'), now = party();
+    const subject = content.querySelector('.nsub-question'), now = party();
+    const row = subject ? subject.querySelector('[data-nsub-do="check"]')?.parentElement : content.querySelector('.practice-controls .check-btn')?.closest('.practice-controls');
     let button = content.querySelector('[data-bday="answer"]');
-    if (!check || !now?.today || content.querySelector('[data-challenge-time]')) { button?.remove(); return; }
+    if (!row || !now?.today || content.querySelector('[data-challenge-time]') || (subject && !button && window.numoraSubjects.openAnswer() === null)) { button?.remove(); return; }
     if (!button) {
       button = document.createElement('button');
       button.type = 'button';
       button.className = 'secondary-btn bday-answer';
       button.dataset.bday = 'answer';
-      check.closest('.practice-controls').before(button); // Above the other buttons, so it's easy to see.
+      row.before(button); // Above the other buttons, so it's easy to see.
     }
-    const left = answersLeft(now), more = EVERY - todayCompleted % EVERY;
+    const left = answersLeft(now), more = EVERY - doneToday() % EVERY;
     const words = left > 0 ? say(`🎂 Free answer · ${left} left`, `🎂 Respuesta gratis · ${left}`) : say(`🎂 Free answer in ${more} ${more === 1 ? 'question' : 'questions'}`, `🎂 Respuesta gratis en ${more} ${more === 1 ? 'pregunta' : 'preguntas'}`);
-    const off = left < 1 || Boolean(content.querySelector('.feedback.success')) || Boolean(content.querySelector('.bday-shown'));
+    const off = left < 1 || Boolean(content.querySelector('.feedback.success')) || Boolean(content.querySelector('.bday-shown')) || Boolean(subject && window.numoraSubjects.openAnswer() === null);
     if (button.textContent !== words) button.textContent = words;
     if (button.disabled !== off) button.disabled = off;
   }
   function showAnswer() {
     const now = party(), card = content.querySelector('.question-card'), input = card?.querySelector('.answer-input');
+    const subject = content.querySelector('.nsub-question'), choice = subject && window.numoraSubjects.openAnswer();
+    if (subject) {
+      if (!now?.today || answersLeft(now) < 1 || choice === null || subject.querySelector('.bday-shown')) return;
+      useOne(now);
+      window.numoraSubjects.pickAnswer();
+      tell(say('We picked the right answer for you!', '¡Elegimos la respuesta correcta por ti!'), subject.querySelector('.bday-answer'));
+      return;
+    }
     if (!now?.today || answersLeft(now) < 1 || !currentQuestion || !card || card.querySelector('.bday-shown')) return;
+    useOne(now);
+    if (input) { input.value = currentQuestion.answer; input.dispatchEvent(new Event('input', { bubbles: true })); }
+    tell(currentQuestion.answer, content.querySelector('.practice-controls'));
+  }
+  function useOne(now) {
     const used = space().bdayUsed;
     keep({ bdayParty: now.date, bdayUsed: { day: now.date, n: (used?.day === now.date ? used.n : 0) + 1 } });
-    if (input) { input.value = currentQuestion.answer; input.dispatchEvent(new Event('input', { bubbles: true })); }
+  }
+  function tell(answer, before) {
     const note = document.createElement('p');
     note.className = 'xp-hint bday-shown';
     note.setAttribute('role', 'status');
-    note.textContent = `🎂 ${say('Birthday answer', 'Respuesta de cumpleaños')}: ${currentQuestion.answer}`;
-    content.querySelector('.practice-controls').before(note);
+    note.textContent = `🎂 ${say('Birthday answer', 'Respuesta de cumpleaños')}: ${answer}`;
+    before.before(note);
     answerButton();
   }
 

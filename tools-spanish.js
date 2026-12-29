@@ -32,6 +32,24 @@
     'That’s not one of the words.': 'Esa no es una de las palabras.', 'Those don’t match.': 'Esas no van juntas.'
   });
   const tr = text => more.find(text) || text;
+  // Balloon pop and Number detective (game-room-party.js)
+  more.words({
+    'Balloon pop': 'Revienta globos', 'Pop the balloons that equal the number.': 'Revienta los globos que valen ese número.', 'New balloons': 'Otros globos',
+    'Number detective': 'Detective de números', 'Use the clues to find the secret number.': 'Usa las pistas para hallar el número secreto.', 'New case': 'Otro caso', 'Which number fits every clue?': '¿Qué número cumple todas las pistas?',
+    'It is odd.': 'Es impar.', 'It is even.': 'Es par.', 'It has one digit.': 'Tiene una cifra.', 'It has two digits.': 'Tiene dos cifras.',
+    'It is a prime number.': 'Es un número primo.', 'It is not a prime number.': 'No es un número primo.', 'It is a square number.': 'Es un cuadrado perfecto.'
+  });
+  more.first([
+    [/^Round (\d+) of (\d+)$/, (a, b) => `Ronda ${a} de ${b}`], [/^Case (\d+) of (\d+)$/, (a, b) => `Caso ${a} de ${b}`],
+    [/^(🎈 Round done! )?Pop every balloon that equals (\S+)\.$/, (done, n) => `${done ? '🎈 ¡Ronda lista! ' : ''}Revienta todos los globos que valen ${n}.`],
+    [/^💥 Pop! (\d+) more to find\.$/, n => `💥 ¡Pum! ${n === '1' ? 'Falta 1.' : `Faltan ${n}.`}`],
+    [/^(.+ = \S+), not (\S+)\.( Out of hearts\. Try again!)?$/, (sum, n, out) => `${sum}, no ${n}.${out ? ' Te quedaste sin corazones. ¡Inténtalo otra vez!' : ''}`],
+    [/^(🎉 )?You popped them all!( \+\d+ XP)?$/, (party, xp) => `${party || ''}¡Los reventaste todos!${xp || ''}`], [/^(🎉 )?You solved all (\d+) cases!( \+\d+ XP)?$/, (party, n, xp) => `${party || ''}¡Resolviste los ${n} casos!${xp || ''}`],
+    [/^It is (more|less) than (\d+)\.$/, (how, n) => `Es ${how === 'more' ? 'mayor' : 'menor'} que ${n}.`], [/^Its last digit is (\d)\.$/, n => `Su última cifra es ${n}.`], [/^Its digits add up to (\d+)\.$/, n => `Sus cifras suman ${n}.`],
+    [/^You can divide it by (\d) with nothing left over\.$/, n => `Se puede dividir entre ${n} sin que sobre nada.`],
+    [/^(\d+) doesn’t fit clue (\d)\.$/, (n, clue) => `${n} no cumple la pista ${clue}.`], [/^✓ Yes, it was (\d+)! Which number fits every clue\?$/, n => `✓ ¡Sí, era ${n}! ¿Qué número cumple todas las pistas?`],
+    [/^Out of hearts\. The secret number was (\d+)\. Try again!$/, n => `Te quedaste sin corazones. El número secreto era ${n}. ¡Inténtalo otra vez!`]
+  ]);
   more.first([
     [/^Row (\d+) of (\d+)$/, (a, b) => `Fila ${a} de ${b}`], [/^Hearts left: (\d+)$/, n => `Corazones: ${n}`],
     [/^Not (\S+) yet\. Look for a (bigger|smaller) number\.$/, (n, how) => `Todavía no es ${n}. Busca un número ${how === 'bigger' ? 'mayor' : 'menor'}.`],

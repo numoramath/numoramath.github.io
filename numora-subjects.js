@@ -1442,6 +1442,10 @@
       return fresh.length;
     }), 0),
     today: () => dayKey(),
+    // Birthday answers (birthday.js): the right answer, when this question is open and may have help.
+    openAnswer: () => (quiz?.queue?.length && !quiz.answered && quiz.kind !== 'challenge' && !ONE_TRY.includes(quiz.kind) && content.querySelector('.nsub-question') ? quiz.queue[0].a : null),
+    pickAnswer: () => chooseAnswer(quiz.queue[0].choices.indexOf(quiz.queue[0].a)),
+    rightToday: () => Object.keys(DATA).reduce((sum, id) => sum + inSubject(id, () => { const s = state(); return s.day === dayKey() ? Number(s.n) || 0 : 0; }), 0),
     // The two hands-on activities in each subject: [subject, page, name].
     labs: () => Object.keys(DATA).flatMap(id => [[id, 'lab', LABS[id]], [id, 'lab2', LABS2[id]]]),
     open(id, action) { if (id === 'math') showMath(); else switchSubject(id); runAction(action); window.scrollTo(0, 0); }
